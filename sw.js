@@ -2,7 +2,7 @@
 // ดึงไฟล์ล่าสุดจาก GitHub Pages เสมอเมื่อมีเน็ต และสลับใช้แคชอัตโนมัติเมื่อออฟไลน์
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v3';
+const CACHE_NAME = 'ayothaya-nf-v9';
 const CORE_ASSETS = [
   './',
   './index.html',

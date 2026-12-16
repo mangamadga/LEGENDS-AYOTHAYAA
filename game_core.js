@@ -557,14 +557,14 @@ const HERO_SKILLS = {
   drain_blade:   { id:'drain_blade',   cat:'ดาบ',   src:'secret', price:8000, mp:20, type:'dmg_heal',    power:1.50, elem:'กายภาพ', healPct:0.25, name:'ดาบสูบปราณ',    desc:'ฟันเดี่ยว (1.5x) พร้อมฟื้น HP ตัวเอง 25%' },
   mercy_blade:   { id:'mercy_blade',   cat:'ดาบ',   src:'quest',  questText:'เควสแผนที่หลวง', mp:12, type:'false_swipe', power:1.25, elem:'กายภาพ', catchBonus:true, name:'ดาบออมมือสะกดจิต', desc:'ฟันไม่ฆ่า (เหลือ HP 1) + เพิ่มโอกาสจับสัตว์ +25%' },
   royal_blade_sk:{ id:'royal_blade_sk',cat:'ดาบ',   src:'quest',  questText:'เลื่อนยศถึงขั้น ขุน', mp:18, type:'dmg', power:1.65, elem:'พสุธา', pierce:true, name:'ดาบราชองค์รักษ์', desc:'ฟันเจาะเกราะ (1.65x) เสริมบารมีขุนนาง' },
-  foe_slayer:    { id:'foe_slayer',    cat:'ดาบ',   src:'quest',  questText:'ชนะเจ้าเมืองครบ 3 เมือง', mp:26, type:'dmg', power:2.20, elem:'อัคคี', pierce:true, name:'ดาบพิชิตไพรี', desc:'ฟันทะลุเกราะรุนแรง (2.2x) เหมาะล้มบอส' },
+  foe_slayer:    { id:'foe_slayer',    cat:'ดาบ',   src:'quest',  questText:'ชนะเจ้าเมืองครบ 3 เมือง', mp:26, type:'dmg', power:2.35, elem:'อัคคี', pierce:true, name:'ดาบพิชิตไพรี', desc:'ฟันทะลุเกราะรุนแรง (2.35x) เหมาะล้มบอส' },
   himmapan_cut:  { id:'himmapan_cut',  cat:'ดาบ',   src:'quest',  questText:'ชนะเจ้าเมืองครบ 6 เมือง', mp:32, type:'dmg_all', power:1.90, elem:'มนตรา', pierce:true, name:'ดาบหิมพานต์สะบั้นฟ้า', desc:'ท่าไม้ตายสูงสุด ฟันคลื่นดาบทะลุเกราะทุกตัว (1.90x)' },
 
   // === สายวิชาอาคม ===
   illusion_mist: { id:'illusion_mist', cat:'อาคม',  src:'lv',     reqLv:8,  mp:14, type:'dmg_all', power:1.05, elem:'มนตรา', status:'slow', chance:0.50, name:'มนต์พรางตา', desc:'โจมตีอาคมหมู่ + ลดความเร็วศัตรู' },
   arcane_fire:   { id:'arcane_fire',   cat:'อาคม',  src:'shop',   price:2200, mp:17, type:'dmg_all', power:1.30, elem:'อัคคี', status:'burn', chance:0.45, name:'อาคมเพลิงผลาญ', desc:'อาคมไฟโจมตีหมู่ (1.30x) + โอกาสติดเผาไหม้' },
   diamond_ward:  { id:'diamond_ward',  cat:'อาคม',  src:'secret', price:5500, mp:20, type:'buff_team', buff:'def_up', name:'คาถาเกราะเพชร', desc:'กางเกราะอาคมลดดาเมจทั้งทีม (2 เทิร์น)' },
-  stun_spell:    { id:'stun_spell',    cat:'อาคม',  src:'quest',  questText:'ชนะเจ้าเมืองอโยธยา', mp:22, type:'debuff', power:1.40, elem:'มนตรา', status:'stun', chance:0.65, name:'นะจังงังสะกดร่าง', desc:'โจมตีอาคม (1.4x) + โอกาส 65% ศัตรูชะงักข้ามเทิร์น' },
+  stun_spell:    { id:'stun_spell',    cat:'อาคม',  src:'quest',  questText:'ชนะเจ้าเมืองอโยธยา', mp:18, type:'debuff', power:1.45, elem:'มนตรา', status:'stun', chance:0.50, name:'นะจังงังสะกดร่าง', desc:'โจมตีอาคม (1.45x) + โอกาส 50% ศัตรูชะงักข้ามเทิร์น' },
   thunder_call:  { id:'thunder_call',  cat:'อาคม',  src:'quest',  questText:'ปราบหัวหน้าโจรเคราเหล็ก', mp:26, type:'dmg_all', power:1.60, elem:'เวหา', pierce:true, status:'stun', chance:0.25, name:'อัญเชิญอสุนีบาต', desc:'ผ่าสายฟ้าทะลุเกราะทุกตัว (1.60x) + โอกาสชะงัก 25%' },
 
   // === สายวิชารักษา ===
@@ -644,7 +644,7 @@ const PET_SKILLS = {
   aqua_mend:    { id:'aqua_mend',    name:'วารีสมานแผล',     mp:11, type:'heal_self',healPct:0.38, desc:'ฟื้นฟูพลังชีวิตตัวเอง 38%' },
   wave_crash:   { id:'wave_crash',   name:'คลื่นยักษ์ซัดสาด',mp:16, type:'dmg_all',  power:1.20, elem:'วารี',   desc:'ซัดคลื่นยักษ์ใส่ศัตรูทั้งสนาม' },
   monsoon:      { id:'monsoon',      name:'มรสุมสมุทรคลั่ง', mp:21, type:'dmg_all',  power:1.35, elem:'วารี',   status:'stun',  chance:0.30, desc:'พายุมรสุมถล่มศัตรูทั้งสนาม มีโอกาสชะงัก' },
-  hera_deluge:  { id:'hera_deluge',  name:'อุทกภัยเหรา',     mp:18, type:'dmg_all',  power:1.48, elem:'วารี',   pierce:true, status:'slow', chance:0.35, desc:'เกลียวคลื่นทะลุเกราะทั้งสนาม (1.48x) + โอกาสหน่วงช้า' },
+  hera_deluge:  { id:'hera_deluge',  name:'อุทกภัยเหรา',     mp:22, type:'dmg_all',  power:1.48, elem:'วารี',   pierce:true, status:'slow', chance:0.35, desc:'เกลียวคลื่นทะลุเกราะทั้งสนาม (1.48x) + โอกาสหน่วงช้า' },
   pincer_crush: { id:'pincer_crush', name:'ก้ามเหล็กหนีบ',   mp:9,  type:'dmg',      power:1.35, elem:'วารี',   pierce:true, desc:'หนีบเจาะเกราะเป้าหมายอย่างรุนแรง' },
   abyss_glide:  { id:'abyss_glide',  name:'ร่อนเงาสมุทร',    mp:11, type:'dmg',      power:1.42, elem:'วารี',   desc:'โฉบผ่านเงาใต้ทะเลโจมตีอย่างแม่นยำ' },
   jaws_frenzy:  { id:'jaws_frenzy',  name:'เขี้ยวฉลามคลั่ง', mp:13, type:'dmg',      power:1.55, elem:'วารี',   status:'bleed', chance:0.45, desc:'ขย้ำอย่างบ้าคลั่งทำให้ศัตรูเลือดไหล' },
@@ -660,7 +660,7 @@ const PET_SKILLS = {
   wind_slash:   { id:'wind_slash',   name:'คมมีดสายลม',      mp:12, type:'dmg',      power:1.48, elem:'เวหา',   status:'bleed', chance:0.35, desc:'ฟันด้วยคลื่นลมคมกริบ' },
   gale_song:    { id:'gale_song',    name:'ขับขานเวหา',      mp:13, type:'dmg_heal', power:1.30, elem:'เวหา',   healPct:0.25, desc:'เสียงสวรรค์โจมตีศัตรูและฟื้นพลังตัวเอง' },
   tempest_wing: { id:'tempest_wing', name:'ปีกพายุคลั่ง',    mp:18, type:'dmg_all',  power:1.28, elem:'เวหา',   desc:'กระพือปีกพัดพายุถล่มศัตรูทั้งสนาม' },
-  sky_tempest:  { id:'sky_tempest',  name:'มหาพายุครุฑา',    mp:18, type:'dmg_all',  power:1.52, elem:'อัคคี',  status:'burn',  chance:0.45, desc:'เพลิงวายุแห่งพญาครุฑาถล่มทั้งสนาม (1.52x) + เผาไหม้' },
+  sky_tempest:  { id:'sky_tempest',  name:'มหาพายุครุฑา',    mp:22, type:'dmg_all',  power:1.52, elem:'อัคคี',  status:'burn',  chance:0.45, desc:'เพลิงวายุแห่งพญาครุฑาถล่มทั้งสนาม (1.52x) + เผาไหม้' },
 };
 
 const SPECIES = {
@@ -962,12 +962,26 @@ const ITEMS = {
 };
 
 const SECRET_SHOPS = {
-  town_ayothaya:   { scene:'town_ayothaya',   name:'🏮 ตรอกเร้นลับอโยธยา',    npc:'พ่อค้าเงาอโยธยา',  x:0,  y:6,  tx:0.6,  ty:6.5 },
-  town_marid:      { scene:'town_marid',      name:'🏮 ซอกผาลับมะริด',        npc:'นายพรานลึกลับ',    x:12, y:6,  tx:12.4, ty:6.5 },
-  town_pattani:    { scene:'town_pattani',    name:'🏮 เรือนลับริมคลองปัตตานี', npc:'นักปรุงยามลายู',  x:12, y:6,  tx:12.4, ty:6.5 },
+  town_ayothaya:   { scene:'town_ayothaya',   name:'🏮 ตรอกเร้นลับอโยธยา',    npc:'พ่อค้าเงาอโยธยา',  x:1,  y:11, tx:1.5,  ty:12.0 },
+  town_chanthabun: { scene:'town_chanthabun', name:'🏮 ตรอกลับจันทบูร',        npc:'นายหน้าอัญมณีเงา', x:6,  y:13, tx:6.5,  ty:13.5 },
+  town_nakhon:     { scene:'town_nakhon',     name:'🏮 ซอกลับเมืองนคร',        npc:'ช่างหล่ออาคมนคร',  x:22, y:7,  tx:22.5, ty:7.5 },
+  town_marid:      { scene:'town_marid',      name:'🏮 ซอกผาลับมะริด',        npc:'นายพรานลึกลับ',    x:1,  y:11, tx:1.5,  ty:12.0 },
+  town_tenasserim: { scene:'town_tenasserim', name:'🏮 ถ้ำค้าลับตะนาวศรี',     npc:'พรานเฒ่าถ้ำศิลา',  x:19, y:4,  tx:20.0, ty:4.5 },
+  town_pattani:    { scene:'town_pattani',    name:'🏮 เรือนลับริมคลองปัตตานี', npc:'นักปรุงยามลายู',  x:1,  y:11, tx:1.5,  ty:12.0 },
   forest_training: { scene:'forest_training', name:'🏮 เพิงหมอผีกลางไพร',     npc:'หมอผีเฒ่าไพรสณฑ์', x:5,  y:1,  tx:5.5,  ty:1.4 },
-  island_himmapan: { scene:'island_himmapan', name:'🏮 ศาลาฤๅษีหิมพานต์',     npc:'พระฤๅษีอโนดาต',    x:10, y:4,  tx:10.5, ty:4.4 },
+  island_himmapan: { scene:'island_himmapan', name:'🏮 ศาลาฤๅษีหิมพานต์',     npc:'พระฤๅษีอโนดาต',    x:10, y:5,  tx:10.5, ty:5.5 },
   sea:             { scene:'sea',             name:'🏮 แพค้าลับกลางอ่าว',     npc:'กัปตันแพมืด',      x:9,  y:8,  tx:9.5,  ty:8.5 },
+};
+const SECRET_GEAR_BY_SHOP = {
+  sea:             ['shadow_kris', 'celestial_mail', 'pirate_hook_charm'],
+  town_ayothaya:   ['namphi_saber', 'arcane_silk_coat', 'elephant_signet'],
+  town_chanthabun: ['sapphire_dirk', 'ruby_scale_mail', 'burapha_gem_charm'],
+  town_nakhon:     ['nakhon_bronze_lance', 'nakhon_gold_cuirass', 'naga_collar'],
+  town_marid:      ['marid_ibex_bow', 'cliff_tiger_cloak', 'black_panther_fang'],
+  town_tenasserim: ['tenasserim_axe', 'mountain_plate', 'garuda_claw'],
+  town_pattani:    ['nine_wave_kris', 'songket_ward_robe', 'pattani_censer_charm'],
+  forest_training: ['shaman_antler_staff', 'gaur_hide_vest', 'saming_mask_charm'],
+  island_himmapan: ['kalpa_fire_bow', 'golden_hong_mail', 'naga_pearl_orb', 'emerald_lotus_amulet'],
 };
 const SECRET_SHOP_POOL = [
   { id:'rope_silver',    price:360, weight:24 },
@@ -1491,7 +1505,7 @@ function createPet(speciesId, lv=2) {
   const p = {
     uid: 'p_' + Math.random().toString(36).slice(2, 9),
     species: speciesId,
-    lv, exp: 0, nextExp: lv * 40,
+    lv, exp: 0, nextExp: Math.round(lv * 38 + Math.pow(lv, 1.30) * 3.2),
     maxHp: Math.round(sp.hp * scale), hp: Math.round(sp.hp * scale),
     maxMp: Math.round(sp.mp * scale), mp: Math.round(sp.mp * scale),
     atk: Math.round(sp.atk * scale),
@@ -2105,7 +2119,7 @@ function recordCodex(speciesId, isCaught=false) {
 }
 function rollSecretShops() {
   if (!G) return;
-  G.secretGearBought = {};
+  if (!G.secretGearBought || typeof G.secretGearBought !== 'object') G.secretGearBought = {};
   G.hermitBlessCooldown = 0;
   const st = {};
   const keys = Object.keys(SECRET_SHOPS);
@@ -2954,18 +2968,28 @@ canvas.addEventListener('pointerdown', (e) => {
       { mx: 17.5, my: 18.5, gx: 17, gy: 18, label: '🏛️ สงขลา' },
       { mx: 19.5, my: 21.5, gx: 19, gy: 21, label: '🏛️ มะละกา' }
     ];
-    let bestLm = null, bestDist = 46;
+    let bestLm = null, bestDist = 56;
     for (const lm of seaList) {
       const lx = cam.ox + lm.mx * cam.tw;
       const ly = cam.oy + lm.my * cam.th;
       const dBody = Math.hypot(px - lx, py - ly);
-      const dTag = Math.hypot(px - lx, py - (ly - 26));
+      const dTag = Math.hypot(px - lx, py - (ly - 28));
       const d = Math.min(dBody, dTag);
       if (d < bestDist) { bestDist = d; bestLm = lm; }
     }
     if (bestLm) {
       autoInteract = true;
       tappedSeaLabel = bestLm.label;
+      window.__seaTapBeacon = { x: bestLm.mx, y: bestLm.my, until: performance.now() + 1800 };
+      // If ship is already right next to this tapped city/island/gate, enter immediately!
+      if (Math.hypot(G.pos.x - bestLm.gx, G.pos.y - bestLm.gy) <= 1.55) {
+        const nearCtx = getNearbyContext();
+        if (nearCtx) {
+          moveQueue = [];
+          triggerContextAction();
+          return;
+        }
+      }
       const cands = [
         [bestLm.gx, bestLm.gy],
         [bestLm.gx, bestLm.gy + 1], [bestLm.gx + 1, bestLm.gy],
@@ -2975,7 +2999,6 @@ canvas.addEventListener('pointerdown', (e) => {
       ];
       const ok = cands.find(([ax, ay]) => isWalkable(ax, ay));
       if (ok) { goalX = ok[0]; goalY = ok[1]; }
-      window.__seaTapBeacon = { x: bestLm.mx, y: bestLm.my, until: performance.now() + 1800 };
     } else if (G.scene === 'sea' && Array.isArray(G.seaChests)) {
       const hitChest = G.seaChests.find(c => Math.hypot(px - (cam.ox + (c.x + 0.5) * cam.tw), py - (cam.oy + (c.y + 0.5) * cam.th)) <= 28);
       if (hitChest) {
@@ -4076,8 +4099,31 @@ function openWorldMapModal(viewSea=null) {
   const openHtml = openList.length
     ? openList.map(k => `<span class="tag" style="background:#3e1c5e; color:#f0cfff; margin:2px;">${SECRET_SHOPS[k].name}</span>`).join(' ')
     : '<span style="color:var(--muted); font-size:11.5px;">ยังไม่มีร้านลับเปิดในรอบนี้ (เทียบท่าเพื่อสุ่มรอบใหม่)</span>';
+  const getTownBadge = (sceneKey) => {
+    try {
+      const doneMap = (G && G.regionalNpcDone) || {};
+      const npc = window.REGIONAL_NPCS && window.REGIONAL_NPCS[sceneKey];
+      const npcAvail = !!(npc && !doneMap[npc.id]);
+      const rainbowAvail = (sceneKey === 'town_ayothaya' && !(G && G.rainbowQuestDone));
+      if (npcAvail || rainbowAvail) return '<span class="wm-qbadge avail" title="มีเควส NPC รอรับ">!</span>';
+    } catch (e) {}
+    return '';
+  };
+  const getForestQuestBadges = (fid) => {
+    try {
+      const shQ = (G && G.shamanQuestsByScene && G.shamanQuestsByScene[fid]) || null;
+      const shReady = !!(shQ && !shQ.claimed && (shQ.progress || 0) >= shQ.goal);
+      const shAvail = !shQ;
+      const hmQ = (G && G.hermitQuestsByScene && G.hermitQuestsByScene[fid]) || null;
+      const hmReady = !!(hmQ && !hmQ.claimed && (hmQ.progress || 0) >= hmQ.goal);
+      const hmAvail = !hmQ;
+      const shTag = shReady ? '<span class="wm-qbadge ready">?</span>' : (shAvail ? '<span class="wm-qbadge avail">!</span>' : '<span style="color:#93c5fd;font-size:10px;">กำลังทำ</span>');
+      const hmTag = hmReady ? '<span class="wm-qbadge ready">?</span>' : (hmAvail ? '<span class="wm-qbadge avail">!</span>' : '<span style="color:#93c5fd;font-size:10px;">กำลังทำ</span>');
+      return { shTag, hmTag, anyReady: shReady || hmReady };
+    } catch (e) { return { shTag: '', hmTag: '', anyReady: false }; }
+  };
   const seaSecPin = isSecretShopOpen('sea')
-    ? `<div class="wm-pin secret" style="left:${(12.5/SEA_W)*100}%; top:${(12.5/SEA_H)*100}%;">🏮 แพค้าลับ</div>` : '';
+    ? `<div class="wm-pin secret" style="left:${(9.5/SEA_W)*100}%; top:${(8.5/SEA_H)*100}%;">🏮 แพค้าลับ</div>` : '';
   const wmTitle = tabSea === 'sea_andaman' ? '🗺️ แผนที่ทะเลอันดามัน (Lv.15–30)'
     : tabSea === 'sea_himmapan' ? '🗺️ แผนที่ทะเลหิมพานต์ (Lv.31–60)'
     : '🗺️ แผนที่อ่าวอโยธยา (Lv.1–14)';
@@ -4085,27 +4131,50 @@ function openWorldMapModal(viewSea=null) {
     : tabSea === 'sea_himmapan' && spriteImgs.sea_himmapan ? spriteImgs.sea_himmapan.src
     : ASSETS.sea_map_gba;
   const wmPins = tabSea === 'sea_andaman' ? `
-      <div class="wm-pin port" style="left:${(6.5/SEA_W)*100}%; top:${(6.5/SEA_H)*100}%;">🏛️ มะริด</div>
-      <div class="wm-pin port" style="left:${(20.5/SEA_W)*100}%; top:${(5.5/SEA_H)*100}%;">🏛️ ตะนาวศรี</div>
-      <div class="wm-pin port" style="left:${(6.5/SEA_W)*100}%; top:${(18.5/SEA_H)*100}%;">🏛️ ถลาง</div>
+      <div class="wm-pin port" style="left:${(2.5/SEA_W)*100}%; top:${(3.5/SEA_H)*100}%;">🏛️ มะริด${getTownBadge('town_marid')}</div>
+      <div class="wm-pin port" style="left:${(20.5/SEA_W)*100}%; top:${(5.5/SEA_H)*100}%;">🏛️ ตะนาวศรี${getTownBadge('town_tenasserim')}</div>
+      <div class="wm-pin port" style="left:${(3.5/SEA_W)*100}%; top:${(20.5/SEA_H)*100}%;">🏛️ ถลาง${getTownBadge('town_thalang')}</div>
       <div class="wm-pin island" style="left:${(22.5/SEA_W)*100}%; top:${(11.5/SEA_H)*100}%;">⚓ อ่าวอโยธยา</div>
-      <div class="wm-pin island" style="left:${(12.5/SEA_W)*100}%; top:${(22.5/SEA_H)*100}%;">🌊 ทะเลหิมพานต์</div>
+      <div class="wm-pin island" style="left:${(11.5/SEA_W)*100}%; top:${(22.5/SEA_H)*100}%;">🌊 ทะเลหิมพานต์</div>
   ` : tabSea === 'sea_himmapan' ? `
       <div class="wm-pin island" style="left:${(1.5/SEA_W)*100}%; top:${(11.5/SEA_H)*100}%;">⚓ อ่าวอโยธยา</div>
       <div class="wm-pin island" style="left:${(11.5/SEA_W)*100}%; top:${(1.5/SEA_H)*100}%;">⚓ อันดามัน</div>
-      <div class="wm-pin island" style="left:${(5.5/SEA_W)*100}%; top:${(4.5/SEA_H)*100}%;">🏝️ หิมพานต์เหนือ</div>
-      <div class="wm-pin island" style="left:${(6.5/SEA_W)*100}%; top:${(20.5/SEA_H)*100}%;">🏝️ หิมพานต์ใต้</div>
-      <div class="wm-pin port" style="left:${(19.5/SEA_W)*100}%; top:${(6.5/SEA_H)*100}%;">🏛️ ปัตตานี</div>
-      <div class="wm-pin port" style="left:${(17.5/SEA_W)*100}%; top:${(18.5/SEA_H)*100}%;">🏛️ สงขลา</div>
-      <div class="wm-pin port" style="left:${(19.5/SEA_W)*100}%; top:${(21.5/SEA_H)*100}%;">🏛️ มะละกา</div>
+      <div class="wm-pin island" style="left:${(5.5/SEA_W)*100}%; top:${(4.5/SEA_H)*100}%;">🏝️ หิมพานต์เหนือ${getTownBadge('island_himmapan')}</div>
+      <div class="wm-pin island" style="left:${(6.5/SEA_W)*100}%; top:${(20.5/SEA_H)*100}%;">🏝️ หิมพานต์ใต้${getTownBadge('island_himmapan')}</div>
+      <div class="wm-pin port" style="left:${(19.5/SEA_W)*100}%; top:${(6.5/SEA_H)*100}%;">🏛️ ปัตตานี${getTownBadge('town_pattani')}</div>
+      <div class="wm-pin port" style="left:${(17.5/SEA_W)*100}%; top:${(18.5/SEA_H)*100}%;">🏛️ สงขลา${getTownBadge('town_songkhla')}</div>
+      <div class="wm-pin port" style="left:${(19.5/SEA_W)*100}%; top:${(21.5/SEA_H)*100}%;">🏛️ มะละกา${getTownBadge('town_malacca')}</div>
   ` : `
-      <div class="wm-pin port" style="left:${(6.5/SEA_W)*100}%; top:${(1.5/SEA_H)*100}%;">🏛️ อโยธยา</div>
-      <div class="wm-pin port" style="left:${(20.5/SEA_W)*100}%; top:${(4.5/SEA_H)*100}%;">🏛️ จันทบูร</div>
-      <div class="wm-pin port" style="left:${(6.5/SEA_W)*100}%; top:${(20.5/SEA_H)*100}%;">🏛️ นครฯ</div>
+      <div class="wm-pin port" style="left:${(6.5/SEA_W)*100}%; top:${(1.5/SEA_H)*100}%;">🏛️ อโยธยา${getTownBadge('town_ayothaya')}</div>
+      <div class="wm-pin port" style="left:${(20.5/SEA_W)*100}%; top:${(4.5/SEA_H)*100}%;">🏛️ จันทบูร${getTownBadge('town_chanthabun')}</div>
+      <div class="wm-pin port" style="left:${(4.5/SEA_W)*100}%; top:${(20.5/SEA_H)*100}%;">🏛️ นครฯ${getTownBadge('town_nakhon')}</div>
       <div class="wm-pin island" style="left:${(1.5/SEA_W)*100}%; top:${(12.5/SEA_H)*100}%;">🌊 อันดามัน</div>
-      <div class="wm-pin island" style="left:${(13.5/SEA_W)*100}%; top:${(22.5/SEA_H)*100}%;">🌊 หิมพานต์</div>
+      <div class="wm-pin island" style="left:${(12.5/SEA_W)*100}%; top:${(22.5/SEA_H)*100}%;">🌊 หิมพานต์</div>
       ${seaSecPin}
   `;
+  const seaForestIds = tabSea === 'sea_andaman' ? ['forest_2', 'forest_3', 'forest_4', 'forest_9']
+    : tabSea === 'sea_himmapan' ? ['forest_5', 'forest_7', 'forest_8', 'forest_9', 'forest_10']
+    : ['forest_1', 'forest_2', 'forest_6', 'forest_8'];
+  const forestQuestRows = seaForestIds.map(fid => {
+    const rt = (typeof P28_FOREST_ROUTES !== 'undefined' && P28_FOREST_ROUTES[fid]) ? P28_FOREST_ROUTES[fid] : null;
+    if (!rt) return '';
+    const qb = getForestQuestBadges(fid);
+    const shortName = rt.name.replace('🌿 ', '');
+    return `<div class="wm-quest-row" style="${qb.anyReady ? 'border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.08);' : ''}">
+      <span style="color:#e8dcc5;font-weight:700;">🌿 ${shortName}</span>
+      <span style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px;">
+        <span>🧙${qb.shTag}</span>
+        <span>🔥${qb.hmTag}</span>
+      </span>
+    </div>`;
+  }).join('');
+  const wmQuestCardHtml = `<div class="card" style="margin-top:8px; border-color:rgba(240,194,89,0.45);">
+    <div class="row-between">
+      <strong style="color:var(--gold); font-size:12px;">📌 สถานะเควสพงไพรในน่านน้ำนี้</strong>
+      <span style="font-size:10.5px; color:var(--muted);"><span class="wm-qbadge avail">!</span> รอรับ &nbsp;<span class="wm-qbadge ready">?</span> พร้อมส่ง</span>
+    </div>
+    <div class="wm-quest-grid">${forestQuestRows}</div>
+  </div>`;
   const tabs = `<div class="tab-bar" style="margin-bottom:8px;">
     <button class="tab-btn ${tabSea==='sea'?'active':''}" onclick="openWorldMapModal('sea')">🌊 อ่าวอโยธยา</button>
     <button class="tab-btn ${tabSea==='sea_andaman'?'active':''}" onclick="openWorldMapModal('sea_andaman')">🌊 อันดามัน</button>
@@ -4118,6 +4187,7 @@ function openWorldMapModal(viewSea=null) {
       ${wmPins}
       ${showPlayer ? `<div class="wm-pin player" style="left:${px}%; top:${py}%;">📍 คุณอยู่นี่</div>` : ''}
     </div>
+    ${wmQuestCardHtml}
     <div class="card" style="margin-top:8px;">
       <strong style="color:#e6b8ff;">🏮 ร้านลับที่กำลังเปิดทำการตอนนี้:</strong>
       <div style="margin-top:6px;">${openHtml}</div>
@@ -4202,20 +4272,23 @@ function openSecretShopModal(sceneKey) {
       </button>
     </div>`;
   });
-  const secretGearIds = ['shadow_kris', 'celestial_mail', 'garuda_claw', 'naga_collar'];
+  const secretGearIds = (typeof SECRET_GEAR_BY_SHOP !== 'undefined' && SECRET_GEAR_BY_SHOP[sceneKey]) ? SECRET_GEAR_BY_SHOP[sceneKey] : ['shadow_kris', 'celestial_mail', 'garuda_claw', 'naga_collar'];
+  const slotLabels = { weapon: 'อาวุธ', armor: 'เกราะ', charm: 'เครื่องราง' };
   html += `<div class="card" style="border-color:#a864ff;margin-top:8px;">
-    <strong style="color:#e6b8ff;">⚔️ คลังอาวุธและอุปกรณ์ลับ (ราคาสูง • หายาก)</strong>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">สวมใส่ได้ทั้งตัวเอกและสัตว์เลี้ยงในเมนูทีม • มีจำหน่ายเฉพาะร้านค้าลับ</div>
+    <strong style="color:#e6b8ff;">⚔️ คลังอาวุธและอุปกรณ์ลับประจำถิ่น (ซื้อได้ครั้งเดียว)</strong>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">สินค้าลับเฉพาะร้านนี้ • ซื้อแล้วหมดเลยไม่เติมซ้ำ สวมใส่ได้ทั้งตัวเอกและสัตว์เลี้ยง</div>
     ${secretGearIds.map(gid => {
       const g = P26_GEAR[gid];
-      const bought = G.secretGearBought && G.secretGearBought[sceneKey + '_' + gid];
+      if (!g) return '';
+      const bought = !!(G.secretGearBought && (G.secretGearBought[sceneKey + '_' + gid] || G.secretGearBought[gid]));
       const sgIcon = typeof p27Icon === 'function' ? p27Icon({id:gid, level:0}, 44) : window.renderMiniIcon(window.P28_ASSETS && window.P28_ASSETS.gear_icons && window.P28_ASSETS.gear_icons[gid], g.name);
-      return `<div class="row-between" style="padding:6px 0;border-top:1px solid #3c2c4a;">
+      return `<div class="row-between" style="padding:6px 0;border-top:1px solid #3c2c4a;opacity:${bought?'0.62':'1'};">
         <div style="display:flex;align-items:center;gap:8px;">${sgIcon}<div>
-          <strong style="color:${bought?'#887c70':'#ffe49e'};">${g.name}</strong>
+          <strong style="color:${bought?'#887c70':'#ffe49e'};">${g.name}</strong> <span class="tag" style="background:#38224f;color:#e4c7ff;font-size:9.5px;">${slotLabels[g.slot] || g.slot}</span>
           <div style="font-size:10.5px;color:#c9b8e0;">${p26Fmt(p26Norm(g.bonus))}</div>
+          <div style="font-size:10px;color:var(--muted);">${g.desc}</div>
         </div></div>
-        <button class="mini-btn" style="border-color:#b87aff;color:#f3d6ff;" ${bought?'disabled':''} onclick="buySecretGear('${sceneKey}','${gid}')">${bought?'หมดแล้ว':getSecretPrice(g.cost).toLocaleString()+' 🪙'}</button>
+        <button class="mini-btn" style="border-color:${bought?'#554a63':'#b87aff'};color:${bought?'#9a8fa8':'#f3d6ff'};flex-shrink:0;" ${bought?'disabled':''} onclick="buySecretGear('${sceneKey}','${gid}')">${bought?'หมดแล้ว':getSecretPrice(g.cost).toLocaleString()+' 🪙'}</button>
       </div>`;
     }).join('')}
   </div>`;
@@ -4282,11 +4355,12 @@ function buySecretGear(sceneKey, gid) {
   if (!G || !g) return;
   G.secretGearBought = G.secretGearBought || {};
   const key = sceneKey + '_' + gid;
-  if (G.secretGearBought[key]) return showToast('ซื้อชิ้นนี้ไปแล้วในรอบนี้!');
+  if (G.secretGearBought[key] || G.secretGearBought[gid]) return showToast('ซื้ออุปกรณ์ลับชิ้นนี้ไปแล้ว (จำกัด 1 ชิ้นต่อร้าน)!');
   const cost = getSecretPrice(g.cost);
   if (G.silver < cost) return showToast('เงินพดด้วงไม่พอ! ต้องใช้ ' + cost.toLocaleString() + ' 🪙');
   G.silver -= cost;
   G.secretGearBought[key] = true;
+  G.secretGearBought[gid] = true;
   p26AwardGear(gid, 'ซื้อจากร้านลับ');
   SFX.win(); saveGame(true); updateHUD();
   openSecretShopModal(sceneKey);
@@ -4796,11 +4870,11 @@ function openLogModal() {
       <strong style="color:#ffd76a;">🌟 ห่วงโซ่เควสหลัก & เควสลับหิมพานต์</strong>
       <div style="font-size:11.5px; color:var(--muted); margin-top:5px; line-height:1.6;">
         1) 🗺️ แผนที่หลวงอโยธยา: <b>${mqText}</b><br>
-        2) ${((G.shamanDoneCount||0) > 0 || (G.shamanQuest && G.shamanQuest.active))
-          ? `🧙 เควสหมอผีกลางไพร: <b>${Math.min(3, G.shamanDoneCount || 0)}/3 ครั้ง</b> ${(G.shamanDoneCount||0)>=3?'✅ (ได้ตะกรุดโทนสะกดไพร)':''}`
+        2) ${((G.shamanDoneCount||0) > 0 || G.shamanQuest || (G.shamanQuestsByScene && Object.keys(G.shamanQuestsByScene).length > 0))
+          ? `🧙 เควสหมอผีกลางไพร: <b>${G.shamanDoneCount || 0} ครั้ง</b> ${(G.shamanDoneCount||0)>=3?'✅ (ได้ตะกรุดโทนสะกดไพร • รับซ้ำได้ทุกป่า)':`(เป้าหมายปลดล็อก ${Math.min(3, G.shamanDoneCount||0)}/3)`}`
           : `🌫️ <i>เบาะแส ???: มีเพิงลึกลับซ่อนอยู่ในพงไพรลึก...</i>`}<br>
-        3) ${((G.hermitDone||[]).length > 0 || (G.hermitQuest && G.hermitQuest.active))
-          ? `🧘 เควสพิเศษพระฤาษี: <b>${(G.hermitDone || []).length}/3 ขั้น</b> ${((G.hermitDone||[]).includes('hq_3'))?'✅ (ได้ประคำตาไฟ)':''}`
+        3) ${((G.hermitDone||[]).length > 0 || G.hermitQuest || (G.hermitQuestsByScene && Object.keys(G.hermitQuestsByScene).length > 0) || (G.hermitDoneByScene && Object.keys(G.hermitDoneByScene).length > 0))
+          ? `🧘 บททดสอบผู้เร้นกายในพงไพร: <b>${Math.max((G.hermitDone || []).length, Object.keys(G.hermitDoneByScene || {}).length)}/10 แห่ง</b> ${((G.hermitDone||[]).includes('hq_3') || (G.mythicClaimed && G.mythicClaimed.hermit3))?'✅ (ได้ประคำตาไฟ)':''}`
           : `⛰️ <i>เบาะแส ???: ว่ากันว่ามีอาศรมฤๅษีเร้นกายอยู่บนเกาะ/ป่าลึก...</i>`}<br>
         4) ${(G.samingDefeated || ((G.shamanDoneCount||0)>=3 && (G.hermitDone||[]).includes('hq_1')))
           ? `🐯 เควสลับสมิงไพร (เพิงหมอผี): <b style="color:${G.samingDefeated?'#6ef09a':'#ffb86c'};">${G.samingDefeated ? '✅ พิชิตแล้ว (ได้ตราสมิงไพร)' : '🔥 ปลดล็อกแล้ว! ไปท้าสู้ที่เพิงหมอผี'}</b>`
@@ -4870,6 +4944,27 @@ function restoreBackupSave(fromTitle = false) {
   showToast('🛟 กู้คืนเซฟสำรอง (Backup) สำเร็จแล้ว!');
 }
 
+window.applyFontSizeMode = function() {
+  try {
+    const isLarge = safeGet('ayothaya_font_size') === 'large' || safeGet('ayothaya_large_font') === '1';
+    if (document.body) {
+      document.body.classList.toggle('font-large', isLarge);
+      document.body.classList.toggle('large-font-mode', isLarge);
+    }
+  } catch (e) {}
+};
+window.setFontSizeMode = function(mode) {
+  const m = (mode === 'large') ? 'large' : 'normal';
+  safeSet('ayothaya_font_size', m);
+  safeSet('ayothaya_large_font', m === 'large' ? '1' : '0');
+  window.applyFontSizeMode();
+  if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+  if (typeof showToast === 'function') showToast(m === 'large' ? '🔎 เปลี่ยนเป็นตัวอักษรขนาดใหญ่แล้ว' : '🔤 เปลี่ยนเป็นตัวอักษรขนาดปกติแล้ว');
+  if (typeof openSettingsModal === 'function') openSettingsModal();
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.applyFontSizeMode);
+else window.applyFontSizeMode();
+
 function openSettingsModal() {
   let slotsHtml = '';
   [1, 2, 3].forEach(slot => {
@@ -4908,6 +5003,14 @@ function openSettingsModal() {
           <input type="range" min="0" max="100" value="${Math.round((typeof sfxVolume==='number'?sfxVolume:0.85)*100)}" style="flex:1; accent-color:#f0c259;" oninput="if(SFX&&SFX.setVolume)SFX.setVolume(this.value/100);this.nextElementSibling.textContent=this.value+'%';" onchange="if(SFX&&SFX.click)SFX.click();">
           <span style="min-width:34px; text-align:right; color:#f0c259; font-weight:700;">${Math.round((typeof sfxVolume==='number'?sfxVolume:0.85)*100)}%</span>
         </label>
+      </div>
+    </div>
+    <div class="card">
+      <strong>🔤 ขนาดตัวอักษร (อ่านสบายตา)</strong>
+      <p style="font-size:11.5px; color:var(--muted); margin:4px 0 8px;">ขยายขนาดข้อความในหน้าต่างเมนู บทสนทนา เควส และฉากต่อสู้</p>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="${safeGet('ayothaya_font_size')!=='large' ? 'btn-primary' : 'btn-secondary'}" style="flex:1;" onclick="window.setFontSizeMode('normal')">🔤 ปกติ</button>
+        <button type="button" class="${safeGet('ayothaya_font_size')==='large' ? 'btn-primary' : 'btn-secondary'}" style="flex:1;" onclick="window.setFontSizeMode('large')">🔎 ใหญ่ (อ่านง่าย)</button>
       </div>
     </div>
     <div class="card">
@@ -5070,7 +5173,10 @@ function sanitizeImportedSave(parsed, opts) {
 }
 function importSaveCode() {
   try {
-    const raw = decodeURIComponent(escape(atob(document.getElementById('save-code-box').value.trim())));
+    const boxEl = document.getElementById('save-code-box');
+    const codeStr = boxEl && boxEl.value ? boxEl.value.trim() : '';
+    if (!codeStr) { showToast('กรุณาวางโค้ดเซฟก่อนนำเข้า'); return; }
+    const raw = decodeURIComponent(escape(atob(codeStr)));
     const parsed = sanitizeImportedSave(JSON.parse(raw));
     if (G) {
       try { safeSet(BACKUP_KEY, JSON.stringify(G)); } catch (be) {}
@@ -5894,7 +6000,7 @@ function gainPetExp(p, amt) {
   let hitMax = false, leveledUp = false;
   while (p.exp >= p.nextExp && p.lv < MAX_LV) {
     leveledUp = true;
-    p.exp -= p.nextExp; p.lv++; p.nextExp = p.lv * 40;
+    p.exp -= p.nextExp; p.lv++; p.nextExp = Math.round(p.lv * 38 + Math.pow(p.lv, 1.30) * 3.2);
     const sp = SPECIES[p.species], sc = 1 + (p.lv - 1) * 0.14;
     p.maxHp = Math.round(sp.hp * sc); p.hp = p.maxHp;
     p.maxMp = Math.round(sp.mp * sc); p.mp = p.maxMp;
@@ -5922,7 +6028,14 @@ function endBattle(won) {
     B.allies.forEach(a => { if (a.hp > 0) playUnitAnim(a.id, 'victory'); });
     const reward = B.cfg.rewardSilver || 80; G.silver += reward;
     p26Drop();
-    const exp = 36 + B.enemies.reduce((a,e)=>a + e.lv * 14, 0);
+    const _bKind = String((B.cfg && B.cfg.kind) || 'wild').toLowerCase();
+    const _kindExpMult = (_bKind === 'governor' || _bKind === 'boss' || _bKind === 'dungeon') ? 1.75
+      : (_bKind === 'miniboss' || _bKind === 'bounty' || _bKind === 'guardian') ? 1.45
+      : (_bKind === 'pirate' || _bKind === 'bandit') ? 1.20 : 1.0;
+    const _avgEnemyLv = B.enemies.length ? (B.enemies.reduce((a, e) => a + (e.lv || 1), 0) / B.enemies.length) : 1;
+    const _lvDiff = _avgEnemyLv - (G.hero ? G.hero.lv : 1);
+    const _diffMult = _lvDiff <= -10 ? 0.60 : _lvDiff <= -6 ? 0.80 : _lvDiff >= 5 ? 1.30 : _lvDiff >= 2 ? 1.15 : 1.0;
+    const exp = Math.max(24, Math.round((34 + B.enemies.reduce((a, e) => a + (e.lv || 1) * 14, 0)) * _kindExpMult * _diffMult));
     if (G.hero.lv < MAX_LV) {
       G.hero.exp += exp;
       while (G.hero.exp >= G.hero.nextExp && G.hero.lv < MAX_LV) {
@@ -5939,7 +6052,19 @@ function endBattle(won) {
     }
     const _expLead = G.party[0]?.species;
     const _petExpMult = _expLead === 'evo_karavek' ? 1.20 : _expLead === 'pet_paksa_sawan' ? 1.10 : 1.0;
-    B.allies.slice(1).forEach(u => { if (u && u.ref) gainPetExp(u.ref, Math.round(exp * _petExpMult)); });
+    const _activePetRefs = new Set();
+    B.allies.slice(1).forEach(u => {
+      if (u && u.ref) {
+        _activePetRefs.add(u.ref);
+        const _aliveMult = u.hp > 0 ? 1.0 : 0.55;
+        gainPetExp(u.ref, Math.round(exp * _petExpMult * _aliveMult));
+      }
+    });
+    (G.party || []).forEach(pt => {
+      if (pt && !_activePetRefs.has(pt)) {
+        gainPetExp(pt, Math.max(12, Math.round(exp * _petExpMult * 0.35)));
+      }
+    });
     if (_expLead === 'pet_naga_noi' || _expLead === 'evo_naga_suwan') {
       const _rPct = _expLead === 'evo_naga_suwan' ? 0.22 : 0.10;
       G.hero.hp = Math.min(G.hero.maxHp, G.hero.hp + Math.round(G.hero.maxHp * _rPct));
@@ -5951,19 +6076,21 @@ function endBattle(won) {
       G.mapQuest.piratesDefeated = (G.mapQuest.piratesDefeated || 0) + 1;
       showToast(`🏴‍☠️ ปราบโจรสลัดสำเร็จ (${Math.min(2, G.mapQuest.piratesDefeated)}/2) • ภารกิจแผนที่หลวง`);
     }
-    if (G && G.shamanQuest && !G.shamanQuest.claimed) {
-      const sq = G.shamanQuest;
-      if ((sq.targetKind === 'wild' && B.cfg.kind === 'wild') || (sq.targetKind === 'bandit' && B.cfg.kind === 'bandit') || sq.targetKind === 'any') {
-        sq.progress = Math.min(sq.goal, (sq.progress || 0) + 1);
-        if (sq.progress >= sq.goal) showToast(`📜 เควสหมอผี "${sq.title}" สำเร็จแล้ว! กลับไปส่งที่เพิงศาลา`);
+    {
+      const _isBanditLike = ['bandit', 'miniboss', 'bounty', 'outlaw'].includes(B.cfg.kind);
+      const _matchKind = (tk) => (tk === 'wild' && B.cfg.kind === 'wild') || (tk === 'bandit' && _isBanditLike) || tk === 'any';
+      const _inForest = !!(typeof P28_FOREST_ROUTES !== 'undefined' && P28_FOREST_ROUTES[G.scene]);
+      // Per-forest Shaman quest (independent per forest) + legacy fallback
+      const _sqCur = (G.shamanQuestsByScene && G.shamanQuestsByScene[G.scene]) || G.shamanQuest;
+      if (_sqCur && !_sqCur.claimed && (!_sqCur.sceneId || _sqCur.sceneId === G.scene) && _matchKind(_sqCur.targetKind)) {
+        _sqCur.progress = Math.min(_sqCur.goal, (_sqCur.progress || 0) + 1);
+        if (_sqCur.progress >= _sqCur.goal) showToast(`📜 เควส${_sqCur.npcName || 'หมอผี'} "${_sqCur.title}" สำเร็จแล้ว! กลับไปส่งที่เพิงศาลา`);
       }
-    }
-    if (G && G.hermitQuest && !G.hermitQuest.claimed) {
-      const hq = G.hermitQuest;
-      const inForest = P28_FOREST_ROUTES && P28_FOREST_ROUTES[G.scene];
-      if (inForest && ((hq.targetKind === 'wild' && B.cfg.kind === 'wild') || (hq.targetKind === 'bandit' && B.cfg.kind === 'bandit') || hq.targetKind === 'any')) {
-        hq.progress = Math.min(hq.goal, (hq.progress || 0) + 1);
-        if (hq.progress >= hq.goal) showToast(`✨ เควสพิเศษพระฤาษี "${hq.title}" สำเร็จแล้ว! กลับไปส่งที่เพิงฤาษี`);
+      // Per-forest Hermit quest (independent per forest) + legacy fallback
+      const _hqCur = (G.hermitQuestsByScene && G.hermitQuestsByScene[G.scene]) || G.hermitQuest;
+      if (_inForest && _hqCur && !_hqCur.claimed && (!_hqCur.sceneId || _hqCur.sceneId === G.scene) && _matchKind(_hqCur.targetKind)) {
+        _hqCur.progress = Math.min(_hqCur.goal, (_hqCur.progress || 0) + 1);
+        if (_hqCur.progress >= _hqCur.goal) showToast(`✨ เควส${_hqCur.npcName || 'พระฤาษี'} "${_hqCur.title}" สำเร็จแล้ว! กลับไปส่งที่อาศรม`);
       }
     }
     if (G && G.scene === 'island_himmapan') {
@@ -6029,6 +6156,30 @@ const P26_GEAR = {
   celestial_mail:{name:'[ลับ] เกราะทอแสงอัสดง',tier:'ลับพิเศษ',slot:'armor',desc:'เกราะลับทอจากใยโลหะหายาก ป้องกันและเพิ่มพลังชีวิตสูง',bonus:{def:15,hp:65},cost:5400,mat:{}},
   garuda_claw:{name:'[ลับ] กงเล็บพญาครุฑ',tier:'ลับพิเศษ',slot:'charm',desc:'เครื่องรางลับสายโจมตี เหมาะสวมใส่ให้สัตว์เลี้ยงหรือตัวเอก',bonus:{atk:14,spd:6},cost:4900,mat:{}},
   naga_collar:{name:'[ลับ] สังวาลย์เกล็ดพญานาค',tier:'ลับพิเศษ',slot:'charm',desc:'เครื่องรางลับสายป้องกัน เหมาะสวมใส่ให้สัตว์เลี้ยงสายแทงก์',bonus:{def:12,hp:55},cost:4600,mat:{}},
+  pirate_hook_charm:{name:'[ลับ] ตะขอโจรสลัดอ่าวไทย',tier:'ลับพิเศษ',slot:'charm',desc:'ตะขอเหล็กกล้าสลักลายทองของกัปตันแพมืด เพิ่มโจมตีและความคล่องแคล่ว',bonus:{atk:13,spd:8},cost:4800,mat:{}},
+  namphi_saber:{name:'[ลับ] ดาบเหล็กน้ำพี้กรุงเก่า',tier:'ลับพิเศษ',slot:'weapon',desc:'ดาบเหล็กน้ำพี้ลงอักขระโบราณแห่งตรอกลับอโยธยา ฟันคมและหนุนพลังชีวิต',bonus:{atk:22,hp:35},cost:5600,mat:{}},
+  arcane_silk_coat:{name:'[ลับ] เสื้อเกราะไหมอาคม',tier:'ลับพิเศษ',slot:'armor',desc:'ฉลององค์ไหมครามเสริมเกราะทองลงอาคม ลดแรงกระแทกและเพิ่มพลังเวท',bonus:{def:14,mp:25},cost:5200,mat:{}},
+  elephant_signet:{name:'[ลับ] แหวนตราพญาช้าง',tier:'ลับพิเศษ',slot:'charm',desc:'แหวนทองคำจำหลักตราคชสารสามเศียร เสริมทั้งรุกและรับอย่างสมดุล',bonus:{atk:10,def:10,hp:40},cost:5400,mat:{}},
+  sapphire_dirk:{name:'[ลับ] มีดสั้นไพลินจันท์',tier:'ลับพิเศษ',slot:'weapon',desc:'มีดสั้นใบมีดไพลินเจียระไนจากจันทบูร ว่องไวดุจสายฟ้า',bonus:{atk:19,spd:9},cost:5900,mat:{}},
+  ruby_scale_mail:{name:'[ลับ] เกราะเกร็ดทับทิมสยาม',tier:'ลับพิเศษ',slot:'armor',desc:'เกราะเกล็ดสีแดงชาดประดับทับทิมเมืองจันท์ แข็งแกร่งและสง่างาม',bonus:{def:16,hp:55},cost:6100,mat:{}},
+  burapha_gem_charm:{name:'[ลับ] ต่างหูมณีบูรพา',tier:'ลับพิเศษ',slot:'charm',desc:'ต่างหูทองคำฝังมณีสีน้ำทะเล เร่งการไหลเวียนพลังเวทและความเร็ว',bonus:{mp:30,spd:7},cost:5300,mat:{}},
+  nakhon_bronze_lance:{name:'[ลับ] หอกสำริดนครศรี',tier:'ลับพิเศษ',slot:'weapon',desc:'ปลายหอกสำริดโบราณแห่งซอกลับเมืองนคร เจาะทะลวงเกราะได้อย่างหนักหน่วง',bonus:{atk:24,def:5},cost:6600,mat:{}},
+  nakhon_gold_cuirass:{name:'[ลับ] เกราะถักทองเมืองนคร',tier:'ลับพิเศษ',slot:'armor',desc:'เกราะอกทองคำจำหลักลายไทยปักษ์ใต้ ป้องกันสูงสุดในย่านอ่าวไทย',bonus:{def:18,hp:70},cost:6800,mat:{}},
+  marid_ibex_bow:{name:'[ลับ] ธนูเขาเลียงผามะริด',tier:'ลับพิเศษ',slot:'weapon',desc:'คันธนูประกอบจากเขาเลียงผาเทือกเขาตะนาวศรี ยิงแม่นยำและรวดเร็วยิ่งนัก',bonus:{atk:21,spd:10},cost:6200,mat:{}},
+  cliff_tiger_cloak:{name:'[ลับ] ผ้าคลุมหนังเสือผาชัน',tier:'ลับพิเศษ',slot:'armor',desc:'ผ้าคลุมหนังพยัคฆ์ของพรานมะริด เบา คล่องตัว และคุ้มกายกลางพายุ',bonus:{def:13,spd:8,hp:45},cost:5800,mat:{}},
+  black_panther_fang:{name:'[ลับ] เขี้ยวเสือดำสลักยันต์',tier:'ลับพิเศษ',slot:'charm',desc:'เขี้ยวเสือดำลงยันต์ทองเรืองแสง ปลุกสัญชาตญาณนักล่าให้เฉียบคม',bonus:{atk:16,spd:6},cost:6000,mat:{}},
+  tenasserim_axe:{name:'[ลับ] ขวานศึกศิลาตะนาว',tier:'ลับพิเศษ',slot:'weapon',desc:'ขวานเหล็กกล้าผสมแร่อัคนีจากถ้ำลึกตะนาวศรี ฟาดฟันรุนแรงสะท้านปฐพี',bonus:{atk:26,hp:45},cost:7200,mat:{}},
+  mountain_plate:{name:'[ลับ] เกราะหินแกรนิตขุนเขา',tier:'ลับพิเศษ',slot:'armor',desc:'เกราะไหล่ศิลาแกรนิตสลักลายโบราณ ทนทานดุจภูผาตะนาวศรี',bonus:{def:20,hp:80},cost:7400,mat:{}},
+  nine_wave_kris:{name:'[ลับ] กริชคดเก้าคลื่นมลายู',tier:'ลับพิเศษ',slot:'weapon',desc:'กริชเก้าคดด้ามงาแกะสลักของช่างทองปัตตานี คมกริบและว่องไว',bonus:{atk:25,spd:8},cost:7500,mat:{}},
+  songket_ward_robe:{name:'[ลับ] เสื้อคลุมซอเก็ตทอง',tier:'ลับพิเศษ',slot:'armor',desc:'อาภรณ์ซอเก็ตดิ้นทองลงอาคมปักษ์ใต้ ป้องกันแน่นหนาและเสริมพลังเวท',bonus:{def:17,mp:32,hp:60},cost:7600,mat:{}},
+  pattani_censer_charm:{name:'[ลับ] ผอบเครื่องหอมมนตรา',tier:'ลับพิเศษ',slot:'charm',desc:'ผอบทองเหลืองอบเครื่องหอมมลายู ควันมนตราช่วยฟื้นฟูและเสริมพลังเวท',bonus:{def:10,mp:35,spd:5},cost:6900,mat:{}},
+  shaman_antler_staff:{name:'[ลับ] ไม้เท้าเขากวางอาคม',tier:'ลับพิเศษ',slot:'weapon',desc:'ไม้เท้าเขากวางประดับผลึกวิญญาณไพร เพิ่มพลังโจมตีและพลังเวทสูง',bonus:{atk:18,mp:30},cost:5500,mat:{}},
+  gaur_hide_vest:{name:'[ลับ] เกราะหนังกระทิงลงยันต์',tier:'ลับพิเศษ',slot:'armor',desc:'เสื้อเกราะหนังกระทิงป่าเขียนอักขระไพร คุ้มกันคมเขี้ยวสัตว์ร้าย',bonus:{def:15,hp:60},cost:5300,mat:{}},
+  saming_mask_charm:{name:'[ลับ] หน้ากากพญาสมิงไพร',tier:'ลับพิเศษ',slot:'charm',desc:'หน้ากากไม้แกะสลักรูปเสือสมิง แฝงจิตวิญญาณนักล่าแห่งป่าลึก',bonus:{atk:15,spd:7},cost:5700,mat:{}},
+  kalpa_fire_bow:{name:'[ลับ] ศรเพลิงกัลปพฤกษ์',tier:'ลับพิเศษ',slot:'weapon',desc:'คันศรทองคำลุกโชนด้วยเพลิงหิมพานต์ อานุภาพสูงสุดแห่งร้านลับ',bonus:{atk:30,spd:11},cost:9800,mat:{}},
+  golden_hong_mail:{name:'[ลับ] เกราะขนหงส์สุวรรณ',tier:'ลับพิเศษ',slot:'armor',desc:'เกราะทองคำปีกพญาหงส์แห่งหิมพานต์ แข็งแกร่งและเปี่ยมสิริมงคล',bonus:{def:22,hp:100},cost:9600,mat:{}},
+  naga_pearl_orb:{name:'[ลับ] ดวงแก้วมณีนาคราช',tier:'ลับพิเศษ',slot:'charm',desc:'มณีนาคราชกลางกลีบบัวทองคำ เสริมพลังโจมตี ป้องกัน เวท และพลังชีวิตครบครัน',bonus:{atk:15,def:15,mp:40,hp:60},cost:10500,mat:{}},
+  emerald_lotus_amulet:{name:'[ลับ] จี้มรกตอโนดาต',tier:'ลับพิเศษ',slot:'charm',desc:'เครื่องรางมรกตโบราณแห่งสระอโนดาต เสริมความเร็วและพลังเวทเหนือระดับ',bonus:{atk:12,spd:12,mp:35,hp:45},cost:9200,mat:{}},
   royal_blade:{name:'ดาบอาญาสิทธิ์',tier:'ตำนาน',slot:'weapon',desc:'ดาบหลวงที่ผ่านพิธีปลุกเสกสามวาระ ว่ากันว่าคมเกินกว่าอาวุธสามัญ',bonus:{atk:26,spd:4},cost:9000,mat:{iron_ore:5,naga_scale:3,arcane_core:3}},
   nakhon_takrut:{name:'ตะกรุดมหาลาภนคร',tier:'เอก',slot:'charm',city:'nakhon',desc:'ตะกรุดลงอักขระแบบนครศรีธรรมราช เรียกขวัญและคุ้มกายยามบาดเจ็บ',bonus:{hp:30,def:4},cost:1900,mat:{bone:3,arcane_core:2}},
   malacca_kris:{name:'กริชทองมะละกา',tier:'วิเศษ',slot:'weapon',city:'malacca',desc:'กริชด้ามทองแห่งมะละกา คมเป็นคลื่นและว่องไวยิ่งนัก',bonus:{atk:18,spd:5},cost:3400,mat:{iron_ore:3,beast_fang:2,arcane_core:2}},
@@ -6230,20 +6381,38 @@ function p26Drop(){
   p26Init();
   const cfg = (B && B.cfg) || {}, kind = String(cfg.kind || '').toLowerCase(), title = String(cfg.title || '');
   const avgLv = (B && B.enemies && B.enemies.length) ? B.enemies.reduce((a, e) => a + (e.lv || 1), 0) / B.enemies.length : 1;
-  const extra = avgLv >= 5 ? 1 : 0;
+  const extra = avgLv >= 30 ? 3 : avgLv >= 18 ? 2 : avgLv >= 8 ? 1 : 0;
+  const isSeaScene = title.includes('🌊') || String((G && G.scene) || '').startsWith('sea');
+  const isBossLike = ['governor','boss','miniboss','guardian','dungeon'].some(x => kind.includes(x));
   const got = [];
-  if (['pirate','bounty','bandit','soldier','human'].some(x => kind.includes(x))) {
+  if (['pirate','bounty','bandit','soldier','human','miniboss','governor'].some(x => kind.includes(x))) {
     const r = Math.random();
-    if (r < .2) { const id = p26Pick(['iron_sword','guard_vest','luck_ring']); G.gearInventory.push(p26NewItem(id)); got.push('🎁 ' + P26_GEAR[id].name); }
-    else if (r < .28) { G.gearInventory.push(p26NewItem('kris')); got.push('🎁 ' + P26_GEAR.kris.name); }
-    else { const n = 1 + extra; p26AddMat('iron_ore', n); got.push(`${P26_MATS.iron_ore.name} ×${n}`); if (Math.random() < .4) { p26AddMat('beast_hide', 1); got.push(P26_MATS.beast_hide.name); } }
+    if (avgLv >= 20 && r < .12) {
+      const hiId = p26Pick(['kris','yant_cloth','tiger_charm','spirit_bell']);
+      G.gearInventory.push(p26NewItem(hiId)); got.push('🎁 ' + P26_GEAR[hiId].name);
+    } else if (r < .20) {
+      const id = p26Pick(['iron_sword','guard_vest','luck_ring']);
+      G.gearInventory.push(p26NewItem(id)); got.push('🎁 ' + P26_GEAR[id].name);
+    } else if (r < .28) {
+      G.gearInventory.push(p26NewItem('kris')); got.push('🎁 ' + P26_GEAR.kris.name);
+    } else {
+      const n = 1 + extra;
+      p26AddMat('iron_ore', n); got.push(`${P26_MATS.iron_ore.name} ×${n}`);
+      if (Math.random() < .42) {
+        const subMat = isSeaScene ? 'naga_scale' : 'beast_hide';
+        p26AddMat(subMat, 1); got.push(P26_MATS[subMat].name);
+      }
+    }
+    if (isBossLike || (avgLv >= 22 && Math.random() < .25)) {
+      p26AddMat('arcane_core', 1); got.push(P26_MATS.arcane_core.name);
+    }
   } else {
-    const sea = title.includes('🌊'), rare = title.includes('🔥');
-    const pool = sea ? ['naga_scale','naga_scale','bone','arcane_core','beast_fang'] : ['beast_hide','beast_hide','beast_fang','bone','arcane_core'];
+    const rare = title.includes('🔥') || isBossLike;
+    const pool = isSeaScene ? ['naga_scale','naga_scale','bone','arcane_core','beast_fang'] : ['beast_hide','beast_hide','beast_fang','bone','arcane_core'];
     const id = p26Pick(pool);
-    const n = 1 + (Math.random() < .18 ? 1 : 0) + extra;
+    const n = 1 + (Math.random() < .22 ? 1 : 0) + extra;
     p26AddMat(id, n); got.push(`${P26_MATS[id].name} ×${n}`);
-    if (rare) { p26AddMat('arcane_core', 1); got.push(P26_MATS.arcane_core.name); }
+    if (rare) { p26AddMat('arcane_core', 1 + (avgLv >= 28 ? 1 : 0)); got.push(`${P26_MATS.arcane_core.name} ×${1 + (avgLv >= 28 ? 1 : 0)}`); }
   }
   setTimeout(() => showToast('🎒 ได้รับ ' + got.join(' • ')), 1700);
 }
