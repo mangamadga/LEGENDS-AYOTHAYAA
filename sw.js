@@ -1,13 +1,16 @@
-// ตำนานหิมพานต์ (LEGENDS: AYOTHAYA) — Network-First Service Worker
+// ตำนานหิมพานต์ (LEGENDS: AYOTHAYA) — Network-First Service Worker (PWA Ready)
 // ดึงไฟล์ล่าสุดจาก GitHub Pages เสมอเมื่อมีเน็ต และสลับใช้แคชอัตโนมัติเมื่อออฟไลน์
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v1';
+const CACHE_NAME = 'ayothaya-nf-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './game_core.js',
   './game_world.js',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -51,7 +54,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-First: ดึงจากเซิร์ฟเวอร์ก่อนเสมอ อัปเดตแคชเฉพาะไฟล์ที่โหลดสมบูรณ์ (200 OK)
   event.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then((networkRes) => {

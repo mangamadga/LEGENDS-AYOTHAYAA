@@ -2685,7 +2685,7 @@ function makeNariphonMascotEnemy(lv) {
     maxHp: 90 + nLv * 10, hp: 90 + nLv * 10,
     maxMp: 40, mp: 40,
     atk: 12 + Math.round(nLv * 0.9), def: 10 + Math.round(nLv * 0.8), spd: 18 + Math.round(nLv * 0.8),
-    skills: ['bash', 'heal_wave'], statuses: {}, evading: false, catchMod: 0.25
+    skills: ['pounce', 'aqua_mend'], statuses: {}, evading: false, catchMod: 0.25
   };
 }
 
@@ -5126,11 +5126,13 @@ function makeEnemyPet(speciesId, lv, tune=1.0) {
 }
 
 function makeEnemyHuman(name, img, lv, elem, hp, atk, def, spd, humanKey='bandit') {
-  const strip = humanKey && (ASSETS[humanKey + '_strip'] || (window.P28_NEW_STRIPS && window.P28_NEW_STRIPS[humanKey + '_strip']));
+  const p28Strip = humanKey && window.P28_NEW_STRIPS && window.P28_NEW_STRIPS[humanKey + '_strip'];
+  const strip = humanKey && (ASSETS[humanKey + '_strip'] || p28Strip);
+  const animType = strip ? (p28Strip ? 'creature5' : 'human10') : 'static1';
   return {
     id: 'eh_' + Math.random().toString(36).slice(2,7),
     side: 'enemy', isPet: false, humanKey,
-    animType: strip ? 'human10' : 'static1', stripImg: strip || img, animFrame: 0, animLock: 0,
+    animType, stripImg: strip || img, animFrame: 0, animLock: 0,
     name, img, elem, lv,
     maxHp: hp, hp, maxMp: 60, mp: 60, atk, def, spd,
     skills: ['flintlock', 'cannon'], statuses: {}, evading: false
