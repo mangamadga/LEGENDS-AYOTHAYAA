@@ -5415,7 +5415,9 @@ function renderUnitCard(u, isTarget, enemyIdx) {
   return `<div class="unit-box ${u.isPet?'is-pet':'is-hero'} ${isTarget?'targeted':''} ${B.actingId===u.id?'acting':''} ${u.hp<=0?'ko':''}" data-uid="${u.id}" ${clickAttr}>
     <div class="unit-sprite-wrap" style="--unit-scale:${getUnitBattleScale(u)};">
       <div class="unit-scale-rig">
-        <div class="unit-sprite-anim ${u.animType || 'creature5'} ${(u.side==='ally' && u.isPet)?'flip-right':''}" id="sp-${u.id}" style="background-image:url('${u.stripImg || u.img}'); ${spPos}"></div>
+        ${u.animType === 'static1'
+          ? `<div class="unit-sprite-anim static1 ${(u.side==='ally' && u.isPet)?'flip-right':''}" id="sp-${u.id}"><img class="unit-static-img" src="${u.stripImg || u.img}" alt="" draggable="false"></div>`
+          : `<div class="unit-sprite-anim ${u.animType || 'creature5'} ${(u.side==='ally' && u.isPet)?'flip-right':''}" id="sp-${u.id}" style="background-image:url('${u.stripImg || u.img}'); ${spPos}"></div>`}
       </div>
       <div class="unit-shadow"></div>
     </div>
