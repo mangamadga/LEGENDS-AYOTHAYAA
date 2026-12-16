@@ -347,7 +347,8 @@ html, body {
 }
 .unit-sprite-anim.human10 { background-size: 960px 96px; }
 .unit-sprite-anim.creature5 { background-size: 480px 96px; }
-.unit-sprite-anim.static1 { background-size: contain; background-position: center center; animation: static1Float 2.2s ease-in-out infinite; }
+.unit-sprite-anim.static1 { background-size: contain; background-position: center center; animation: static1Float 2.2s ease-in-out infinite; display: flex; align-items: flex-end; justify-content: center; will-change: transform; }
+.unit-sprite-anim.static1 .unit-static-img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; pointer-events: none; user-select: none; }
 @keyframes static1Float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
 .unit-sprite-anim.static1.flip-right { animation: static1FloatFlip 2.2s ease-in-out infinite; }
 @keyframes static1FloatFlip { 0%,100% { transform: scaleX(-1) translateY(0px); } 50% { transform: scaleX(-1) translateY(-4px); } }
@@ -4616,8 +4617,9 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena #enemy-row.three-units .unit-plate,
     #battle-screen #battle-arena #enemy-row.row-3plus .unit-plate,
     #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-plate {
-      padding: 3px 4px !important;
+      padding: 4px 5px !important;
       max-width: 100% !important;
+      margin-top: 4px !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-name-row,
     #battle-screen #battle-arena #ally-row.row-3plus .unit-name-row,
@@ -4625,7 +4627,7 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena #enemy-row.three-units .unit-name-row,
     #battle-screen #battle-arena #enemy-row.row-3plus .unit-name-row,
     #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-name-row {
-      font-size: 9.5px !important;
+      font-size: 10.5px !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .status-row,
     #battle-screen #battle-arena #ally-row.row-3plus .status-row,
@@ -4633,14 +4635,14 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena #enemy-row.three-units .status-row,
     #battle-screen #battle-arena #enemy-row.row-3plus .status-row,
     #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .status-row {
-      font-size: 8.5px !important;
+      font-size: 9px !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .pet-passive-chip,
     #battle-screen #battle-arena #ally-row.row-3plus .pet-passive-chip,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .pet-passive-chip {
-      font-size: 8.5px !important;
-      padding: 1px 5px !important;
-      margin-top: 2px !important;
+      font-size: 9px !important;
+      padding: 2px 6px !important;
+      margin-top: 3px !important;
       line-height: 1.25 !important;
     }
 
@@ -4708,17 +4710,17 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
       transform: scaleX(calc(var(--unit-scale, 1) * 1.16)) !important;
     }
 
-    /* Foreground Allies: 3-Unit V-Formation (Exact V kept, stronger near-camera scale!) */
+    /* Foreground Allies: 3-Unit V-Formation (Full Image-3 size & crisp spacing!) */
     #battle-screen #battle-arena #ally-row.three-units,
     #battle-screen #battle-arena #ally-row.row-3plus,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) {
-      padding: 42px 4px 4px !important;
+      padding: 34px 4px 4px !important;
       margin-bottom: 4px !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-sprite-wrap,
     #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite-wrap,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-wrap {
-      height: 88px !important;
+      height: 106px !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-sprite,
     #battle-screen #battle-arena #ally-row.three-units .unit-sprite-anim,
@@ -4726,30 +4728,33 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite-anim,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-anim {
-      width: 82px !important;
-      height: 82px !important;
+      width: 92px !important;
+      height: 92px !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-box.is-pet,
     #battle-screen #battle-arena #ally-row.row-3plus .unit-box.is-pet,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-pet {
-      transform: translateY(-36px) !important;
+      transform: translateY(-28px) !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-box.is-pet .unit-scale-rig,
     #battle-screen #battle-arena #ally-row.row-3plus .unit-box.is-pet .unit-scale-rig,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-pet .unit-scale-rig {
-      transform: scale(calc(var(--unit-scale, 1) * 1.12)) !important;
+      transform: scale(calc(var(--unit-scale, 1) * 1.15)) !important;
+      filter: drop-shadow(0 8px 11px rgba(0, 0, 0, 0.62)) !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-box.is-hero .unit-scale-rig,
     #battle-screen #battle-arena #ally-row.row-3plus .unit-box.is-hero .unit-scale-rig,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-hero .unit-scale-rig {
-      transform: scale(calc(var(--unit-scale, 1) * 1.24)) !important;
+      transform: scale(calc(var(--unit-scale, 1) * 1.26)) !important;
+      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.72)) !important;
     }
     #battle-screen #battle-arena #ally-row.three-units .unit-shadow,
     #battle-screen #battle-arena #ally-row.row-3plus .unit-shadow,
     #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-shadow {
-      width: 60px !important;
-      height: 13px !important;
+      width: 72px !important;
+      height: 15px !important;
       margin-top: -9px !important;
+      transform: scaleX(calc(var(--unit-scale, 1) * 1.16)) !important;
     }
 
     /* 3-Unit Enemy Row: Readable & balanced across the courtyard */
@@ -4769,7 +4774,7 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
       #battle-screen #battle-arena #ally-row.three-units .unit-sprite-wrap,
       #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite-wrap,
       #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-wrap {
-        height: 78px !important;
+        height: 94px !important;
       }
     }
 
@@ -4850,7 +4855,7 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
         box.style.removeProperty('transform');
         const sp = box.querySelector('.unit-sprite, .unit-sprite-anim');
         if (sp && !box.classList.contains('lunge') && !box.classList.contains('hit')) {
-          if (!sp.classList.contains('flip-right')) {
+          if (!sp.classList.contains('flip-right') && !sp.classList.contains('static1')) {
             sp.style.transform = 'none';
           }
         }
