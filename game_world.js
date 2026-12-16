@@ -308,12 +308,14 @@ window.p28BootV5 = function() {
       const origWalk = window.isWalkable;
       window.isWalkable = function(x, y) {
         if (G && G.scene === 'sea_andaman') {
-          if (x < 0 || y < 0 || x >= SEA_W || y >= SEA_H) return false;
-          return SEA_ANDAMAN_MAP[y][x] !== 0;
+          const ix = Math.floor(x), iy = Math.floor(y);
+          if (ix < 0 || iy < 0 || ix >= SEA_W || iy >= SEA_H) return false;
+          return !!(SEA_ANDAMAN_MAP[iy] && SEA_ANDAMAN_MAP[iy][ix] !== 0);
         }
         if (G && G.scene === 'sea_himmapan') {
-          if (x < 0 || y < 0 || x >= SEA_W || y >= SEA_H) return false;
-          return SEA_HIMMAPAN_MAP[y][x] !== 0;
+          const ix = Math.floor(x), iy = Math.floor(y);
+          if (ix < 0 || iy < 0 || ix >= SEA_W || iy >= SEA_H) return false;
+          return !!(SEA_HIMMAPAN_MAP[iy] && SEA_HIMMAPAN_MAP[iy][ix] !== 0);
         }
         if (G && P28_FOREST_ROUTES[G.scene]) {
           if (x < 0 || y < 0 || x >= 12 || y >= 12) return false;
@@ -763,6 +765,17 @@ window.p28BootV5 = function() {
               if (typeof drawBuildingTag === 'function') drawBuildingTag(mx, my - 20, m.label);
             }
           });
+    if (window.__seaTapBeacon && performance.now() < window.__seaTapBeacon.until) {
+      const _bp = 1 - (window.__seaTapBeacon.until - performance.now()) / 1800;
+      const _bx = cam.ox + window.__seaTapBeacon.x * cam.tw;
+      const _by = cam.oy + window.__seaTapBeacon.y * cam.th;
+      const _br = 16 + (_bp * 3) % 1 * 28;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 226, 118, ${(1 - ((_bp * 3) % 1)) * 0.92})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(_bx, _by + 4, _br, _br * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
           const sx = cam.ox + (vis.hx + 0.5) * cam.tw;
           const sy = cam.oy + (vis.hy + 0.62) * cam.th;
           const shipKey = G.shipIdx >= 2 ? 'ship_t3_4dir' : G.shipIdx === 1 ? 'ship_t2_4dir' : 'ship_t1_4dir';
