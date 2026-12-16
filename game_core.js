@@ -5174,10 +5174,19 @@ function renderBattle() {
   const enemyRowEl = document.getElementById('enemy-row');
   enemyRowEl.classList.toggle('single-enemy', B.enemies.length === 1);
   enemyRowEl.classList.toggle('three-units', B.enemies.length >= 3);
+  enemyRowEl.classList.toggle('row-3plus', B.enemies.length >= 3);
   enemyRowEl.innerHTML = B.enemies.map((u, idx) => renderUnitCard(u, idx === B.targetEnemyIdx && u.hp > 0, idx)).join('');
   const allyRowEl = document.getElementById('ally-row');
   allyRowEl.classList.toggle('three-units', B.allies.length >= 3);
-  allyRowEl.innerHTML = B.allies.map(u => renderUnitCard(u, false, -1)).join('');
+  allyRowEl.classList.toggle('row-3plus', B.allies.length >= 3);
+  const _heroUnit = B.allies.find(u => !u.isPet);
+  const _petUnits = B.allies.filter(u => u.isPet);
+  const _allyVisual = (_heroUnit && _petUnits.length >= 2)
+    ? [_petUnits[0], _heroUnit, _petUnits[1], ..._petUnits.slice(2)]
+    : (_heroUnit && _petUnits.length === 1)
+      ? [_petUnits[0], _heroUnit]
+      : B.allies;
+  allyRowEl.innerHTML = _allyVisual.map(u => renderUnitCard(u, false, -1)).join('');
   renderBattleCommands();
 }
 
@@ -5194,7 +5203,7 @@ function renderUnitCard(u, isTarget, enemyIdx) {
   if (u.statuses.stun) stHtml.push(`<span class="st-pill">💫 ชะงัก</span>`);
   const clickAttr = enemyIdx >= 0 && u.hp > 0 ? `onclick="selectEnemyTarget(${enemyIdx})"` : '';
   const spPos = u.animType === 'static1' ? 'background-position:center center;' : ('background-position:-' + ((u.animFrame||0)*96) + 'px 0;');
-  return `<div class="unit-box ${isTarget?'targeted':''} ${B.actingId===u.id?'acting':''} ${u.hp<=0?'ko':''}" data-uid="${u.id}" ${clickAttr}>
+  return `<div class="unit-box ${u.isPet?'is-pet':'is-hero'} ${isTarget?'targeted':''} ${B.actingId===u.id?'acting':''} ${u.hp<=0?'ko':''}" data-uid="${u.id}" ${clickAttr}>
     <div class="unit-sprite-wrap" style="--unit-scale:${getUnitBattleScale(u)};">
       <div class="unit-scale-rig">
         <div class="unit-sprite-anim ${u.animType || 'creature5'} ${(u.side==='ally' && u.isPet)?'flip-right':''}" id="sp-${u.id}" style="background-image:url('${u.stripImg || u.img}'); ${spPos}"></div>

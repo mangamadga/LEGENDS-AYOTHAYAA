@@ -3765,49 +3765,51 @@ body.large-font-mode .party-strip-item { font-size: 13px; }
   margin-bottom: 0;
 }
 
-/* 2-Unit Ally Row (1 Hero + 1 Pet): Pet ALWAYS in front (higher), Hero ALWAYS behind (lower) */
-#battle-screen #ally-row .unit-box:nth-child(1) {
-  order: 2;
-  transform: translate(-10px, 16px) scale(1.06);
-  z-index: 6;
+/* 2-Unit Ally Row (1 Pet + 1 Hero): DOM order is [Pet1, Hero] — Pet forward/higher, Hero lower with clean bottom clearance */
+#battle-screen #ally-row .unit-box {
+  order: 0;
 }
-#battle-screen #ally-row .unit-box:nth-child(2) {
-  order: 1;
-  transform: translate(10px, -18px) scale(1.00);
-  z-index: 4;
+#battle-screen #ally-row .unit-box.is-pet {
+  transform: translateY(-20px) scale(1.00);
+  z-index: 5;
+}
+#battle-screen #ally-row .unit-box.is-hero {
+  transform: translateY(0px) scale(1.03);
+  z-index: 7;
 }
 #battle-screen #ally-row .unit-sprite-wrap {
-  transform: scale(1.22);
+  transform: scale(1.12);
 }
 
-/* 3-Unit Ally Row (1-2 Formation): 2 Pets in front (left & right), Hero in back-center */
+/* 3-Unit Ally Row (Inverted-V Formation): DOM order [Pet1, Hero, Pet2] -> 2 Pets in front (left & right), Hero centered & lowest */
+#battle-screen #ally-row.three-units,
 #battle-screen #ally-row.row-3plus,
 #battle-screen #ally-row:has(.unit-box:nth-child(3)) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
-  padding: 0 6px 4px;
+  padding: 36px 4px 6px;
 }
-#battle-screen #ally-row.row-3plus .unit-box:nth-child(1),
-#battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-box:nth-child(1) {
-  order: 2;
-  transform: translate(0px, 22px) scale(1.06);
-  z-index: 7;
+#battle-screen #ally-row.three-units .unit-box,
+#battle-screen #ally-row.row-3plus .unit-box,
+#battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-box {
+  order: 0;
 }
-#battle-screen #ally-row.row-3plus .unit-box:nth-child(2),
-#battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-box:nth-child(2) {
-  order: 1;
-  transform: translate(4px, -22px) scale(0.98);
-  z-index: 4;
+#battle-screen #ally-row.three-units .unit-box.is-pet,
+#battle-screen #ally-row.row-3plus .unit-box.is-pet,
+#battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-pet {
+  transform: translateY(-34px) scale(0.98);
+  z-index: 5;
 }
-#battle-screen #ally-row.row-3plus .unit-box:nth-child(3),
-#battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-box:nth-child(3) {
-  order: 3;
-  transform: translate(-4px, -22px) scale(0.98);
-  z-index: 4;
+#battle-screen #ally-row.three-units .unit-box.is-hero,
+#battle-screen #ally-row.row-3plus .unit-box.is-hero,
+#battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-hero {
+  transform: translateY(0px) scale(1.02);
+  z-index: 8;
 }
+#battle-screen #ally-row.three-units .unit-sprite-wrap,
 #battle-screen #ally-row.row-3plus .unit-sprite-wrap,
 #battle-screen #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-wrap {
-  transform: scale(1.08);
+  transform: scale(1.04);
 }
 
 /* 2-Unit Enemy Row: Cleanly lifted toward top for wider gap */
@@ -4356,8 +4358,8 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena {
       position: relative !important;
       flex: 1 1 auto !important;
-      min-height: 320px !important;
-      padding: 16px 10px 14px !important;
+      min-height: 310px !important;
+      padding: 8px 6px 14px !important;
       overflow: hidden !important;
       display: flex !important;
       flex-direction: column !important;
@@ -4382,7 +4384,7 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
       );
     }
 
-    /* Symmetric 2-column grid for both enemy row and ally row so every card & sprite aligns on the exact same horizontal axis */
+    /* Base 2-column grid for enemy & ally rows */
     #battle-screen #battle-arena #enemy-row,
     #battle-screen #battle-arena #ally-row {
       position: relative !important;
@@ -4403,6 +4405,77 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena #enemy-row.single-enemy {
       grid-template-columns: 1fr !important;
     }
+    #battle-screen #battle-arena #enemy-row {
+      margin-top: 4px !important;
+      z-index: 4 !important;
+    }
+    #battle-screen #battle-arena #ally-row {
+      margin-top: auto !important;
+      margin-bottom: 6px !important;
+      padding-top: 22px !important;
+      z-index: 5 !important;
+    }
+
+    /* Base unit card & sprite sizing (1-2 units) */
+    #battle-screen #battle-arena .unit-box,
+    #battle-screen #battle-arena #enemy-row .unit-box,
+    #battle-screen #battle-arena #enemy-row .unit-box:nth-child(1),
+    #battle-screen #battle-arena #enemy-row .unit-box:nth-child(2),
+    #battle-screen #battle-arena #ally-row .unit-box,
+    #battle-screen #battle-arena #ally-row .unit-box:nth-child(1),
+    #battle-screen #battle-arena #ally-row .unit-box:nth-child(2),
+    #battle-screen #battle-arena #ally-row .unit-box:nth-child(3) {
+      order: 0 !important;
+      width: 100% !important;
+      max-width: 184px !important;
+      height: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.52)) !important;
+    }
+
+    #battle-screen #battle-arena #enemy-row .unit-sprite-wrap,
+    #battle-screen #battle-arena #ally-row .unit-sprite-wrap {
+      width: 100% !important;
+      height: 98px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+    }
+
+    #battle-screen #battle-arena #enemy-row .unit-sprite,
+    #battle-screen #battle-arena #enemy-row .unit-sprite-anim,
+    #battle-screen #battle-arena #ally-row .unit-sprite,
+    #battle-screen #battle-arena #ally-row .unit-sprite-anim {
+      width: 92px !important;
+      height: 92px !important;
+    }
+
+    #battle-screen #battle-arena .unit-shadow {
+      width: 64px !important;
+      height: 13px !important;
+      margin-top: -9px !important;
+      transform: scaleX(var(--unit-scale, 1)) !important;
+    }
+    #battle-screen #battle-arena #enemy-row .unit-shadow {
+      transform: scaleX(calc(var(--unit-scale, 1) * 0.78)) !important;
+    }
+
+    #battle-screen #battle-arena .unit-plate {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 162px !important;
+      margin-top: 2px !important;
+      padding: 4px 6px !important;
+      background: rgba(14, 10, 7, 0.70) !important;
+      backdrop-filter: blur(3px) !important;
+      border: 1px solid rgba(240, 194, 89, 0.48) !important;
+      border-radius: 8px !important;
+    }
+
     #battle-screen #battle-arena .unit-scale-rig {
       display: flex !important;
       align-items: flex-end !important;
@@ -4417,76 +4490,158 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
     #battle-screen #battle-arena #enemy-row.single-enemy .unit-scale-rig {
       transform: scale(calc(var(--unit-scale, 1) * 0.84)) !important;
     }
-    #battle-screen #battle-arena .unit-shadow {
-      transform: scaleX(var(--unit-scale, 1)) !important;
-    }
-    #battle-screen #battle-arena #enemy-row .unit-shadow {
-      transform: scaleX(calc(var(--unit-scale, 1) * 0.78)) !important;
-    }
 
-    #battle-screen #battle-arena #enemy-row {
-      margin-top: 6px !important;
-      z-index: 4 !important;
-    }
-
-    #battle-screen #battle-arena #ally-row {
-      margin-top: auto !important;
-      margin-bottom: 2px !important;
+    /* 2-Ally Formation (1 Pet + 1 Hero): Pet forward/higher, Hero lower & clear of bottom UX */
+    #battle-screen #battle-arena #ally-row:not(.three-units):not(.row-3plus):not(:has(.unit-box:nth-child(3))) .unit-box.is-pet {
+      transform: translateY(-20px) !important;
       z-index: 5 !important;
     }
-
-    #battle-screen #battle-arena .unit-box,
-    #battle-screen #battle-arena #enemy-row .unit-box,
-    #battle-screen #battle-arena #enemy-row .unit-box:nth-child(1),
-    #battle-screen #battle-arena #enemy-row .unit-box:nth-child(2),
-    #battle-screen #battle-arena #ally-row .unit-box,
-    #battle-screen #battle-arena #ally-row .unit-box:nth-child(1),
-    #battle-screen #battle-arena #ally-row .unit-box:nth-child(2) {
-      width: 100% !important;
-      max-width: 188px !important;
-      height: 100% !important;
-      transform: none !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: flex-end !important;
-      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.52)) !important;
+    #battle-screen #battle-arena #ally-row:not(.three-units):not(.row-3plus):not(:has(.unit-box:nth-child(3))) .unit-box.is-hero {
+      transform: translateY(0px) !important;
+      z-index: 7 !important;
     }
 
-    #battle-screen #battle-arena #enemy-row .unit-sprite-wrap,
-    #battle-screen #battle-arena #ally-row .unit-sprite-wrap {
-      width: 100% !important;
-      height: 104px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: flex-end !important;
+    /* Bulletproof 3-Column Inverted-V Formation (class + :has() failsafe — NEVER wraps to 2 rows) */
+    #battle-screen #battle-arena #enemy-row.three-units,
+    #battle-screen #battle-arena #enemy-row.row-3plus,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)),
+    #battle-screen #battle-arena #ally-row.three-units,
+    #battle-screen #battle-arena #ally-row.row-3plus,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 4px !important;
+      padding: 0 4px !important;
     }
 
-    #battle-screen #battle-arena #enemy-row .unit-sprite,
-    #battle-screen #battle-arena #enemy-row .unit-sprite-anim,
-    #battle-screen #battle-arena #ally-row .unit-sprite,
-    #battle-screen #battle-arena #ally-row .unit-sprite-anim {
-      width: 96px !important;
-      height: 96px !important;
+    /* Ally 3-Unit V-Formation: Col 1 = Pet 1 (Front-Left), Col 2 = Hero (Center-Bottom), Col 3 = Pet 2 (Front-Right) */
+    #battle-screen #battle-arena #ally-row.three-units,
+    #battle-screen #battle-arena #ally-row.row-3plus,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) {
+      padding: 38px 4px 6px !important;
+      margin-bottom: 8px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-box,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-box,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box {
+      order: 0 !important;
+      max-width: 136px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-box.is-pet,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-box.is-pet,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-pet {
+      transform: translateY(-34px) !important;
+      z-index: 5 !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-box.is-hero,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-box.is-hero,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-hero {
+      transform: translateY(0px) !important;
+      z-index: 8 !important;
     }
 
-    #battle-screen #battle-arena .unit-shadow {
-      width: 66px !important;
-      height: 14px !important;
-      margin-top: -10px !important;
+    /* Enemy 3-Unit Formation */
+    #battle-screen #battle-arena #enemy-row.three-units .unit-box:nth-child(2),
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-box:nth-child(2),
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-box:nth-child(2) {
+      transform: translateY(-10px) !important;
+    }
+    #battle-screen #battle-arena #enemy-row.three-units .unit-box:nth-child(1),
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-box:nth-child(1),
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-box:nth-child(1),
+    #battle-screen #battle-arena #enemy-row.three-units .unit-box:nth-child(3),
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-box:nth-child(3),
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-box:nth-child(3) {
+      transform: translateY(4px) !important;
     }
 
-    #battle-screen #battle-arena .unit-plate {
-      width: 100% !important;
-      min-width: 0 !important;
-      max-width: 164px !important;
+    /* Compact 3-Unit sizing (placed AFTER base rules so cascade & specificity both win cleanly) */
+    #battle-screen #battle-arena #ally-row.three-units .unit-sprite-wrap,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite-wrap,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-wrap,
+    #battle-screen #battle-arena #enemy-row.three-units .unit-sprite-wrap,
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-sprite-wrap,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-sprite-wrap {
+      height: 76px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-sprite,
+    #battle-screen #battle-arena #ally-row.three-units .unit-sprite-anim,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite-anim,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-anim,
+    #battle-screen #battle-arena #enemy-row.three-units .unit-sprite,
+    #battle-screen #battle-arena #enemy-row.three-units .unit-sprite-anim,
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-sprite,
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-sprite-anim,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-sprite,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-sprite-anim {
+      width: 72px !important;
+      height: 72px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-shadow,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-shadow,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-shadow,
+    #battle-screen #battle-arena #enemy-row.three-units .unit-shadow,
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-shadow,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-shadow {
+      width: 52px !important;
+      height: 11px !important;
+      margin-top: -8px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-plate,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-plate,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-plate,
+    #battle-screen #battle-arena #enemy-row.three-units .unit-plate,
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-plate,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-plate {
+      padding: 3px 4px !important;
+      max-width: 100% !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .unit-name-row,
+    #battle-screen #battle-arena #ally-row.row-3plus .unit-name-row,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-name-row,
+    #battle-screen #battle-arena #enemy-row.three-units .unit-name-row,
+    #battle-screen #battle-arena #enemy-row.row-3plus .unit-name-row,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .unit-name-row {
+      font-size: 9.5px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .status-row,
+    #battle-screen #battle-arena #ally-row.row-3plus .status-row,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .status-row,
+    #battle-screen #battle-arena #enemy-row.three-units .status-row,
+    #battle-screen #battle-arena #enemy-row.row-3plus .status-row,
+    #battle-screen #battle-arena #enemy-row:has(.unit-box:nth-child(3)) .status-row {
+      font-size: 8.5px !important;
+    }
+    #battle-screen #battle-arena #ally-row.three-units .pet-passive-chip,
+    #battle-screen #battle-arena #ally-row.row-3plus .pet-passive-chip,
+    #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .pet-passive-chip {
+      font-size: 8.5px !important;
+      padding: 1px 5px !important;
       margin-top: 2px !important;
-      padding: 4px 6px !important;
-      background: rgba(14, 10, 7, 0.68) !important;
-      backdrop-filter: blur(3px) !important;
-      border: 1px solid rgba(240, 194, 89, 0.48) !important;
-      border-radius: 8px !important;
+      line-height: 1.25 !important;
+    }
+
+    @media (max-height: 760px) {
+      #battle-screen #battle-arena {
+        padding: 6px 6px 10px !important;
+      }
+      #battle-screen #battle-arena #ally-row.three-units,
+      #battle-screen #battle-arena #ally-row.row-3plus,
+      #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) {
+        padding: 30px 4px 4px !important;
+        margin-bottom: 4px !important;
+      }
+      #battle-screen #battle-arena #ally-row.three-units .unit-box.is-pet,
+      #battle-screen #battle-arena #ally-row.row-3plus .unit-box.is-pet,
+      #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-box.is-pet {
+        transform: translateY(-26px) !important;
+      }
+      #battle-screen #battle-arena #ally-row.three-units .unit-sprite-wrap,
+      #battle-screen #battle-arena #ally-row.row-3plus .unit-sprite-wrap,
+      #battle-screen #battle-arena #ally-row:has(.unit-box:nth-child(3)) .unit-sprite-wrap {
+        height: 68px !important;
+      }
     }
 
     #battle-screen #battle-arena #ally-row .unit-box.lunge .unit-sprite-anim,
@@ -4556,7 +4711,7 @@ window.P33_ASSETS = {"enemies__miniboss_forest_tiger": "data:image/webp;base64,U
       const row = arena.querySelector(sel);
       if (!row) return;
       row.querySelectorAll('.unit-box').forEach(box => {
-        box.style.transform = 'none';
+        box.style.removeProperty('transform');
         const sp = box.querySelector('.unit-sprite, .unit-sprite-anim');
         if (sp && !box.classList.contains('lunge') && !box.classList.contains('hit')) {
           if (!sp.classList.contains('flip-right')) {
