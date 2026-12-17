@@ -1136,6 +1136,7 @@ window.p28BootV5 = function() {
           G.shards = (G.shards || 0) + (first ? 8 : 3);
           if (first) {
             G.hero.atk += 5; G.hero.spd += 5;
+            try { if (typeof SFX !== 'undefined' && SFX.sealUnlock) SFX.sealUnlock(); } catch(e){}
             showToast('🌟 พิชิตสมิงไพรสำเร็จ! รับ ตราประทับสมิงไพร + ATK +5, SPD +5 ถาวร + 8 ชิ้นส่วนหิมพานต์!');
           } else {
             showToast('🐯 ปราบสมิงไพรซ้ำสำเร็จ! รับ 4,500 🪙 และ +3 ชิ้นส่วนหิมพานต์');
@@ -1147,18 +1148,23 @@ window.p28BootV5 = function() {
 
     window.openKumbhakarnaAltarModal = function() {
       if (!G) return;
+      const govCount = (G.defeatedGovs || []).length;
       const sealSaming = !!G.samingDefeated;
       const sealHermit = (G.hermitDone || []).includes('hq_3');
-      const sealGovs = (G.defeatedGovs || []).length >= 6;
+      const sealGovs = govCount >= 10;
       const seals = (sealSaming ? 1 : 0) + (sealHermit ? 1 : 0) + (sealGovs ? 1 : 0);
-      const unlocked = seals >= 2;
+      const unlocked = seals >= 3;
+      const bossMaxLv = (typeof MAX_LV !== 'undefined') ? MAX_LV : 80;
       const kImg = (window.P28_ASSETS && window.P28_ASSETS.enemies__boss_kumbhakarna_lv50) || ASSETS.bandit;
+      const btnStyle = unlocked
+        ? ''
+        : 'background:#3b2424 !important;border:1px solid #7d4a4a !important;color:#c79b9b !important;opacity:0.65;cursor:not-allowed;pointer-events:none;box-shadow:none !important;';
       const html = `
         <div class="npc-banner" style="border-color:#ff6b6b;background:linear-gradient(135deg,#2a1014,#1a0c18);">
           <img src="${kImg}" alt="กุมภกรรณ" style="width:82px;height:82px;object-fit:contain;border-radius:12px;border:1.5px solid #ff7b7b;background:rgba(0,0,0,0.4);">
           <div>
-            <strong style="color:#ff9e9e;">👹 แท่นศิลาอาถรรพ์ • จอมอสูรกุมภกรรณ</strong>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">เควสลับสุดยอดแห่งเกาะหิมพานต์ • รวบรวม <b>ตราประทับ 2 ใน 3 ดวง</b> เพื่อปลุกจอมอสูร (ครบ 3 ดวงรับโบนัส +5,000 🪙!)</div>
+            <strong style="color:#ff9e9e;">👹 แท่นศิลาอาถรรพ์ • จอมอสูรกุมภกรรณ (Lv.${bossMaxLv})</strong>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">เควสตัดสินสุดยอดแห่งเกาะหิมพานต์ • ต้องรวบรวม <b>ตราประทับครบทั้ง 3 ดวง</b> เพื่อปลุกจอมอสูร! (โบนัสครบ 3 ดวง +5,000 🪙)</div>
           </div>
         </div>
         <div class="card" style="border-color:${unlocked?'#6ef09a':'#a85454'};">
@@ -1166,11 +1172,11 @@ window.p28BootV5 = function() {
           <div style="font-size:12px;margin-top:6px;line-height:1.65;">
             • 🐯 ตราสมิงไพร (ปราบบอสลับสมิงไพรกลางไพร): <b style="color:${sealSaming?'#6ef09a':'#ffb399'};">${sealSaming?'✅ ได้รับแล้ว':'🔒 ยังไม่ผ่าน'}</b><br>
             • 🔥 ตราพระฤาษี (ผ่านเควสพิเศษพระฤาษีขั้นที่ 3): <b style="color:${sealHermit?'#6ef09a':'#ffb399'};">${sealHermit?'✅ ได้รับแล้ว':'🔒 ยังไม่ผ่าน'}</b><br>
-            • 🏯 ตราจตุสดมภ์ (พิชิตครบ 6 เจ้าเมือง): <b style="color:${sealGovs?'#6ef09a':'#ffb399'};">${sealGovs?'✅ ได้รับแล้ว':'🔒 ' + (G.defeatedGovs||[]).length + '/6 เมือง'}</b>
+            • 🏯 ตราจตุสดมภ์ (พิชิตอย่างน้อย 10/14 เจ้าเมือง): <b style="color:${sealGovs?'#6ef09a':'#ffb399'};">${sealGovs?'✅ ได้รับแล้ว (' + govCount + '/14 เมือง)':'🔒 ' + govCount + '/10 เมือง (จาก 14 เมือง)'}</b>
           </div>
-          <div style="font-size:11px;color:#9cf2c8;margin:8px 0;">รางวัลพิชิตครั้งแรก: 12,000 🪙 + 15 💎 + MAX HP +80, ATK +10, DEF +10 ถาวร + ของวิเศษตำนาน</div>
-          <button class="btn-primary" ${unlocked?'':'disabled'} onclick="challengeKumbhakarna(${seals})">
-            ${unlocked ? (G.kumbhakarnaDefeated ? '⚔️ ท้าประลองกุมภกรรณอีกครั้ง!' : '🔥 ปลุกแท่นศิลา ท้าชิงจอมอสูรกุมภกรรณ!') : '🔒 ต้องมีตราประทับอย่างน้อย 2 ดวง'}
+          <div style="font-size:11px;color:#9cf2c8;margin:8px 0;">รางวัลพิชิตครั้งแรก: 17,000 🪙 + 15 💎 + MAX HP +80, ATK +10, DEF +10 ถาวร + ของวิเศษตำนาน</div>
+          <button type="button" class="btn-primary" style="${btnStyle}" ${unlocked ? `onclick="challengeKumbhakarna(${seals})"` : 'disabled aria-disabled="true"'}>
+            ${unlocked ? (G.kumbhakarnaDefeated ? `⚔️ ท้าประลองกุมภกรรณ Lv.${bossMaxLv} อีกครั้ง!` : `🔥 ปลุกแท่นศิลา ท้าชิงจอมอสูรกุมภกรรณ Lv.${bossMaxLv}!`) : `🔒 ล็อกอยู่ — ต้องเคลียร์ตราประทับครบ 3/3 ดวง (${seals}/3)`}
           </button>
         </div>`;
       openModal('⚔️ แท่นศิลาอาถรรพ์หิมพานต์', html);
@@ -1178,17 +1184,27 @@ window.p28BootV5 = function() {
 
     window.challengeKumbhakarna = function(seals) {
       if (!G) return;
+      const sealSaming = !!G.samingDefeated;
+      const sealHermit = (G.hermitDone || []).includes('hq_3');
+      const govCount = (G.defeatedGovs || []).length;
+      const sealGovs = govCount >= 10;
+      const actualSeals = (sealSaming ? 1 : 0) + (sealHermit ? 1 : 0) + (sealGovs ? 1 : 0);
+      if (actualSeals < 3) {
+        if (typeof showToast === 'function') showToast(`🔒 ยังเข้าสู้ไม่ได้! ต้องมีตราประทับครบ 3/3 ดวง (ตอนนี้ ${actualSeals}/3 • เจ้าเมือง ${govCount}/10 จาก 14 เมือง)`);
+        return;
+      }
       if (!G.party || !G.party.length) { showToast('⚠️ กรุณารับสัตว์คู่ใจก่อนท้าประลองจอมอสูรกุมภกรรณ!'); return; }
       closeModal();
       const kImg = (window.P28_ASSETS && window.P28_ASSETS.enemies__boss_kumbhakarna_lv50) || ASSETS.bandit;
-      const lv = Math.min(MAX_LV, Math.max(54, (G.hero.lv || 35) + 6));
-      const bossUnit = makeEnemyHuman('จอมอสูรกุมภกรรณ', kImg, lv, 'อัคคี', 520 + lv * 34, 40 + lv * 4.2, 26 + lv * 2.2, 20 + lv * 1.2, 'boss_kumbhakarna_lv50');
+      const lv = (typeof MAX_LV !== 'undefined') ? MAX_LV : 80;
+      const bossUnit = makeEnemyHuman('จอมอสูรกุมภกรรณ', kImg, lv, 'อัคคี', 1200 + lv * 52, 65 + lv * 5.0, 38 + lv * 2.6, 26 + lv * 1.35, 'boss_kumbhakarna_lv50');
       bossUnit.skills = ['war_cry', 'cannon', 'flintlock'];
       const petSp = SPECIES.pet_maninmangkorn ? 'pet_maninmangkorn' : (SPECIES.kilen ? 'kilen' : 'shark');
-      const bonusAll3 = (seals >= 3) ? 5000 : 0;
+      const bonusAll3 = (actualSeals >= 3) ? 5000 : 0;
       startBattle({
         kind: 'secret_boss',
-        title: `👹 [ศึกตัดสินตำนาน] จอมอสูรกุมภกรรณ Lv.${lv} ตื่นจากการหลับใหล!`,
+        title: `👹 [ศึกตัดสินตำนานสูงสุด] จอมอสูรกุมภกรรณ Lv.${lv} ตื่นจากการหลับใหล!`,
+
         canFlee: true,
         enemies: [bossUnit, makeEnemyPet(petSp, Math.max(36, lv - 4), 1.05)],
         rewardSilver: 12000 + bonusAll3,
@@ -1209,7 +1225,10 @@ window.p28BootV5 = function() {
             }
             if (typeof showCelebration === 'function') {
               showCelebration('👑 จอมวาณิชพิชิตหิมพานต์!', kImg,
-                `ท่านเอาชนะ <b>จอมอสูรกุมภกรรณ</b> สำเร็จ!<br>รับ <b>${(12000 + bonusAll3).toLocaleString()} พดด้วง</b>, <b>15 ชิ้นส่วนหิมพานต์</b>, <b>ผลึกอโนดาต ×1</b> และพลังถาวร <b>MAX HP +80, ATK +10, DEF +10</b>!`);
+                `ท่านเอาชนะ <b>จอมอสูรกุมภกรรณ</b> สำเร็จ!<br>รับ <b>${(12000 + bonusAll3).toLocaleString()} พดด้วง</b>, <b>15 ชิ้นส่วนหิมพานต์</b>, <b>ผลึกอโนดาต ×1</b> และพลังถาวร <b>MAX HP +80, ATK +10, DEF +10</b>!<br><small style="color:#f3d6ff;">ปลดล็อกโหมด <b>New Game+ / จุติ</b> และการ์ดสรุปการผจญภัยแล้ว!</small>`);
+            }
+            if (typeof window.openAdventureSummaryModal === 'function') {
+              setTimeout(() => window.openAdventureSummaryModal('kumbhakarna'), 650);
             }
           } else {
             showToast(`👹 พิชิตกุมภกรรณซ้ำสำเร็จ! รับ ${(12000 + bonusAll3).toLocaleString()} 🪙 และ +5 💎`);
@@ -1557,7 +1576,7 @@ window.p28BootV5 = function() {
         const doneTotal = Object.keys(G.hermitDoneByScene).length;
         if (doneTotal >= 1 && !G.hermitDone.includes('hq_1')) G.hermitDone.push('hq_1');
         if (doneTotal >= 2 && !G.hermitDone.includes('hq_2')) G.hermitDone.push('hq_2');
-        if (doneTotal >= 3 && !G.hermitDone.includes('hq_3')) G.hermitDone.push('hq_3');
+        if (doneTotal >= 3 && !G.hermitDone.includes('hq_3')) { G.hermitDone.push('hq_3'); try { if (typeof SFX !== 'undefined' && SFX.sealUnlock) SFX.sealUnlock(); } catch(e){} }
         if ((doneTotal >= 3 || (tpl && tpl.awardFireBeads)) && !(G.mythicClaimed && G.mythicClaimed.hermit3)) {
           G.mythicClaimed = G.mythicClaimed || {};
           G.mythicClaimed.hermit3 = true;

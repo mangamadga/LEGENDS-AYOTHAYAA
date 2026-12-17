@@ -1083,7 +1083,7 @@ window.PHASE10_ASSETS = {"pet_kathing_khwae": "data:image/webp;base64,UklGRtpZAA
           : `<button class="p26-danger" onclick="p26Sell('${it.uid}')">${p26SellPending === it.uid ? 'ยืนยันขาย' : 'ขาย'} (${v.toLocaleString()})</button>`;
         return p26Card(it, `<div>${btns}${sellBtn}</div>`);
       }).join('') || '<p>ยังไม่มีเครื่องศัสตราหรือเครื่องราง — ชนะศึกหรือหล่อหลอมที่หมออาคมในเมือง</p>';
-      const mats = Object.entries(G.gearMaterials || {}).filter(x => x[1] > 0).map(([id, n]) => `<div class="p26-mat">${p27MatIcon(id)}<b>${P26_MATS[id].name} ×${n}</b><br><small>${P26_MATS[id].desc}</small></div>`).join('') || '<p>ยังไม่มีวัตถุดิบ — ชนะศึกเพื่อสะสม</p>';
+      const mats = Object.entries(G.gearMaterials || {}).filter(x => x[1] > 0).map(([id, n]) => `<div class="p26-mat">${p27MatIcon(id)}<b>${(P26_MATS[id] && P26_MATS[id].name) || id} ×${n}</b><br><small>${(P26_MATS[id] && P26_MATS[id].desc) || 'วัตถุดิบหายาก'}</small></div>`).join('') || '<p>ยังไม่มีวัตถุดิบ — ชนะศึกเพื่อสะสม</p>';
       return `<h3>เครื่องศัสตราในคลัง <small style="font-weight:normal;color:#d6c29d;">(ต้องมีเลเวลถึงกำหนดจึงจะสวมใส่ได้ • ตัวเอกใส่ได้ทุกช่อง • สัตว์เลี้ยงใส่ได้เฉพาะเครื่องราง)</small></h3>${inv}<h3>วัตถุดิบหล่อหลอม</h3>${p27WardLine()}${mats}`;
     };
   }

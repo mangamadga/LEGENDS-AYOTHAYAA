@@ -279,7 +279,21 @@ const SFX = (() => {
     dodge: () => { noise(0.08, 'highpass', 1600, 3200, 0.08, 0, 1.4, false); tone(640, 0.08, 'sine', 0.08, 0, 960, true); },
     heal: () => { tone(523, 0.10, 'sine', 0.09, 0, null, true); tone(784, 0.16, 'sine', 0.10, 0.075, null, true); },
     alert: () => { playDrum(90, 52, 0.12, 0.12, 0); tone(310, 0.11, 'triangle', 0.09, 0.02, 220, false); },
-    win: () => { playGong(392, 0.35, 0.10, 0); tone(523,0.12,'triangle',0.10,0.06,null,true); tone(659,0.12,'triangle',0.10,0.15,null,true); tone(784,0.24,'triangle',0.11,0.24,null,true); }
+    win: () => { playGong(392, 0.35, 0.10, 0); tone(523,0.12,'triangle',0.10,0.06,null,true); tone(659,0.12,'triangle',0.10,0.15,null,true); tone(784,0.24,'triangle',0.11,0.24,null,true); },
+    sealUnlock: () => {
+      playDrum(98, 28, 0.42, 0.26, 0);
+      playGong(196, 1.05, 0.20, 0.04);
+      [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        tone(f, 0.28, 'triangle', 0.12, 0.10 + i * 0.075, f * 1.004, true);
+      });
+      noise(0.32, 'bandpass', 900, 2600, 0.08, 0.12, 2.2, true);
+    },
+    newCity: () => {
+      playGong(329.63, 0.65, 0.13, 0);
+      [392.00, 440.00, 523.25, 587.33, 659.25].forEach((f, i) => {
+        tone(f, 0.22, 'sine', 0.10, 0.05 + i * 0.065, null, true);
+      });
+    }
   };
 })();
 
@@ -2578,8 +2592,39 @@ function moveStep(dx, dy) {
   else if (dy < 0) G.facing = 'up';
   else if (dy > 0) G.facing = 'down';
 
-  const nx = G.pos.x + dx, ny = G.pos.y + dy;
-  if (!isWalkable(nx, ny)) return;
+  let nx = G.pos.x + dx, ny = G.pos.y + dy;
+  if (!isWalkable(nx, ny)) {
+    // Smart corner-sliding in towns & narrow roads: if 1 tile to the side leads forward onto the road, glide smoothly around the corner
+    if (G.scene && (G.scene.startsWith('town_') || G.scene === 'island_himmapan' || G.scene === 'forest_training')) {
+      const perps = [[-dy, dx], [dy, -dx]];
+      let slid = false;
+      for (const [px, py] of perps) {
+        const sx = G.pos.x + px, sy = G.pos.y + py;
+        const fx = sx + dx, fy = sy + dy;
+        if (isWalkable(sx, sy) && isWalkable(fx, fy)) {
+          nx = sx; ny = sy; slid = true;
+          break;
+        }
+      }
+      if (!slid) {
+        // Also try 2-tile shoulder slide for slightly misaligned intersections in towns
+        if (G.scene.startsWith('town_')) {
+          for (const [px, py] of perps) {
+            const s1x = G.pos.x + px, s1y = G.pos.y + py;
+            const s2x = G.pos.x + px * 2, s2y = G.pos.y + py * 2;
+            const fx = s2x + dx, fy = s2y + dy;
+            if (isWalkable(s1x, s1y) && isWalkable(s2x, s2y) && isWalkable(fx, fy)) {
+              nx = s1x; ny = s1y; slid = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!slid) return;
+    } else {
+      return;
+    }
+  }
   vis.lastPos = { x: G.pos.x, y: G.pos.y };
   vis.petFacing = G.facing;
   vis.stepTick++; vis.moving = 16; spawnWalkPuff(G.pos.x, G.pos.y);
@@ -2797,7 +2842,7 @@ function checkIslandEncounter() {
     sp = starters[Math.floor(Math.random() * starters.length)];
   }
   const topTeamLv = Math.max(G.hero.lv, ...G.party.map(p => p.lv));
-  const baseMin = Math.max(36, Math.min(MAX_LV - 4, topTeamLv - 2));
+  const baseMin = Math.max(62, Math.min(MAX_LV - 4, topTeamLv - 2));
   const lv = Math.min(MAX_LV - 2, baseMin + Math.floor(Math.random() * 7));
   startBattle({
     kind: 'wild',
@@ -2817,7 +2862,7 @@ function confirmEnterIsland() {
   }
   G.scene = 'island_himmapan'; G.pos = { x: 8, y: 14 };
   ensureValidPlayerPos(); snapVisuals(); updateHUD(); syncSceneBGM(); saveGame(true);
-  showToast('🏝️ ขึ้นฝั่งเกาะลับหิมพานต์ (Lv.7–10)! ระวังผู้พิทักษ์และสัตว์ตำนาน');
+  showToast('🏝️ ขึ้นฝั่งเกาะลับหิมพานต์ (Lv.62–80 เขตอันตรายสูงสุด)! ระวังผู้พิทักษ์และสัตว์ตำนาน');
 }
 function triggerContextAction() {
   if (!G || isOverlayOpen()) return;
@@ -2873,7 +2918,7 @@ function triggerContextAction() {
     if (maxLv < 6) {
       openModal('⚠️ เขตอันตราย: เกาะลับหิมพานต์', `
         <div class="card" style="border-color:#d45b5b;">
-          <strong style="color:#ff9494;">สัตว์วิเศษบนเกาะนี้มีระดับ Lv.7–10!</strong>
+          <strong style="color:#ff9494;">สัตว์วิเศษและผู้พิทักษ์บนเกาะนี้มีระดับ Lv.62–80!</strong>
           <p style="font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5;">
             สัตว์เลี้ยงที่เก่งที่สุดในทีมคุณตอนนี้คือ <b>Lv.${maxLv}</b> หากขึ้นฝั่งตอนนี้อาจพ่ายแพ้ได้ง่าย แนะนำให้ฝึกถึง Lv.6+ และพกยาสมุนไพรกับเชือกมนต์ให้พร้อมก่อนครับ
           </p>
@@ -2908,27 +2953,37 @@ function triggerContextAction() {
       if (G.scene === 'sea') G.seaPos = { ...G.pos };
       ensureValidPlayerPos(); snapVisuals(); updateHUD(); syncSceneBGM(); saveGame(true);
     } else if (ctxObj.poi.id === 'isl_chest1') {
+      const capLv = (typeof MAX_LV !== 'undefined') ? MAX_LV : 80;
+      const gLv1 = Math.max(72, capLv - 8);
+      const gLv2 = Math.max(68, capLv - 12);
+      const gSp2 = SPECIES.pet_naga_morakot ? 'pet_naga_morakot' : 'hera';
       startBattle({
         kind: 'guardian',
-        title: '🔥 ผู้พิทักษ์หีบสมบัติ! กิเลนไทย Lv.8 ปรากฏตัว!',
+        title: `🔥 ผู้พิทักษ์หีบสมบัติหิมพานต์! กิเลนไทย Lv.${gLv1} & ${SPECIES[gSp2].name} Lv.${gLv2} ปรากฏตัว!`,
         canFlee: true,
-        enemies: [makeEnemyPet('kilen', 8, 1.05)],
-        rewardSilver: 450,
+        enemies: [makeEnemyPet('kilen', gLv1, 1.25), makeEnemyPet(gSp2, gLv2, 1.15)],
+        rewardSilver: 3500,
         onWin: () => {
-          G.openedChests.push('isl_chest1'); G.items.relic_royal++;
-          SFX.coin(); showToast('👑 ปราบผู้พิทักษ์สำเร็จ! เปิดหีบรับ ของวิเศษเกรดหลวง 1 ชิ้น!'); updateHUD(); saveGame(true);
+          G.openedChests.push('isl_chest1');
+          G.items.relic_royal = (G.items.relic_royal || 0) + 2;
+          G.shards = (G.shards || 0) + 3;
+          SFX.coin(); showToast('👑 ปราบผู้พิทักษ์หิมพานต์สำเร็จ! รับ ของวิเศษเกรดหลวง 2 ชิ้น + 3 เศษแก้วหิมพานต์!'); updateHUD(); saveGame(true);
         }
       });
     } else if (ctxObj.poi.id === 'isl_chest2') {
+      const capLv = (typeof MAX_LV !== 'undefined') ? MAX_LV : 80;
+      const gLv1 = Math.max(74, capLv - 6);
+      const gLv2 = Math.max(70, capLv - 10);
+      const gSp2 = SPECIES.pet_makara_samut ? 'pet_makara_samut' : 'suphanna';
       startBattle({
         kind: 'guardian',
-        title: '🌊 ผู้พิทักษ์หีบสมบัติ! เหราสมุทร Lv.9 ปรากฏตัว!',
+        title: `🌊 ผู้พิทักษ์หีบสมบัติหิมพานต์! เหราสมุทร Lv.${gLv1} & ${SPECIES[gSp2].name} Lv.${gLv2} ปรากฏตัว!`,
         canFlee: true,
-        enemies: [makeEnemyPet('hera', 9, 1.05)],
-        rewardSilver: 520,
+        enemies: [makeEnemyPet('hera', gLv1, 1.25), makeEnemyPet(gSp2, gLv2, 1.15)],
+        rewardSilver: 5000,
         onWin: () => {
-          G.openedChests.push('isl_chest2'); G.silver += 1200; G.shards += 2;
-          SFX.coin(); showToast('💰 ปราบผู้พิทักษ์สำเร็จ! รับ 1,200 พดด้วง + 2 เศษแก้วหิมพานต์!'); updateHUD(); saveGame(true);
+          G.openedChests.push('isl_chest2'); G.silver += 5000; G.shards = (G.shards || 0) + 5;
+          SFX.coin(); showToast('💰 ปราบผู้พิทักษ์หิมพานต์สำเร็จ! รับ 5,000 พดด้วง + 5 เศษแก้วหิมพานต์!'); updateHUD(); saveGame(true);
         }
       });
     }
@@ -3191,7 +3246,35 @@ canvas.addEventListener('pointerdown', (e) => {
       window.__seaTapBeacon = { x: tx + 0.5, y: ty + 0.5, until: performance.now() + 1100 };
     }
   }
-  if (!isWalkable(goalX, goalY)) return;
+  if (!isWalkable(goalX, goalY)) {
+    // Snap tap slightly off narrow town/forest roads to the nearest walkable road tile within 2 tiles
+    if (G && G.scene && !G.scene.startsWith('sea')) {
+      let bestSnap = null, bestD2 = 99;
+      for (let ry = -2; ry <= 2; ry++) {
+        for (let rx = -2; rx <= 2; rx++) {
+          if (rx === 0 && ry === 0) continue;
+          const d2 = rx * rx + ry * ry;
+          if (d2 > 5 || d2 >= bestD2) continue;
+          const sx = goalX + rx, sy = goalY + ry;
+          if (isWalkable(sx, sy)) {
+            bestD2 = d2;
+            bestSnap = [sx, sy];
+          }
+        }
+      }
+      if (bestSnap) {
+        goalX = bestSnap[0];
+        goalY = bestSnap[1];
+        if (!tappedLabel) {
+          window.__seaTapBeacon = { x: goalX + 0.5, y: goalY + 0.5, until: performance.now() + 900 };
+        }
+      } else {
+        return;
+      }
+    } else {
+      return;
+    }
+  }
   const path = findPath(G.pos.x, G.pos.y, goalX, goalY);
   if (path && path.length > 0) {
     moveQueue = path.map((step, idx) => ({ ...step, interact: autoInteract && idx === path.length - 1 }));
@@ -3865,10 +3948,18 @@ function openModal(title, html) {
 }
 function closeModal() { document.getElementById('modal-backdrop').classList.remove('open'); }
 function isOverlayOpen() {
-  return document.getElementById('modal-backdrop').classList.contains('open')
-    || document.getElementById('battle-screen').classList.contains('open')
-    || document.getElementById('rpg-dialogue').classList.contains('open')
-    || document.getElementById('start-screen').style.display !== 'none';
+  const mb = document.getElementById('modal-backdrop');
+  const bs = document.getElementById('battle-screen');
+  const dlg = document.getElementById('rpg-dialogue');
+  const app = document.getElementById('app');
+  const ss = document.getElementById('start-screen');
+  const inTitle = app ? app.classList.contains('in-title') : (ss && ss.style.display !== 'none');
+  return !!(
+    (mb && mb.classList.contains('open'))
+    || (bs && bs.classList.contains('open'))
+    || (dlg && dlg.classList.contains('open'))
+    || inTitle
+  );
 }
 
 function openPierModal(portId) {
@@ -4778,6 +4869,12 @@ function challengeGovernor(portId) {
         p26AwardGear('royal_blade', '👑 พิชิตครบ 9 เจ้าเมือง');
         showToast('👑 พิชิตครบ 9 หัวเมือง! รับ +8,000 🪙, ผลึกอโนดาต ×1 และ ดาบอาญาสิทธิ์!');
       }
+      if (G.defeatedGovs.length >= 10 && !(G.mythicClaimed && G.mythicClaimed.gov10Seal)) {
+        G.mythicClaimed = G.mythicClaimed || {};
+        G.mythicClaimed.gov10Seal = true;
+        try { if (typeof SFX !== 'undefined' && SFX.sealUnlock) SFX.sealUnlock(); } catch(e){}
+        showToast('🔮 ปลดล็อกตราจตุสดมภ์ (พิชิตครบ 10/14 เมือง)! อีกก้าวสู่ศึกจอมอสูรกุมภกรรณ!');
+      }
       if (G.defeatedGovs.length >= 14 && !(G.mythicClaimed && G.mythicClaimed.gov14)) {
         G.mythicClaimed = G.mythicClaimed || {};
         G.mythicClaimed.gov14 = true;
@@ -5172,8 +5269,8 @@ function openLogModal() {
         4) ${(G.samingDefeated || ((G.shamanDoneCount||0)>=3 && (G.hermitDone||[]).includes('hq_1')))
           ? `🐯 เควสลับสมิงไพร (เพิงหมอผี): <b style="color:${G.samingDefeated?'#6ef09a':'#ffb86c'};">${G.samingDefeated ? '✅ พิชิตแล้ว (ได้ตราสมิงไพร)' : '🔥 ปลดล็อกแล้ว! ไปท้าสู้ที่เพิงหมอผี'}</b>`
           : `❓ <i>ความลับ ???: เสียงคำรามประหลาดในพงไพรยามค่ำ...</i>`}<br>
-        5) ${(G.kumbhakarnaDefeated || (G.defeatedGovs||[]).length>=6 || G.samingDefeated || (G.hermitDone||[]).includes('hq_3'))
-          ? `👹 บอสลับกุมภกรรณ (เกาะลับหิมพานต์): <b style="color:${G.kumbhakarnaDefeated?'#6ef09a':'#ff9e9e'};">${G.kumbhakarnaDefeated ? '👑 พิชิตจอมอสูรแล้ว!' : '🔮 ตราประทับ ' + ((G.samingDefeated?1:0) + ((G.hermitDone||[]).includes('hq_3')?1:0) + ((G.defeatedGovs||[]).length>=6?1:0)) + '/3 ดวง (ต้องครบ 2 ดวง)'}</b>`
+        5) ${(G.kumbhakarnaDefeated || (G.defeatedGovs||[]).length>=10 || G.samingDefeated || (G.hermitDone||[]).includes('hq_3'))
+          ? `👹 บอสลับกุมภกรรณ (เกาะลับหิมพานต์): <b style="color:${G.kumbhakarnaDefeated?'#6ef09a':'#ff9e9e'};">${G.kumbhakarnaDefeated ? '👑 พิชิตจอมอสูรแล้ว!' : '🔮 ตราประทับ ' + ((G.samingDefeated?1:0) + ((G.hermitDone||[]).includes('hq_3')?1:0) + ((G.defeatedGovs||[]).length>=10?1:0)) + '/3 ดวง (ต้องครบ 3/3 ดวง)'}</b>`
           : `❓ <i>ตำนาน ???: เกาะต้องห้ามกลางทะเลหิมพานต์...</i>`}<br>
         6) ${(G.secretTradeVip || (G.secretTradeStep||0) > 0)
           ? `⛵ เควสลับสายการค้า (แพค้าลับกลางอ่าว): <b style="color:${G.secretTradeVip?'#6ef09a':'#ffd76a'};">${G.secretTradeVip ? '👑 คู่ค้า VIP (ลดราคาร้านลับ 15% ถาวร!)' : 'ขั้นที่ ' + ((G.secretTradeStep||0)+1) + '/2 (ส่งสินค้าที่แพค้าลับกลางอ่าว)'}</b>`
@@ -5514,19 +5611,33 @@ function resetAllSave() {
 // ==================== 11. 3v3 TURN-BASED BATTLE ENGINE ====================
 let B = null;
 
+// Mid-to-late game difficulty scaling (Lv.1–19 untouched, ramps smoothly through Lv.80+)
+function getMidLateEnemyMult(lv) {
+  const L = Math.max(1, Number(lv) || 1);
+  if (L < 20) return { hp: 1, atk: 1, def: 1, spd: 1 };
+  if (L <= 45) {
+    const t = (L - 20) / 25;
+    return { hp: 1 + 0.18 * t, atk: 1 + 0.14 * t, def: 1 + 0.12 * t, spd: 1 + 0.08 * t };
+  }
+  const t = Math.min(1, (L - 45) / 35);
+  return { hp: 1.18 + 0.14 * t, atk: 1.14 + 0.10 * t, def: 1.12 + 0.08 * t, spd: 1.08 + 0.06 * t };
+}
+
 function makeEnemyPet(speciesId, lv, tune=1.0) {
   const sp = SPECIES[speciesId];
   const sc = (1 + (lv - 1) * 0.13) * tune;
+  const ml = getMidLateEnemyMult(lv);
+  const maxHp = Math.max(32, Math.round(sp.hp * sc * ml.hp));
   const unlocked = (sp.learnset || []).filter(e => lv >= e.reqLv).map(e => e.id).slice(-4);
   return {
     id: 'e_' + Math.random().toString(36).slice(2,7),
     side: 'enemy', isPet: true, species: speciesId,
     animType: ASSETS[speciesId + '_strip'] ? 'creature5' : 'static1', stripImg: ASSETS[speciesId + '_strip'] || sp.img, animFrame: 0, animLock: 0,
     name: sp.name, img: sp.img, elem: sp.elem, lv,
-    maxHp: Math.max(32, Math.round(sp.hp * sc)), hp: Math.max(32, Math.round(sp.hp * sc)),
+    maxHp, hp: maxHp,
     maxMp: Math.round(sp.mp * sc), mp: Math.round(sp.mp * sc),
-    atk: Math.max(10, Math.round(sp.atk * sc)), def: Math.max(6, Math.round(sp.def * sc)),
-    spd: Math.round(sp.spd * (1+(lv-1)*0.05)),
+    atk: Math.max(10, Math.round(sp.atk * sc * ml.atk)), def: Math.max(6, Math.round(sp.def * sc * ml.def)),
+    spd: Math.round(sp.spd * (1+(lv-1)*0.05) * ml.spd),
     skills: unlocked.length ? unlocked : ['ram'],
     statuses: {}, evading: false, catchMod: 0
   };
@@ -5536,12 +5647,15 @@ function makeEnemyHuman(name, img, lv, elem, hp, atk, def, spd, humanKey='bandit
   const p28Strip = humanKey && window.P28_NEW_STRIPS && window.P28_NEW_STRIPS[humanKey + '_strip'];
   const strip = humanKey && (ASSETS[humanKey + '_strip'] || p28Strip);
   const animType = strip ? (p28Strip ? 'creature5' : 'human10') : 'static1';
+  const ml = getMidLateEnemyMult(lv);
+  const sHp = Math.round(hp * ml.hp);
   return {
     id: 'eh_' + Math.random().toString(36).slice(2,7),
     side: 'enemy', isPet: false, humanKey,
     animType, stripImg: strip || img, animFrame: 0, animLock: 0,
     name, img, elem, lv,
-    maxHp: hp, hp, maxMp: 60, mp: 60, atk, def, spd,
+    maxHp: sHp, hp: sHp, maxMp: 60, mp: 60,
+    atk: Math.round(atk * ml.atk), def: Math.round(def * ml.def), spd: Math.round(spd * ml.spd),
     skills: ['flintlock', 'cannon'], statuses: {}, evading: false
   };
 }
@@ -5814,8 +5928,8 @@ function renderBattle() {
 }
 
 function renderUnitCard(u, isTarget, enemyIdx) {
-  const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
-  const mpPct = Math.max(0, Math.round((u.mp / u.maxMp) * 100));
+  const hpPct = Math.max(0, Math.min(100, Math.round((u.hp / Math.max(1, u.maxHp || 1)) * 100)));
+  const mpPct = Math.max(0, Math.min(100, Math.round((u.mp / Math.max(1, u.maxMp || 1)) * 100)));
   const stHtml = [];
   if (u.evading) stHtml.push(`<span class="st-pill buff">💨 หลบ</span>`);
   if (u.statuses.atk_up) stHtml.push(`<span class="st-pill buff">⚔️+</span>`);
@@ -6381,14 +6495,16 @@ function endBattle(won) {
     if (typeof window !== 'undefined') window.__pendingBossDrops = [];
     p26Drop();
     const _bKind = String((B.cfg && B.cfg.kind) || 'wild').toLowerCase();
-    const _kindExpMult = (_bKind === 'governor' || _bKind === 'boss' || _bKind === 'dungeon') ? 1.75
+    const _kindExpMult = (_bKind === 'governor' || _bKind === 'boss' || _bKind === 'secret_boss' || _bKind === 'final_boss' || _bKind === 'dungeon') ? 1.75
       : (_bKind === 'miniboss' || _bKind === 'bounty' || _bKind === 'guardian') ? 1.45
       : (_bKind === 'pirate' || _bKind === 'bandit') ? 1.20 : 1.0;
     const _avgEnemyLv = B.enemies.length ? (B.enemies.reduce((a, e) => a + (e.lv || 1), 0) / B.enemies.length) : 1;
     const _lvDiff = _avgEnemyLv - (G.hero ? G.hero.lv : 1);
     const _diffMult = _lvDiff <= -10 ? 0.60 : _lvDiff <= -6 ? 0.80 : _lvDiff >= 5 ? 1.30 : _lvDiff >= 2 ? 1.15 : 1.0;
     const _sukhothaiExpMult = (G.defeatedGovs && G.defeatedGovs.includes('sukhothai')) ? 1.15 : 1.0;
-    const exp = Math.max(24, Math.round((34 + B.enemies.reduce((a, e) => a + (e.lv || 1) * 14, 0)) * _kindExpMult * _diffMult * _sukhothaiExpMult));
+    const _ngpExpMult = (G && G.ngPlusCount > 0) ? (1 + 0.40 * G.ngPlusCount) : 1.0;
+    const _calcExp = Math.max(24, Math.round((34 + B.enemies.reduce((a, e) => a + (e.lv || 1) * 14, 0)) * _kindExpMult * _diffMult * _sukhothaiExpMult * _ngpExpMult));
+    const exp = (B.cfg && typeof B.cfg.rewardExp === 'number' && B.cfg.rewardExp > 0) ? Math.max(_calcExp, B.cfg.rewardExp) : _calcExp;
     if (G.hero.lv < MAX_LV) {
       G.hero.exp += exp;
       while (G.hero.exp >= G.hero.nextExp && G.hero.lv < MAX_LV) {
@@ -7528,10 +7644,14 @@ function p26Shaman(tab){
   }
 }
 function p26Close(){ const e = document.getElementById('p26-modal'); if (e) e.style.display = 'none'; p26SellPending = null; p27Pending = null; }
-function p26Open(){
+function p26Open(forceTab){
   if (!G) return;
-  if (typeof isOverlayOpen === 'function' && isOverlayOpen()) return;
-  SFX.click(); p26Shaman();
+  const bs = document.getElementById('battle-screen');
+  if (bs && bs.classList.contains('open')) return;
+  if (forceTab) p26Tab = forceTab;
+  try { if (typeof closeModal === 'function') closeModal(); } catch (e) {}
+  try { if (typeof SFX !== 'undefined' && SFX.click) SFX.click(); } catch (e) {}
+  p26Shaman(forceTab || p26Tab);
 }
 function p26Install(){
   p27Style();
