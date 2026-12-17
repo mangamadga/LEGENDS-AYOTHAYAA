@@ -3109,8 +3109,8 @@ canvas.addEventListener('pointerdown', (e) => {
     const rTargets = [
       { mx: rt.westSpawn.x + 0.5, my: rt.westSpawn.y + 0.5, gx: rt.westSpawn.x, gy: rt.westSpawn.y, label: `เข้าสู่${PORTS[rt.westPort]?.name || 'เมือง'}` },
       { mx: rt.eastSpawn.x + 0.5, my: rt.eastSpawn.y + 0.5, gx: rt.eastSpawn.x, gy: rt.eastSpawn.y, label: rt.eastPort === 'island_himmapan' ? 'เกาะลับหิมพานต์' : `เข้าสู่${PORTS[rt.eastPort]?.name || 'เมือง'}` },
-      { mx: rt.shaman ? rt.shaman.x : 4.5, my: rt.shaman ? rt.shaman.y : 4.2, gx: Math.floor(rt.shaman ? rt.shaman.x : 4), gy: Math.floor(rt.shaman ? rt.shaman.y : 4), label: 'เพิงศาลาหมอผี' },
-      { mx: rt.hermit ? rt.hermit.x : 6.5, my: rt.hermit ? rt.hermit.y : 6.2, gx: Math.floor(rt.hermit ? rt.hermit.x : 6), gy: Math.floor(rt.hermit ? rt.hermit.y : 6), label: 'เพิงฤาษีฝึกตน' },
+      { mx: (rt.shaman ? rt.shaman.x : 4.5) + 0.5, my: (rt.shaman ? rt.shaman.y : 4.2) + 0.5, gx: Math.floor(rt.shaman ? rt.shaman.x : 4), gy: Math.floor(rt.shaman ? rt.shaman.y : 4), label: 'เพิงศาลาหมอผี' },
+      { mx: (rt.hermit ? rt.hermit.x : 6.5) + 0.5, my: (rt.hermit ? rt.hermit.y : 6.2) + 0.5, gx: Math.floor(rt.hermit ? rt.hermit.x : 6), gy: Math.floor(rt.hermit ? rt.hermit.y : 6), label: 'เพิงฤาษีฝึกตน' },
     ];
     if (Array.isArray(window.WORLD_SECRETS)) {
       const foundIds = (G.worldSecretsFound || []);
@@ -4409,6 +4409,7 @@ function openSecretShopModal(sceneKey) {
     town_ayothaya: window.P28_ASSETS && window.P28_ASSETS.shamans_alt__shaman_ayothaya_khruain_v1,
     town_marid: window.P28_ASSETS && window.P28_ASSETS.shamans_alt__shaman_marid_tohkrumamat_v1,
     town_pattani: window.P28_ASSETS && window.P28_ASSETS.shamans_alt__shaman_pattani_tohpayae_v1,
+    town_laplae: (window.P28_ASSETS && window.P28_ASSETS.merchant_laplae_mist) || window.LAPLAE_SECRET_MERCHANT_PORTRAIT,
   };
   const secPortrait = secArtMap[sceneKey];
   const secAvatarHtml = secPortrait
@@ -6710,7 +6711,7 @@ function p26GearBonus(it){
 function p26Fmt(b){ return P26_KEYS.filter(k => b[k]).map(k => `${P26_STAT_LABEL[k]} +${b[k]}`).join(' • ') || '—'; }
 const P26_REGIONAL_SETS = {
   ayothaya:     { name:'เซ็ตจอมทัพกรุงเก่า',     b2:{atk:8, hp:25},            b3:{atk:14, hp:50},            p3:'crit12',   p3Desc:'ตีติดคริติคอล +12%' },
-  chanthabun:   { name:'เซ็ตมณีบูรพา',          b2:{spd:5, atk:6},            b3:{spd:9, atk:12},            p3:'evade10',  p3Desc:'ลดโอกาสโดนโจมตี/ความเสียหายเข้า -10%' },
+  chanthabun:   { name:'เซ็ตมณีบูรพา',          b2:{spd:5, atk:7},            b3:{spd:10, atk:14},            p3:'evade10',  p3Desc:'ลดโอกาสโดนโจมตี/ความเสียหายเข้า -10%' },
   marid:        { name:'เซ็ตนาวีอันดามัน',        b2:{spd:7, hp:30},            b3:{atk:10, spd:10},           p3:'seaElem15',p3Desc:'โจมตีธาตุวารี/เวหาแรงขึ้น +15%' },
   tenasserim:   { name:'เซ็ตศิลาขุนเขา',         b2:{def:10, hp:40},           b3:{def:18, hp:80},           p3:'ward12',   p3Desc:'ลดความเสียหายที่ได้รับ -12%' },
   nakhon:       { name:'เซ็ตศรีธรรมราช',         b2:{mp:25, def:8},            b3:{mp:45, def:14},           p3:'regen6',   p3Desc:'ฟื้นฟู 6% HP + 5 MP ทุกเทิร์น' },
@@ -6866,7 +6867,7 @@ function p26Drop(){
   p26Init();
   const cfg = (B && B.cfg) || {}, kind = String(cfg.kind || '').toLowerCase(), title = String(cfg.title || '');
   const avgLv = (B && B.enemies && B.enemies.length) ? B.enemies.reduce((a, e) => a + (e.lv || 1), 0) / B.enemies.length : 1;
-  const extra = avgLv >= 30 ? 3 : avgLv >= 18 ? 2 : avgLv >= 8 ? 1 : 0;
+  const extra = avgLv >= 45 ? 4 : avgLv >= 30 ? 3 : avgLv >= 18 ? 2 : avgLv >= 8 ? 1 : 0;
   const isSeaScene = title.includes('🌊') || String((G && G.scene) || '').startsWith('sea');
   const isBossLike = ['governor','boss','miniboss','guardian','dungeon'].some(x => kind.includes(x));
   const got = [];
@@ -6918,15 +6919,15 @@ function p26Drop(){
   const _sc = String((G && G.scene) || '');
   const _isHighForest = /^forest_(8|9|10|11|12|13|14)$/.test(_sc);
   const _isDeepZone = /^forest_(11|12|13|14)$/.test(_sc) || _sc.includes('laplae') || _sc === 'island_himmapan';
-  if (avgLv >= 22 && Math.random() < (isBossLike ? 0.55 : 0.28)) {
+  if (avgLv >= 22 && Math.random() < (isBossLike ? 0.65 : 0.32)) {
     p26AddMat('himmapan_silk', 1); got.push(P26_MATS.himmapan_silk.name);
     pushDrop('mat', 'himmapan_silk', P26_MATS.himmapan_silk.name, 1);
   }
-  if ((avgLv >= 32 || _isHighForest) && Math.random() < (isBossLike ? 0.50 : 0.24)) {
+  if ((avgLv >= 30 || _isHighForest) && Math.random() < (isBossLike ? 0.60 : 0.28)) {
     p26AddMat('thunder_amber', 1); got.push(P26_MATS.thunder_amber.name);
     pushDrop('mat', 'thunder_amber', P26_MATS.thunder_amber.name, 1);
   }
-  if ((avgLv >= 45 || _isDeepZone) && Math.random() < (isBossLike ? 0.65 : 0.22)) {
+  if ((avgLv >= 42 || _isDeepZone) && Math.random() < (isBossLike ? 0.75 : 0.26)) {
     p26AddMat('yaksha_jade', 1); got.push(P26_MATS.yaksha_jade.name);
     pushDrop('mat', 'yaksha_jade', P26_MATS.yaksha_jade.name, 1);
   }

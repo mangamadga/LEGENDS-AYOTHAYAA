@@ -353,10 +353,10 @@ window.p28BootV5 = function() {
               }
               return { skipCore: true, skipAfter: true, result: { type: 'forest_to_port', port: rt.eastPort, label: `🏛️ เข้าสู่${PORTS[rt.eastPort] ? PORTS[rt.eastPort].name : 'เมือง'}` } };
             }
-            if (Math.hypot((x + 0.5) - (rt.shaman ? rt.shaman.x : 4.5), (y + 0.5) - (rt.shaman ? rt.shaman.y : 4.2)) <= 1.6) {
+            if (Math.hypot(x - (rt.shaman ? rt.shaman.x : 4.5), y - (rt.shaman ? rt.shaman.y : 4.2)) <= 1.6) {
               return { skipCore: true, skipAfter: true, result: { type: 'forest_shaman', label: '🧙 เพิงศาลาหมอผีกลางไพร' } };
             }
-            if (Math.hypot((x + 0.5) - (rt.hermit ? rt.hermit.x : 6.5), (y + 0.5) - (rt.hermit ? rt.hermit.y : 6.2)) <= 1.6) {
+            if (Math.hypot(x - (rt.hermit ? rt.hermit.x : 6.5), y - (rt.hermit ? rt.hermit.y : 6.2)) <= 1.6) {
               return { skipCore: true, skipAfter: true, result: { type: 'forest_hermit', label: '🧘 เพิงฤาษีฝึกตนกลางไพร' } };
             }
             return { skipCore: true, skipAfter: true, result: null };
@@ -658,7 +658,7 @@ window.p28BootV5 = function() {
           // Draw animated 4-frame per-forest Shaman NPC at thatched pavilion
           const shProf = (typeof window.getForestShamanProfile === 'function') ? window.getForestShamanProfile(G.scene) : null;
           const shIm = (shProf && spriteImgs[shProf.spriteKey]) || spriteImgs.shaman_forest;
-          const sx = cam.ox + (rt.shaman ? rt.shaman.x : 4.5) * cam.tw, sy = cam.oy + (rt.shaman ? rt.shaman.y : 4.2) * cam.th;
+          const sx = cam.ox + ((rt.shaman ? rt.shaman.x : 4.5) + 0.5) * cam.tw, sy = cam.oy + ((rt.shaman ? rt.shaman.y : 4.2) + 0.5) * cam.th;
           if (shIm && shIm.complete && shIm.naturalWidth > 0) {
             const fIdx = Math.floor(animT * 3.2) % 4;
             const fw = shIm.naturalWidth / 4, fh = shIm.naturalHeight;
@@ -675,7 +675,7 @@ window.p28BootV5 = function() {
 
           // วาดผู้สันโดษกลางพงไพร (ฤาษีตาไฟ / ฤาษีพระ / ข้าหลวงผู้เบื่อโลก) ด้วยสไปรท์ WebP จริง
           {
-            const hx = cam.ox + (rt.hermit ? rt.hermit.x : 6.5) * cam.tw, hy = cam.oy + (rt.hermit ? rt.hermit.y : 6.2) * cam.th;
+            const hx = cam.ox + ((rt.hermit ? rt.hermit.x : 6.5) + 0.5) * cam.tw, hy = cam.oy + ((rt.hermit ? rt.hermit.y : 6.2) + 0.5) * cam.th;
             const roleInfo = (typeof window.getForestHermitRole === 'function')
               ? window.getForestHermitRole(G.scene)
               : { key: 'ruesi_tafai', label: '🔥 ฤาษีตาไฟ', aura: 'rgba(255, 168, 76, 0.24)' };
