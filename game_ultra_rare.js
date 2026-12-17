@@ -573,7 +573,8 @@
           btn.className = 'tab-btn ur-tab-btn';
           btn.setAttribute('data-ultra-rare-tab', '1');
           btn.textContent = `🌟 หายากยิ่ง (${urCaught}/14)`;
-          btn.onclick = () => window.openCodexModal('ultra_rare');
+          btn.type = 'button';
+          btn.setAttribute('onclick', "if(typeof SFX!=='undefined'&&SFX.click)SFX.click(); window.openCodexModal('ultra_rare')");
           const cityBtn = tabBar.querySelector('[data-city-lore-tab]');
           if (cityBtn) tabBar.insertBefore(btn, cityBtn);
           else tabBar.appendChild(btn);

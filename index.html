@@ -4050,6 +4050,207 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
   border-style: dashed !important;
 }
 
+
+/* === PHASE 19: CLEAN MOBILE UI/UX — PRESETS, FILTERS & MATERIAL DROP BADGES === */
+.p19-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+  margin-bottom: 6px;
+}
+.p19-chip-row::-webkit-scrollbar { display: none; }
+.p19-chip {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 168, 86, 0.35);
+  background: rgba(24, 17, 11, 0.85);
+  color: #e6d6bc;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s, transform .1s;
+}
+.p19-chip:active { transform: scale(0.95); }
+.p19-chip.active {
+  background: linear-gradient(180deg, rgba(168, 116, 36, 0.92), rgba(112, 74, 20, 0.96));
+  border-color: #ffd76a;
+  color: #fff6dc;
+  box-shadow: 0 0 8px rgba(255, 215, 106, 0.28);
+}
+.p19-chip.mint.active {
+  background: linear-gradient(180deg, rgba(36, 118, 78, 0.92), rgba(22, 78, 52, 0.96));
+  border-color: #79ea9f;
+  color: #ebfff2;
+}
+.p19-mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  margin: 2px 4px 2px 0;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 168, 86, 0.32);
+  background: rgba(20, 14, 9, 0.78);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.p19-mat-chip:active { transform: scale(0.95); }
+.p19-mat-chip.ok { color: #8cf0b4; border-color: rgba(110, 224, 152, 0.42); }
+.p19-mat-chip.lack { color: #ff9c92; border-color: rgba(255, 132, 120, 0.42); }
+.p19-mat-chip .p19-pin { opacity: 0.78; font-size: 10px; }
+.p19-drop-box {
+  position: sticky;
+  top: 44px;
+  z-index: 5;
+  margin: 0 0 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(22, 34, 48, 0.96), rgba(14, 22, 32, 0.98));
+  border: 1.5px solid #6ec6ff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  font-size: 11.5px;
+  color: #e9f5ff;
+  line-height: 1.48;
+}
+.p19-drop-box .p19-drop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.p19-drop-close {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.p19-preset-card {
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(36, 26, 16, 0.92), rgba(22, 15, 9, 0.95));
+  border: 1px solid rgba(235, 190, 96, 0.42);
+}
+.p19-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 7px;
+}
+.p19-preset-slot {
+  background: rgba(16, 11, 7, 0.78);
+  border: 1px solid rgba(190, 148, 76, 0.30);
+  border-radius: 10px;
+  padding: 6px 6px 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+}
+.p19-preset-slot.is-active {
+  border-color: #79ea9f;
+  background: linear-gradient(180deg, rgba(22, 54, 38, 0.85), rgba(14, 34, 24, 0.92));
+  box-shadow: 0 0 10px rgba(121, 234, 159, 0.22);
+}
+.p19-preset-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+.p19-preset-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffe49c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p19-preset-edit {
+  background: transparent;
+  border: none;
+  color: #bfa987;
+  font-size: 10.5px;
+  padding: 0 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.p19-preset-pets {
+  font-size: 10px;
+  color: #d6c5a8;
+  line-height: 1.32;
+  min-height: 26px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.p19-preset-actions {
+  display: flex;
+  gap: 4px;
+}
+.p19-preset-actions button {
+  border-radius: 7px;
+  border: 1px solid rgba(212, 168, 86, 0.42);
+  background: rgba(44, 32, 19, 0.92);
+  color: #f6e7cc;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 5px;
+  cursor: pointer;
+}
+.p19-preset-actions .p19-go {
+  flex: 1;
+  background: linear-gradient(180deg, #e5b74f, #b8811c);
+  color: #1b1105;
+  border-color: #ffd97d;
+}
+.p19-preset-actions .p19-go:disabled {
+  opacity: 0.4;
+  background: #2b2117;
+  color: #8f806b;
+  border-color: #4a3b2a;
+}
+.p19-ms-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 5px 8px;
+  margin-top: 6px;
+  border-radius: 8px;
+  background: rgba(18, 12, 7, 0.65);
+  border: 1px solid rgba(212, 168, 86, 0.30);
+  font-size: 11.5px;
+  color: #f3dfb5;
+  user-select: none;
+}
+.p19-ms-summary.has-ready {
+  border-color: #ffd76a;
+  background: rgba(78, 52, 14, 0.62);
+  color: #fff2bd;
+}
+.p19-count-pill {
+  font-size: 10.5px;
+  color: #bfa988;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 </style>
 <style id="ayothaya-bg-vars">
 :root {
@@ -17055,7 +17256,8 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
           btn.className = 'tab-btn';
           btn.setAttribute('data-city-lore-tab', '1');
           btn.textContent = `🏛️ ตำนานเมือง (${(G.loreCities || []).length}/${window.CITY_LORE_ARCHIVE.length})`;
-          btn.onclick = () => window.openCodexModal('cities');
+          btn.type = 'button';
+          btn.setAttribute('onclick', "if(typeof SFX!=='undefined'&&SFX.click)SFX.click(); window.openCodexModal('cities')");
           tabBar.appendChild(btn);
         }
         // On creature detail view: if seen (not yet caught), show a first-sighting preview snippet instead of blank lock
@@ -18519,5 +18721,968 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
 
 <script src="./game_ultra_rare.js"></script>
+
+<!-- ==================== PHASE 18 / v43: COLLECTION QUESTS & CODEX PAGE COMPLETION OVERHAUL ==================== -->
+<script>
+(function installPhase18CollectionAndPageBonuses() {
+  if (window.__phase18CollectionInstalled) return;
+  window.__phase18CollectionInstalled = true;
+
+  // 1) Update CODEX_MILESTONES to match current 118 species (keep m5..m72 IDs for save compatibility)
+  if (typeof CODEX_MILESTONES !== 'undefined' && Array.isArray(CODEX_MILESTONES)) {
+    const m72 = CODEX_MILESTONES.find(m => m.id === 'm72');
+    if (m72) m72.label = 'บันทึกครบ 72 ชนิด';
+    const extraMilestones = [
+      {
+        count: 88, id: 'm88', label: 'บันทึกครบ 88 ชนิด',
+        rewardText: 'ผลึกอโนดาต ×3 + บ่วงนาคบาศทองคำ ×4 + ยันต์กันแตก ×3 + 18,000 🪙',
+        claim: () => {
+          G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 3;
+          G.items.rope_gold = (G.items.rope_gold || 0) + 4;
+          G.gearWards = (G.gearWards || 0) + 3;
+          G.silver += 18000;
+        }
+      },
+      {
+        count: 104, id: 'm104', label: 'ครบ 104 ชนิด (สัตว์ถิ่นครบทุกตัว!)',
+        rewardText: 'ผลึกอโนดาต ×4 + บ่วงนาคบาศทองคำ ×5 + ยันต์กันแตก ×4 + 28,000 🪙',
+        claim: () => {
+          G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 4;
+          G.items.rope_gold = (G.items.rope_gold || 0) + 5;
+          G.gearWards = (G.gearWards || 0) + 4;
+          G.silver += 28000;
+        }
+      },
+      {
+        count: 118, id: 'm118', label: 'ครบทั้ง 118 ชนิด (มหาคัมภีร์สมบูรณ์!)',
+        rewardText: 'ผลึกอโนดาต ×6 + บ่วงนาคบาศทองคำ ×8 + ยันต์กันแตก ×5 + 50,000 🪙',
+        claim: () => {
+          G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 6;
+          G.items.rope_gold = (G.items.rope_gold || 0) + 8;
+          G.gearWards = (G.gearWards || 0) + 5;
+          G.silver += 50000;
+        }
+      }
+    ];
+    extraMilestones.forEach(em => {
+      if (!CODEX_MILESTONES.some(x => x.id === em.id)) CODEX_MILESTONES.push(em);
+    });
+  }
+
+  // 2) Special Codex Page Completion Bonuses (เก็บสัตว์ถิ่นครบทั้งหน้า ได้ของเพิ่ม + บัฟถาวรทั้งทีม)
+  function getCategorySpeciesIds(cat) {
+    if (typeof SPECIES === 'undefined' || !SPECIES) return [];
+    const lore = (typeof CODEX_LORE !== 'undefined' && CODEX_LORE) ? CODEX_LORE : {};
+    return Object.keys(SPECIES).filter(id => lore[id] && lore[id].cat === cat);
+  }
+
+  function getPageProgress(pageId) {
+    if (!G) return { cur: 0, total: 0 };
+    if (pageId === 'cities') {
+      const total = Array.isArray(window.CITY_LORE_ARCHIVE) ? window.CITY_LORE_ARCHIVE.length : 14;
+      const cur = Array.isArray(G.loreCities) ? G.loreCities.length : 0;
+      return { cur: Math.min(cur, total), total };
+    }
+    const ids = getCategorySpeciesIds(pageId);
+    const caughtSet = new Set((G.codex && Array.isArray(G.codex.caught)) ? G.codex.caught : []);
+    const cur = ids.filter(id => caughtSet.has(id)).length;
+    return { cur, total: ids.length };
+  }
+
+  window.CODEX_PAGE_BONUSES = [
+    {
+      id: 'forest', icon: '🌿', title: 'ครบหน้าพงไพร',
+      rewardText: '12,000 🪙 + บ่วงนาคบาศทองคำ ×3 + หินธาตุหิมพานต์ ×3 + ยันต์กันแตก ×2',
+      buffText: 'บัฟถาวรทั้งทีม: ATK +8, SPD +6',
+      buff: { atk: 8, spd: 6 },
+      grant: () => {
+        G.silver += 12000;
+        G.items.rope_gold = (G.items.rope_gold || 0) + 3;
+        G.items.elem_stone = (G.items.elem_stone || 0) + 3;
+        G.gearWards = (G.gearWards || 0) + 2;
+      }
+    },
+    {
+      id: 'sea', icon: '🌊', title: 'ครบหน้าท้องทะเล',
+      rewardText: '10,000 🪙 + บ่วงนาคบาศทองคำ ×2 + ผลึกอโนดาต ×2 + ยันต์กันแตก ×2',
+      buffText: 'บัฟถาวรทั้งทีม: DEF +8, HP +60',
+      buff: { def: 8, hp: 60 },
+      grant: () => {
+        G.silver += 10000;
+        G.items.rope_gold = (G.items.rope_gold || 0) + 2;
+        G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 2;
+        G.gearWards = (G.gearWards || 0) + 2;
+      }
+    },
+    {
+      id: 'himmapan', icon: '✨', title: 'ครบหน้าหิมพานต์',
+      rewardText: '25,000 🪙 + ผลึกอโนดาต ×4 + บ่วงนาคบาศทองคำ ×5 + ยันต์กันแตก ×3',
+      buffText: 'บัฟถาวรทั้งทีม: ATK +12, DEF +10, MP +35',
+      buff: { atk: 12, def: 10, mp: 35 },
+      grant: () => {
+        G.silver += 25000;
+        G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 4;
+        G.items.rope_gold = (G.items.rope_gold || 0) + 5;
+        G.gearWards = (G.gearWards || 0) + 3;
+      }
+    },
+    {
+      id: 'ultra_rare', icon: '🌟', title: 'ครบหน้าหายากยิ่ง',
+      rewardText: '40,000 🪙 + ผลึกอโนดาต ×6 + บ่วงนาคบาศทองคำ ×6 + ยันต์กันแตก ×5',
+      buffText: 'บัฟถาวรทั้งทีม: ATK +18, DEF +14, SPD +10, HP +120',
+      buff: { atk: 18, def: 14, spd: 10, hp: 120 },
+      grant: () => {
+        G.silver += 40000;
+        G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 6;
+        G.items.rope_gold = (G.items.rope_gold || 0) + 6;
+        G.gearWards = (G.gearWards || 0) + 5;
+      }
+    },
+    {
+      id: 'cities', icon: '🏛️', title: 'ครบหน้าตำนานเมือง',
+      rewardText: '15,000 🪙 + ผลึกอโนดาต ×2 + ยันต์กันแตก ×2',
+      buffText: 'บัฟถาวร: เงินพดด้วงจากศึก +10%',
+      buff: { silverPct: 10 },
+      grant: () => {
+        G.silver += 15000;
+        G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 2;
+        G.gearWards = (G.gearWards || 0) + 2;
+      }
+    }
+  ];
+
+  window.getCodexPageBonusStats = function() {
+    const out = { atk: 0, def: 0, spd: 0, hp: 0, mp: 0, silverPct: 0 };
+    if (!G || !G.codex || !Array.isArray(G.codex.pageClaimed)) return out;
+    window.CODEX_PAGE_BONUSES.forEach(pb => {
+      if (G.codex.pageClaimed.includes(pb.id) && pb.buff) {
+        Object.keys(out).forEach(k => { if (pb.buff[k]) out[k] += pb.buff[k]; });
+      }
+    });
+    return out;
+  };
+
+  window.claimCodexPageBonus = function(pageId, reopenFilter) {
+    if (!G) return;
+    if (!G.codex) G.codex = { seen: [], caught: [], claimed: [], pageClaimed: [] };
+    if (!Array.isArray(G.codex.pageClaimed)) G.codex.pageClaimed = [];
+    const pb = window.CODEX_PAGE_BONUSES.find(x => x.id === pageId);
+    if (!pb || G.codex.pageClaimed.includes(pageId)) return;
+    const prog = getPageProgress(pageId);
+    if (prog.total <= 0 || prog.cur < prog.total) {
+      if (typeof showToast === 'function') showToast(`ยังเก็บไม่ครบหน้า (${prog.cur}/${prog.total})`);
+      return;
+    }
+    pb.grant();
+    G.codex.pageClaimed.push(pageId);
+    if (typeof SFX !== 'undefined' && SFX.win) SFX.win();
+    if (typeof saveGame === 'function') saveGame(true);
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof openCodexModal === 'function') openCodexModal(reopenFilter || pageId);
+    if (typeof showToast === 'function') showToast(`🎁 รางวัล${pb.title}: ${pb.rewardText} (${pb.buffText})`);
+  };
+
+  // Apply permanent Codex Page Completion buffs in battle (mirrors Title Buff pipeline cleanly)
+  function applyPageBuffsToUnit(u) {
+    if (!u || u._codexPageBuffApplied) return;
+    const b = window.getCodexPageBonusStats();
+    if (!b.atk && !b.def && !b.spd && !b.hp && !b.mp) return;
+    u._codexPageBuffApplied = true;
+    if (b.atk) u.atk += b.atk;
+    if (b.def) u.def += b.def;
+    if (b.spd) u.spd += b.spd;
+    if (b.hp) { u.maxHp += b.hp; u.hp += b.hp; }
+    if (b.mp) { u.maxMp += b.mp; u.mp += b.mp; }
+  }
+
+  if (typeof window.wrapAllyPet === 'function') {
+    const _prevWrap = window.wrapAllyPet;
+    window.wrapAllyPet = function() {
+      const u = _prevWrap.apply(this, arguments);
+      try { applyPageBuffsToUnit(u); } catch (e) {}
+      return u;
+    };
+  }
+
+  if (window.BATTLE_PIPELINE) {
+    window.BATTLE_PIPELINE.register('codex_page_completion_buffs', {
+      before(cfg) {
+        const b = window.getCodexPageBonusStats();
+        if (b.silverPct && cfg && typeof cfg.rewardSilver === 'number' && !cfg._codexPageSilverApplied) {
+          return Object.assign({}, cfg, {
+            rewardSilver: Math.round(cfg.rewardSilver * (1 + b.silverPct / 100)),
+            _codexPageSilverApplied: true
+          });
+        }
+        return cfg;
+      },
+      after() {
+        if (typeof B !== 'undefined' && B && Array.isArray(B.allies)) {
+          B.allies.forEach(applyPageBuffsToUnit);
+          if (typeof renderBattleUI === 'function') renderBattleUI();
+        }
+      }
+    }, 15);
+  }
+
+  // Inject Codex Page Completion Bonus Card into every tab of openCodexModal
+  function buildPageBonusBannerHtml(filter) {
+    if (!G) return '';
+    if (!G.codex) G.codex = { seen: [], caught: [], claimed: [], pageClaimed: [] };
+    if (!Array.isArray(G.codex.pageClaimed)) G.codex.pageClaimed = [];
+
+    if (filter === 'all') {
+      const rows = window.CODEX_PAGE_BONUSES.map(pb => {
+        const p = getPageProgress(pb.id);
+        const done = p.total > 0 && p.cur >= p.total;
+        const claimed = G.codex.pageClaimed.includes(pb.id);
+        const ready = done && !claimed;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;padding:4px 0;border-bottom:1px dashed rgba(240,194,89,0.18);">
+          <span>${claimed ? '✅' : ready ? '🎁' : pb.icon} <b>${pb.title}</b> (${p.cur}/${p.total}) — <span style="color:#9fe3ff;">${pb.buffText}</span></span>
+          ${ready ? `<button class="mini-btn" style="border-color:#ffd76a;color:#ffe699;flex-shrink:0;" onclick="claimCodexPageBonus('${pb.id}','all')">รับของเพิ่ม!</button>` : ''}
+        </div>`;
+      }).join('');
+      const totB = window.getCodexPageBonusStats();
+      const activeParts = [];
+      if (totB.atk) activeParts.push(`ATK +${totB.atk}`);
+      if (totB.def) activeParts.push(`DEF +${totB.def}`);
+      if (totB.spd) activeParts.push(`SPD +${totB.spd}`);
+      if (totB.hp) activeParts.push(`HP +${totB.hp}`);
+      if (totB.mp) activeParts.push(`MP +${totB.mp}`);
+      if (totB.silverPct) activeParts.push(`เงิน +${totB.silverPct}%`);
+      return `<div class="card" data-codex-page-bonus="1" style="border-color:#ffd76a;background:linear-gradient(135deg,rgba(54,36,14,0.92),rgba(24,16,9,0.95));margin-bottom:8px;">
+        <div class="row-between">
+          <strong style="color:#ffe699;">🏆 โบนัสพิเศษ: เก็บสัตว์ถิ่นครบทั้งหน้า (${G.codex.pageClaimed.length}/${window.CODEX_PAGE_BONUSES.length})</strong>
+          ${activeParts.length ? `<span class="tag" style="background:#26543a;color:#9dffca;">${activeParts.join(' • ')}</span>` : ''}
+        </div>
+        <div style="margin-top:5px;">${rows}</div>
+      </div>`;
+    }
+
+    const pb = window.CODEX_PAGE_BONUSES.find(x => x.id === filter);
+    if (!pb) return '';
+    const p = getPageProgress(pb.id);
+    const pct = p.total > 0 ? Math.min(100, Math.round((p.cur / p.total) * 100)) : 0;
+    const done = p.total > 0 && p.cur >= p.total;
+    const claimed = G.codex.pageClaimed.includes(pb.id);
+    const ready = done && !claimed;
+    return `<div class="card" data-codex-page-bonus="1" style="border-color:${ready ? '#ffd76a' : claimed ? '#5ec49b' : '#7a5c32'};background:linear-gradient(135deg,rgba(52,35,15,0.92),rgba(22,15,9,0.95));margin-bottom:8px;">
+      <div class="row-between">
+        <strong style="color:#ffe699;">${pb.icon} โบนัสพิเศษ${pb.title} (${p.cur}/${p.total})</strong>
+        <span class="tag" style="background:${claimed ? '#26543a' : ready ? '#6b4a10' : '#2a1f13'};color:${claimed ? '#9dffca' : '#ffe699'};">${claimed ? '✅ รับแล้ว' : ready ? '🎁 พร้อมรับ!' : `${pct}%`}</span>
+      </div>
+      <div style="height:6px;background:#22180e;border-radius:4px;overflow:hidden;margin:6px 0;">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#6ef09a,#ffd86b);"></div>
+      </div>
+      <div style="font-size:11px;color:#ffd98a;">🎁 ของรางวัลครบหน้า: ${pb.rewardText}</div>
+      <div style="font-size:11px;color:#9fe3ff;margin-top:2px;">✨ ${pb.buffText}</div>
+      ${ready ? `<button class="btn-primary" style="width:100%;margin-top:7px;" onclick="claimCodexPageBonus('${pb.id}','${filter}')">🎁 กดรับรางวัล${pb.title}!</button>` : ''}
+    </div>`;
+  }
+
+  if (typeof window.openCodexModal === 'function' && !window.__phase18CodexWrapped) {
+    window.__phase18CodexWrapped = true;
+    const _prevOpenCodex = window.openCodexModal;
+    window.openCodexModal = function(filter = 'all', detailId = null) {
+      const res = _prevOpenCodex.apply(this, arguments);
+      if (!detailId) {
+        try {
+          const bodyEl = document.querySelector('#modal-sheet .modal-body');
+          if (bodyEl && !bodyEl.querySelector('[data-codex-page-bonus="1"]')) {
+            const bannerHtml = buildPageBonusBannerHtml(filter || 'all');
+            if (bannerHtml) {
+              const tabBar = bodyEl.querySelector('.tab-bar');
+              const wrap = document.createElement('div');
+              wrap.innerHTML = bannerHtml;
+              const node = wrap.firstElementChild;
+              if (tabBar && tabBar.nextSibling) {
+                tabBar.parentNode.insertBefore(node, tabBar.nextSibling);
+              } else {
+                bodyEl.insertBefore(node, bodyEl.firstChild);
+              }
+            }
+          }
+        } catch (e) { console.warn('Phase 18 codex banner:', e); }
+      }
+      return res;
+    };
+  }
+
+  // 3) Update window.ACHIEVEMENTS (เควสสะสม & ฉายา) to match current 118 species, 14 cities, 35 secrets, 14 sets, 10-floor Tower
+  if (Array.isArray(window.ACHIEVEMENTS)) {
+    const countCaught = () => (G && G.codex && Array.isArray(G.codex.caught)) ? G.codex.caught.length : 0;
+    const countUrCaught = () => {
+      const ids = getCategorySpeciesIds('ultra_rare');
+      const set = new Set((G && G.codex && Array.isArray(G.codex.caught)) ? G.codex.caught : []);
+      return ids.filter(id => set.has(id)).length;
+    };
+    const countPagesDone = () => ['forest', 'sea', 'himmapan', 'ultra_rare'].filter(pid => {
+      const p = getPageProgress(pid);
+      return p.total > 0 && p.cur >= p.total;
+    }).length;
+    const countSecrets = () => {
+      if (!G) return 0;
+      if (G.worldSecretsFound && typeof G.worldSecretsFound === 'object') return Object.keys(G.worldSecretsFound).filter(k => G.worldSecretsFound[k]).length;
+      if (Array.isArray(G.secretsFound)) return G.secretsFound.length;
+      return 0;
+    };
+    const countUniqueGearOwned = () => {
+      if (!G) return 0;
+      const ids = new Set();
+      (G.gearInventory || []).forEach(it => { if (it && it.id) ids.add(it.id); });
+      if (G.hero && G.hero.gear) Object.values(G.hero.gear).forEach(it => { if (it && it.id) ids.add(it.id); });
+      (G.party || []).forEach(p => { if (p && p.gear) Object.values(p.gear).forEach(it => { if (it && it.id) ids.add(it.id); }); });
+      return ids.size;
+    };
+    const hasFull3Set = () => {
+      if (!G || !G.hero || typeof p26GetActiveSets !== 'function') return 0;
+      return p26GetActiveSets(G.hero).some(s => s.count >= 3) ? 1 : 0;
+    };
+    const countShamanDone = () => {
+      if (!G || !G.p26ShamanDone) return 0;
+      return Object.keys(G.p26ShamanDone).filter(k => G.p26ShamanDone[k]).length;
+    };
+
+    // Update legacy codex_all wording so 72 is a clear tier before 100 & 118
+    const legacyCodexAll = window.ACHIEVEMENTS.find(a => a.id === 'codex_all');
+    if (legacyCodexAll) {
+      legacyCodexAll.name = 'คัมภีร์หิมพานต์ 72 ชนิด';
+      legacyCodexAll.desc = 'จับสัตว์สะสมครบ 72 ชนิด';
+    }
+
+    const newAchievements = [
+      // ⚔️ นักรบ (14 เมือง)
+      {
+        id: 'gov_14', cat: 'combat', icon: '👑',
+        name: 'จักรพรรดิสิบสี่นคร', desc: 'พิชิตเจ้าเมืองครบทั้ง 14 เมืองทั่วแผ่นดิน',
+        title: 'จักรพรรดิสิบสี่นคร', buff: { atk: 24, def: 16, hp: 110 },
+        progress: () => Math.min(14, (G.defeatedGovs || []).length), target: 14,
+        rewardText: '18,000 🪙 + ผลึกอโนดาต ×3 + ยันต์กันแตก ×3',
+        grant: () => { G.silver += 18000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 3; G.gearWards = (G.gearWards || 0) + 3; }
+      },
+      // 🦁 หิมพานต์ (100 / 118 ชนิด, หายากยิ่ง, เก็บครบหน้า)
+      {
+        id: 'codex_100', cat: 'himmapan', icon: '📚',
+        name: 'นักปราชญ์ร้อยอสูร', desc: 'จับสัตว์สะสมครบ 100 ชนิด',
+        title: 'ปราชญ์ร้อยอสูรหิมพานต์', buff: { atk: 24, def: 20, spd: 12, hp: 140, mp: 45 },
+        progress: () => Math.min(100, countCaught()), target: 100,
+        rewardText: '30,000 🪙 + ผลึกอโนดาต ×4 + บ่วงนาคบาศทองคำ ×4',
+        grant: () => { G.silver += 30000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 4; G.items.rope_gold = (G.items.rope_gold || 0) + 4; }
+      },
+      {
+        id: 'codex_118', cat: 'himmapan', icon: '🏆',
+        name: 'มหาคัมภีร์หิมพานต์ 118 ชนิด', desc: 'จับสัตว์สะสมครบทั้ง 118 ชนิด (รวมหายากยิ่ง!)',
+        title: 'มหาปราชญ์แห่งหิมพานต์', buff: { atk: 34, def: 26, spd: 18, hp: 220, mp: 70 },
+        progress: () => Math.min(118, countCaught()), target: 118,
+        rewardText: '60,000 🪙 + ผลึกอโนดาต ×8 + ยันต์กันแตก ×5',
+        grant: () => { G.silver += 60000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 8; G.gearWards = (G.gearWards || 0) + 5; }
+      },
+      {
+        id: 'ur_first', cat: 'himmapan', icon: '🌟',
+        name: 'ผู้ต้องชะตาหายากยิ่ง', desc: 'จับสัตว์หายากยิ่ง (Ultra-Rare) อย่างน้อย 1 ตัว',
+        title: 'พรานล่าสัตว์หายากยิ่ง', buff: { atk: 12, spd: 8 },
+        progress: () => Math.min(1, countUrCaught()), target: 1,
+        rewardText: '6,000 🪙 + บ่วงนาคบาศทองคำ ×2',
+        grant: () => { G.silver += 6000; G.items.rope_gold = (G.items.rope_gold || 0) + 2; }
+      },
+      {
+        id: 'ur_all', cat: 'himmapan', icon: '👑',
+        name: 'ราชันสัตว์หายากยิ่ง', desc: 'สะสมสัตว์หายากยิ่งครบทั้ง 14 ชนิด',
+        title: 'ราชันสัตว์หายากยิ่ง', buff: { atk: 26, def: 20, spd: 14, hp: 160 },
+        progress: () => Math.min(14, countUrCaught()), target: 14,
+        rewardText: '45,000 🪙 + ผลึกอโนดาต ×5 + ยันต์กันแตก ×4',
+        grant: () => { G.silver += 45000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 5; G.gearWards = (G.gearWards || 0) + 4; }
+      },
+      {
+        id: 'codex_page_any', cat: 'himmapan', icon: '🌿',
+        name: 'จ้าวถิ่นหิมพานต์', desc: 'เก็บสัตว์ถิ่นครบทั้งหน้าอย่างน้อย 1 หมวด',
+        title: 'จ้าวถิ่นหิมพานต์', buff: { atk: 10, def: 10, hp: 60 },
+        progress: () => Math.min(1, countPagesDone()), target: 1,
+        rewardText: '8,000 🪙 + ผลึกอโนดาต ×1 + ยันต์กันแตก ×2',
+        grant: () => { G.silver += 8000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 1; G.gearWards = (G.gearWards || 0) + 2; }
+      },
+      {
+        id: 'codex_pages_all', cat: 'himmapan', icon: '📖',
+        name: 'ผู้พิชิตทุกหน้าคัมภีร์', desc: 'เก็บสัตว์ครบทั้ง 4 หน้าหลัก (พงไพร/ทะเล/หิมพานต์/หายากยิ่ง)',
+        title: 'ผู้พิชิตทุกหน้าคัมภีร์', buff: { atk: 30, def: 24, spd: 16, hp: 200, mp: 60 },
+        progress: () => Math.min(4, countPagesDone()), target: 4,
+        rewardText: '60,000 🪙 + ผลึกอโนดาต ×8',
+        grant: () => { G.silver += 60000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 8; }
+      },
+      // 💰 วานิช & อาคม (14 เมือง, ศัสตรา, สมบัติ, ความมั่งคั่ง)
+      {
+        id: 'shaman_14', cat: 'merchant', icon: '🧿',
+        name: 'มหาจอมอาคม 14 นคร', desc: 'ทำภารกิจหมออาคมประจำเมืองครบทั้ง 14 เมือง',
+        title: 'มหาจอมอาคมสิบสี่นคร', buff: { atk: 20, def: 20, mp: 65 },
+        progress: () => Math.min(14, countShamanDone()), target: 14,
+        rewardText: '20,000 🪙 + ผลึกอโนดาต ×3 + ยันต์กันแตก ×3',
+        grant: () => { G.silver += 20000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 3; G.gearWards = (G.gearWards || 0) + 3; }
+      },
+      {
+        id: 'gear_set_1', cat: 'merchant', icon: '🛡️',
+        name: 'ผู้ทรงศัสตราครบชุด', desc: 'สวมใส่เซ็ตประจำเมืองครบ 3 ชิ้นอย่างน้อย 1 เซ็ต',
+        title: 'ผู้ทรงศัสตราครบชุด', buff: { atk: 10, def: 10 },
+        progress: () => hasFull3Set(), target: 1,
+        rewardText: '4,000 🪙 + ยันต์กันแตก ×2',
+        grant: () => { G.silver += 4000; G.gearWards = (G.gearWards || 0) + 2; }
+      },
+      {
+        id: 'gear_collect_25', cat: 'merchant', icon: '⚒️',
+        name: 'คลังศัสตราอโยธยา', desc: 'สะสมอุปกรณ์/ศัสตราไม่ซ้ำแบบครบ 25 ชิ้น',
+        title: 'เจ้าคลังศัสตรา', buff: { atk: 14, def: 14, hp: 85 },
+        progress: () => Math.min(25, countUniqueGearOwned()), target: 25,
+        rewardText: '12,000 🪙 + ผลึกอโนดาต ×2 + ยันต์กันแตก ×3',
+        grant: () => { G.silver += 12000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 2; G.gearWards = (G.gearWards || 0) + 3; }
+      },
+      {
+        id: 'secrets_15', cat: 'merchant', icon: '🧰',
+        name: 'นักล่าสมบัติหิมพานต์', desc: 'ค้นพบสมบัติลับทั่วแผ่นดินครบ 15 จุด',
+        title: 'นักล่าสมบัติหิมพานต์', buff: { def: 8, hp: 50, silverPct: 15 },
+        progress: () => Math.min(15, countSecrets()), target: 15,
+        rewardText: '5,000 🪙 + ยันต์กันแตก ×2',
+        grant: () => { G.silver += 5000; G.gearWards = (G.gearWards || 0) + 2; }
+      },
+      {
+        id: 'secrets_all', cat: 'merchant', icon: '💎',
+        name: 'จอมโจรสมบัติทั่วแผ่นดิน', desc: 'ค้นพบสมบัติลับครบทั้ง 35 จุด',
+        title: 'จอมสมบัติสุวรรณภูมิ', buff: { atk: 14, def: 14, silverPct: 25 },
+        progress: () => Math.min(35, countSecrets()), target: 35,
+        rewardText: '25,000 🪙 + ผลึกอโนดาต ×3 + ยันต์กันแตก ×3',
+        grant: () => { G.silver += 25000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 3; G.gearWards = (G.gearWards || 0) + 3; }
+      },
+      {
+        id: 'wealth_200k', cat: 'merchant', icon: '🪙',
+        name: 'คลังหลวงสุวรรณภูมิ', desc: 'สะสมเงินพดด้วงครบ 200,000 🪙',
+        title: 'เจ้าสัวสุวรรณภูมิ', buff: { def: 16, hp: 120, silverPct: 35 },
+        progress: () => Math.min(200000, Math.max(G.silver || 0, G.maxSilverSeen || 0)), target: 200000,
+        rewardText: '20,000 🪙 + ผลึกอโนดาต ×3',
+        grant: () => { G.silver += 20000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 3; }
+      },
+      // 🏔️ ตำนาน (หอคอย 10 ชั้น)
+      {
+        id: 'kailash_tower_10', cat: 'legend', icon: '🗼',
+        name: 'ผู้พิชิตหอคอยไกรลาส 10 ชั้น', desc: 'ผ่านหอคอยฝึกฝนไกรลาสครบทั้ง 10 ชั้น (Lv.95)',
+        title: 'ผู้พิชิตหอคอยนิรันดร์', buff: { atk: 28, def: 22, hp: 180, mp: 55 },
+        progress: () => Math.min(10, G.towerCleared || 0), target: 10,
+        rewardText: '40,000 🪙 + ผลึกอโนดาต ×5 + ยันต์กันแตก ×4',
+        grant: () => { G.silver += 40000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 5; G.gearWards = (G.gearWards || 0) + 4; }
+      }
+    ];
+
+    newAchievements.forEach(na => {
+      if (!window.ACHIEVEMENTS.some(x => x.id === na.id)) window.ACHIEVEMENTS.push(na);
+    });
+  }
+})();
+</script>
+
+
+<script id="phase19-qol-ux">
+(function initPhase19QolAndCleanUX() {
+  if (window.__phase19QolInstalled) return;
+  window.__phase19QolInstalled = true;
+
+  // =========================================================================
+  // 1) MATERIAL DROP SOURCES (Grounded 100% in p26Drop() drop tables)
+  // =========================================================================
+  window.P26_MAT_SOURCES = {
+    iron_ore: {
+      areas: 'โจรป่า, โจรสลัด, นักล่าค่าหัว, มินิบอส และเจ้าเมือง (ทุกเมืองและทุกทะเล)',
+      tip: 'ฟาร์มไวสุด: ล่าโจรสลัดกลางทะเล หรือตีมินิบอส/โจรป่า (ศัตรู Lv.18+ ดรอปครั้งละ 3–4 ก้อน)'
+    },
+    beast_hide: {
+      areas: 'สัตว์ป่าในพงไพรทุกด่าน (ด่าน 1–14, พงไพรฝึกฝีมือ) และโจรป่าบนบก',
+      tip: 'ดรอปบ่อยที่สุดจากสัตว์ป่าทั่วไปในพงไพรทุกภูมิภาค'
+    },
+    beast_fang: {
+      areas: 'สัตว์ป่าในพงไพรทุกด่าน (อโยธยา–จันทบูร–มะริด–ตะนาวศรี–ภาคใต้–ภาคเหนือ) และสัตว์ทะเล',
+      tip: 'ศัตรู Lv.18+ ดรอปเพิ่มเป็น 3–4 ชิ้นต่อรอบ'
+    },
+    bone: {
+      areas: 'สัตว์ป่าในพงไพรทุกด่าน และสัตว์ทะเล (อ่าวอโยธยา / อันดามัน / หิมพานต์)',
+      tip: 'เก็บคู่กับหนังสัตว์และเขี้ยวอสูรได้พร้อมกันขณะฟาร์มในพงไพร'
+    },
+    arcane_core: {
+      areas: 'บอส/เจ้าเมือง/มินิบอส/ผู้พิทักษ์ทุกฉาก, เกาะลับหิมพานต์ และสัตว์หายาก (🔥)',
+      tip: 'การันตีดรอปจากบอสและมินิบอส (Lv.28+ ได้ 2 ชิ้น) หรือศัตรูทั่วไป Lv.22+'
+    },
+    naga_scale: {
+      areas: 'ทะเลอ่าวอโยธยา, ทะเลอันดามัน และทะเลหิมพานต์ (สัตว์ทะเลและโจรสลัด)',
+      tip: 'ออกเรือสู้สัตว์ทะเลดรอปบ่อยที่สุด (โอกาสสูงกว่าโจรสลัด)'
+    },
+    himmapan_silk: {
+      areas: 'ศัตรู Lv.22+ ทุกฉาก — พงไพรด่าน 4–14 (ตะนาวศรี–นครฯ–ปัตตานี–ภาคเหนือ) และทะเลอันดามัน/หิมพานต์',
+      tip: 'บอส/มินิบอส Lv.22+ มีโอกาสดรอปสูงถึง 55% (ศัตรูทั่วไป 28%)'
+    },
+    thunder_amber: {
+      areas: 'พงไพรด่าน 8–14 (สงขลา–ถลาง–มะละกา–กาญจนบุรี–พิษณุโลก–สุโขทัย–เชียงใหม่–ลับแล) หรือศัตรู Lv.32+',
+      tip: 'บอส/มินิบอสในด่าน 8+ มีโอกาสดรอป 50% (ศัตรูทั่วไป 24%)'
+    },
+    yaksha_jade: {
+      areas: 'พงไพรด่าน 11–14 (สุโขทัย–เชียงใหม่–ลับแล), เมืองลับแล, เกาะลับหิมพานต์ หรือศัตรู Lv.45+',
+      tip: 'บอส/มินิบอสโซนลับแลและหอคอยไกรลาสมีโอกาสดรอปสูงถึง 65%'
+    }
+  };
+
+  window.p19ShowMatDrop = function(matId, boxId) {
+    const box = document.getElementById(boxId || 'p19-mat-drop-box');
+    if (!box) return;
+    const matInfo = (typeof P26_MATS !== 'undefined' && P26_MATS[matId]) ? P26_MATS[matId] : { name: matId, desc: '' };
+    const src = window.P26_MAT_SOURCES[matId] || { areas: 'ดรอปจากศัตรูในพงไพร ทะเล และบอสตามระดับเลเวล', tip: '' };
+    const have = (G && G.gearMaterials && G.gearMaterials[matId]) ? G.gearMaterials[matId] : 0;
+    const iconUri = window.P28_ASSETS && window.P28_ASSETS.mat_icons && window.P28_ASSETS.mat_icons[matId];
+    const iconHtml = iconUri ? `<img src="${iconUri}" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-right:4px;">` : '📍 ';
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div class="p19-drop-head">
+        <strong style="color:#8cd7ff;">${iconHtml}แหล่งหา: ${matInfo.name} <span style="color:#ffd875;font-weight:700;">(มีในคลัง ${have})</span></strong>
+        <button type="button" class="p19-drop-close" onclick="document.getElementById('${boxId || 'p19-mat-drop-box'}').style.display='none'">✕</button>
+      </div>
+      <div><b>🗺️ แหล่งดรอป:</b> ${src.areas}</div>
+      ${src.tip ? `<div style="color:#a8f0c0;margin-top:2px;"><b>💡 ทริค:</b> ${src.tip}</div>` : ''}
+    `;
+  };
+
+  // =========================================================================
+  // 2) CLEAN 1-TAP SQUAD PRESETS (3 ชุด: ฟาร์ม / ลงบอส / ธาตุ + ตั้งชื่อได้)
+  // =========================================================================
+  const P19_DEFAULT_PRESETS = ['🌾 ทีมฟาร์ม', '⚔️ ทีมลงบอส', '✨ ทีมธาตุ'];
+  const ELEM_EMOJI = { 'อัคคี': '🔥', 'วารี': '🌊', 'พสุธา': '🪨', 'เวหา': '🌪️', 'มนตรา': '✨' };
+
+  function ensureP19Presets() {
+    if (!G) return [];
+    const old = Array.isArray(G.squadPresets) ? G.squadPresets : [];
+    G.squadPresets = [0, 1, 2].map(i => (old[i] && typeof old[i] === 'object') ? old[i] : { name: P19_DEFAULT_PRESETS[i], petUids: [], heroSkills: [] });
+    return G.squadPresets;
+  }
+
+  window.renameSquadPreset = function(slotIdx, activeTab = 'pets') {
+    const presets = ensureP19Presets();
+    if (!presets[slotIdx]) return;
+    const cur = presets[slotIdx].name || P19_DEFAULT_PRESETS[slotIdx];
+    const next = (typeof window.prompt === 'function') ? window.prompt('ตั้งชื่อชุดทีมด่วน (สั้นๆ อ่านง่าย):', cur) : null;
+    if (next && next.trim()) {
+      presets[slotIdx].name = next.trim().slice(0, 18);
+      if (typeof saveGame === 'function') saveGame();
+      if (typeof openTeamSkillModal === 'function') openTeamSkillModal(activeTab);
+    }
+  };
+
+  window.renderSquadPresetsBar = function(activeTab = 'pets') {
+    if (!G) return '';
+    const presets = ensureP19Presets();
+    const curUids = (G.party || []).filter(Boolean).map(p => p.uid);
+    const allPets = [...(G.party || []), ...(G.box || [])];
+    const petByUid = new Map(allPets.map(p => [p && p.uid, p]));
+
+    const slotsHtml = presets.map((pr, i) => {
+      const savedPets = (pr.petUids || []).map(uid => petByUid.get(uid)).filter(Boolean);
+      const isActive = savedPets.length > 0 && savedPets.length === curUids.length && savedPets.every((p, idx) => p.uid === curUids[idx]);
+      const pName = pr.name || P19_DEFAULT_PRESETS[i];
+      const summary = savedPets.length
+        ? savedPets.map(p => `${ELEM_EMOJI[p.elem] || '🐾'}${p.name}`).join(' · ')
+        : '<span style="opacity:0.5;">ว่าง • กด 💾</span>';
+      return `<div class="p19-preset-slot ${isActive ? 'is-active' : ''}">
+        <div class="p19-preset-top">
+          <div class="p19-preset-name" title="${pName}">${isActive ? '✓ ' : ''}${pName}</div>
+          <button type="button" class="p19-preset-edit" title="เปลี่ยนชื่อชุด" onclick="renameSquadPreset(${i}, '${activeTab}')">✏️</button>
+        </div>
+        <div class="p19-preset-pets">${summary}</div>
+        <div class="p19-preset-actions">
+          <button type="button" title="บันทึกทีมปัจจุบันลงช่องนี้" onclick="saveSquadPreset(${i}, '${activeTab}')">💾</button>
+          <button type="button" class="p19-go" ${savedPets.length ? '' : 'disabled'} onclick="loadSquadPreset(${i}, '${activeTab}')">${isActive ? 'ใช้อยู่' : '⚡ สลับ'}</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="p19-preset-card" data-p19-presets="1">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong style="font-size:11.5px;color:#ffd97d;">⚡ สลับชุดทีมด่วน (3 ชุด)</strong>
+        <span style="font-size:10px;color:#bfa988;">สลับสัตว์ + สกิลผู้เล่นในปุ่มเดียว</span>
+      </div>
+      <div class="p19-preset-grid">${slotsHtml}</div>
+    </div>`;
+  };
+
+  // Also inject the 1-tap preset bar into the 'hero' tab via TEAM_SKILL_MODAL_PIPELINE
+  if (window.TEAM_SKILL_MODAL_PIPELINE) {
+    window.TEAM_SKILL_MODAL_PIPELINE.register('p19_hero_tab_presets', {
+      after(res, args) {
+        try {
+          const tab = (args && args[0]) || 'hero';
+          if (tab !== 'hero') return;
+          const bodyEl = document.querySelector('#modal-sheet .modal-body');
+          if (!bodyEl || bodyEl.querySelector('[data-p19-presets="1"]')) return;
+          const tabBar = bodyEl.querySelector('.tab-bar');
+          if (!tabBar) return;
+          const wrap = document.createElement('div');
+          wrap.innerHTML = window.renderSquadPresetsBar('hero');
+          if (wrap.firstElementChild && tabBar && tabBar.parentNode) tabBar.parentNode.insertBefore(wrap.firstElementChild, tabBar.nextSibling);
+        } catch (e) { console.warn('p19 hero preset bar:', e); }
+      }
+    }, 85);
+  }
+
+  // =========================================================================
+  // 3) CODEX ELEMENT & STATUS FILTERS + COLLAPSIBLE MILESTONES (118 สัตว์)
+  // =========================================================================
+  window._p19CodexElem = 'all';
+  window._p19CodexState = 'all'; // 'all' | 'caught' | 'missing'
+
+  window.p19ApplyCodexFilter = function() {
+    const bodyEl = document.querySelector('#modal-sheet .modal-body');
+    if (!bodyEl) return;
+    const grid = bodyEl.querySelector('.codex-grid');
+    if (!grid) return;
+    const elem = window._p19CodexElem || 'all';
+    const st = window._p19CodexState || 'all';
+    const cells = Array.from(grid.querySelectorAll('.codex-cell'));
+    let shown = 0;
+    cells.forEach(cell => {
+      let sid = cell.getAttribute('data-sid');
+      if (!sid) {
+        const oc = cell.getAttribute('onclick') || '';
+        const m = oc.match(/openCodexModal\([^,]+,\s*['"]([^'"]+)['"]\)/);
+        if (m) { sid = m[1]; cell.setAttribute('data-sid', sid); }
+      }
+      const sp = (sid && typeof SPECIES !== 'undefined') ? SPECIES[sid] : null;
+      const isCaught = cell.classList.contains('caught');
+      const okElem = elem === 'all' || (sp && sp.elem === elem);
+      const okState = st === 'all' || (st === 'caught' ? isCaught : !isCaught);
+      const vis = okElem && okState;
+      cell.style.display = vis ? '' : 'none';
+      if (vis) shown++;
+    });
+    const cntEl = bodyEl.querySelector('#p19-codex-count');
+    if (cntEl) cntEl.textContent = `แสดง ${shown}/${cells.length} ตัว`;
+    bodyEl.querySelectorAll('[data-p19-celem]').forEach(b => b.classList.toggle('active', b.getAttribute('data-p19-celem') === elem));
+    bodyEl.querySelectorAll('[data-p19-cstate]').forEach(b => b.classList.toggle('active', b.getAttribute('data-p19-cstate') === st));
+  };
+
+  window.p19SetCodexElem = function(el) {
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    window._p19CodexElem = el;
+    window.p19ApplyCodexFilter();
+  };
+  window.p19SetCodexState = function(st) {
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    window._p19CodexState = st;
+    window.p19ApplyCodexFilter();
+  };
+
+  if (typeof window.openCodexModal === 'function' && !window.__p19CodexWrapped) {
+    window.__p19CodexWrapped = true;
+    const _prevOpenCodex = window.openCodexModal;
+    window.openCodexModal = function(filter = 'all', detailId = null) {
+      const res = _prevOpenCodex.apply(this, arguments);
+      if (!detailId) {
+        try {
+          const bodyEl = document.querySelector('#modal-sheet .modal-body');
+          if (!bodyEl) return res;
+
+          // (A) Collapse the 11-row Milestones list into a sleek expandable bar to declutter mobile view
+          const firstCard = bodyEl.querySelector('.card');
+          if (firstCard && !firstCard.getAttribute('data-p19-collapsed')) {
+            const msWrap = firstCard.children[1];
+            if (msWrap && msWrap.children && msWrap.children.length >= 4) {
+              firstCard.setAttribute('data-p19-collapsed', '1');
+              const readyCount = msWrap.querySelectorAll('button').length;
+              msWrap.style.display = 'none';
+              msWrap.id = 'p19-codex-ms-list';
+              const toggle = document.createElement('div');
+              toggle.className = 'p19-ms-summary' + (readyCount > 0 ? ' has-ready' : '');
+              toggle.innerHTML = `<span>${readyCount > 0 ? `🎁 มีรางวัลคัมภีร์พร้อมรับ ${readyCount} ขั้น!` : `🏆 ดูรางวัลสะสมคัมภีร์ (${msWrap.children.length} ขั้น)`}</span><span id="p19-ms-arrow">▾</span>`;
+              toggle.onclick = function() {
+                const open = msWrap.style.display !== 'none';
+                msWrap.style.display = open ? 'none' : 'block';
+                const arr = toggle.querySelector('#p19-ms-arrow');
+                if (arr) arr.textContent = open ? '▾' : '▴';
+              };
+              firstCard.insertBefore(toggle, msWrap);
+            }
+          }
+
+          // (B) Inject clean horizontal scrollable Element + Status Filter Bar right above .codex-grid
+          const grid = bodyEl.querySelector('.codex-grid');
+          if (grid && !bodyEl.querySelector('#p19-codex-filters')) {
+            const elems = [['all', 'ทุกธาตุ'], ['อัคคี', '🔥 อัคคี'], ['วารี', '🌊 วารี'], ['พสุธา', '🪨 พสุธา'], ['เวหา', '🌪️ เวหา'], ['มนตรา', '✨ มนตรา']];
+            const states = [['all', 'ทั้งหมด'], ['caught', '★ จับแล้ว'], ['missing', '❓ ยังไม่จับ']];
+            const bar = document.createElement('div');
+            bar.id = 'p19-codex-filters';
+            bar.style.marginTop = '6px';
+            bar.innerHTML = `
+              <div class="p19-chip-row">
+                ${elems.map(([k, lbl]) => `<button type="button" class="p19-chip" data-p19-celem="${k}" onclick="p19SetCodexElem('${k}')">${lbl}</button>`).join('')}
+              </div>
+              <div class="p19-chip-row" style="margin-bottom:8px;">
+                ${states.map(([k, lbl]) => `<button type="button" class="p19-chip mint" data-p19-cstate="${k}" onclick="p19SetCodexState('${k}')">${lbl}</button>`).join('')}
+                <span class="p19-count-pill" id="p19-codex-count"></span>
+              </div>
+            `;
+            if (grid && grid.parentNode) grid.parentNode.insertBefore(bar, grid);
+          }
+          window.p19ApplyCodexFilter();
+        } catch (e) { console.warn('Phase 19 codex filter:', e); }
+      }
+      return res;
+    };
+  }
+
+  // =========================================================================
+  // 4) BLACKSMITH / FORGE CRAFTING (p26TabCraft): CITY FILTER + TAPPABLE DROP BADGES
+  // =========================================================================
+  window._p19ForgeCityScope = 'all'; // 'all' | 'here'
+  window.p19SetForgeScope = function(sc) {
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    window._p19ForgeCityScope = sc;
+    if (typeof p26Shaman === 'function') p26Shaman('craft');
+  };
+
+  if (typeof window.p26TabCraft === 'function' && !window.__p19CraftWrapped) {
+    window.__p19CraftWrapped = true;
+    const _origP26TabCraft = window.p26TabCraft;
+    window.p26TabCraft = function() {
+      const cid = (typeof p26CityId === 'function' && p26CityId()) || 'ayothaya';
+      const forge = (typeof p26GetForge === 'function') ? p26GetForge(cid) : { title: 'เตาหลอม', desc: '', costMul: 1 };
+      const costMul = forge.costMul || 1;
+      const scope = window._p19ForgeCityScope || 'all';
+      const curSlot = (typeof p26CraftSlot !== 'undefined') ? p26CraftSlot : 'all';
+
+      const list = Object.entries(P26_GEAR || {})
+        .filter(([, g]) => {
+          if (!g || !g.mat || !Object.keys(g.mat).length) return false;
+          if (curSlot !== 'all' && g.slot !== curSlot) return false;
+          if (scope === 'here' && g.city && g.city !== cid) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const aHere = a[1].city === cid ? 0 : 1;
+          const bHere = b[1].city === cid ? 0 : 1;
+          if (aHere !== bHere) return aHere - bHere;
+          return (((P26_TIERS[a[1].tier] || P26_TIERS['สามัญ']).v) - ((P26_TIERS[b[1].tier] || P26_TIERS['สามัญ']).v)) || ((a[1].cost || 0) - (b[1].cost || 0));
+        });
+
+      const slotBtns = [['all', 'ทั้งหมด'], ['weapon', '⚔️ อาวุธ'], ['armor', '🛡️ เกราะ'], ['charm', '🧿 เครื่องราง']]
+        .map(([k, n]) => `<button type="button" class="p19-chip ${curSlot === k ? 'active' : ''}" onclick="p26SetCraftSlot('${k}')">${n}</button>`).join('');
+      const scopeBtns = `
+        <button type="button" class="p19-chip mint ${scope === 'here' ? 'active' : ''}" onclick="p19SetForgeScope('here')">📍 เฉพาะเมือง${P26_CITY[cid] || cid}</button>
+        <button type="button" class="p19-chip mint ${scope === 'all' ? 'active' : ''}" onclick="p19SetForgeScope('all')">🗺️ ทุกเมือง (${list.length})</button>
+      `;
+
+      const banner = `<div class="p26-row" style="border-color:#ffd875;background:linear-gradient(135deg,#2d1f11,#1a120a);margin-bottom:8px;">
+        <b style="color:#ffd875;">🔥 ${forge.title} (${P26_CITY[cid] || cid})</b>
+        <div style="font-size:11.5px;color:#bdebc8;margin-top:2px;">✨ ${forge.desc}</div>
+        <div class="p19-chip-row" style="margin-top:7px;">${scopeBtns}</div>
+        <div class="p19-chip-row" style="margin-bottom:0;">${slotBtns}</div>
+        <div style="font-size:10.5px;color:#9fe3ff;margin-top:3px;">💡 แตะที่ป้ายวัตถุดิบ (<span style="opacity:0.9;">📍</span>) เพื่อดูแหล่งฟาร์มป่า/ทะเลได้ทันที</div>
+      </div>
+      <div id="p19-forge-drop-box" class="p19-drop-box" style="display:none;"></div>`;
+
+      const fmtMats = (matObj) => Object.entries(matObj || {}).map(([m, n]) => {
+        const have = (G.gearMaterials && G.gearMaterials[m]) || 0;
+        const mName = (P26_MATS[m] && P26_MATS[m].name) || m;
+        const mIcon = window.renderMiniIcon ? window.renderMiniIcon(window.P28_ASSETS && window.P28_ASSETS.mat_icons && window.P28_ASSETS.mat_icons[m], mName) : '';
+        return `<button type="button" class="p19-mat-chip ${have >= n ? 'ok' : 'lack'}" onclick="p19ShowMatDrop('${m}','p19-forge-drop-box')">${mIcon}${mName} ${have}/${n} <span class="p19-pin">📍</span></button>`;
+      }).join('');
+
+      const rows = list.map(([id, g]) => {
+        const isHere = g.city === cid;
+        const lvOk = !g.reqLv || (((G.hero && G.hero.lv) || 1) >= g.reqLv);
+        const govOk = !g.reqGovs || g.reqGovs.every(c => (G.defeatedGovs || []).includes(c));
+        const finalCost = Math.max(100, Math.round((g.cost || 0) * costMul));
+        const ok = p26InTown() && lvOk && govOk && Object.entries(g.mat || {}).every(([m, n]) => ((G.gearMaterials && G.gearMaterials[m]) || 0) >= n) && G.silver >= finalCost && (!g.city || isHere);
+        const mats = fmtMats(g.mat);
+        const condHtml = `${g.reqLv ? `<br><span style="color:${lvOk ? '#8fe3a0' : '#ff8d84'}">🔒 เงื่อนไข: Lv.${g.reqLv}+</span>` : ''}${g.reqGovs ? `<br><span style="color:${govOk ? '#8fe3a0' : '#ff8d84'}">👑 ต้องชนะเจ้าเมือง: ${g.reqGovs.map(c => P26_CITY[c] || c).join(', ')}</span>` : ''}`;
+        let fuseHtml = '';
+        if (g.fuseFrom && P26_GEAR[g.fuseFrom]) {
+          const fBase = P26_GEAR[g.fuseFrom];
+          const hasBase = (G.gearInventory || []).some(x => x && x.id === g.fuseFrom);
+          const fCost = Math.max(100, Math.round((g.fuseCost || Math.round((g.cost || 0) * 0.55)) * costMul));
+          const fOk = p26InTown() && lvOk && govOk && hasBase && Object.entries(g.fuseMat || {}).every(([m, n]) => ((G.gearMaterials && G.gearMaterials[m]) || 0) >= n) && G.silver >= fCost && (!g.city || isHere);
+          fuseHtml = `<div style="margin-top:5px;padding-top:5px;border-top:1px dashed #5e4527;">
+            <small style="color:#ffd875;">⚒️ หลอมรวมต่อยอด: ใช้ <b style="color:${hasBase ? '#8fe3a0' : '#ff8d84'}">${fBase.name} ${hasBase ? '1/1' : '0/1'}</b> + ${fmtMats(g.fuseMat)} • ${fCost.toLocaleString()} พดด้วง</small>
+            <div style="margin-top:3px;"><button class="${fOk ? 'on' : 'p26-off'}" onclick="p26Craft('${id}',true)">⚒️ หลอมรวมต่อยอด</button></div>
+          </div>`;
+        }
+        const hereTag = isHere
+          ? `<span class="p26-tag" style="background:#543612;color:#ffd875;border:1px solid #f0c259;">⭐ ชุดเอกเมือง${P26_CITY[cid]}</span> `
+          : (g.city ? `<span class="p26-tag" style="background:#2b231b;color:#d6c29d;">🏛️ หลอมที่${P26_CITY[g.city] || g.city}</span> ` : '');
+        const card = p26Card(
+          { id, level: 0, forgeCity: (!g.city || isHere) ? cid : null, forgeBonus: (!g.city || isHere) ? forge.bonus : null },
+          `<div style="margin-top:3px;">${hereTag}${mats}</div><small style="color:#d6c29d;">💰 ค่าครู ${finalCost.toLocaleString()} พดด้วง${condHtml}</small><div style="margin-top:5px;"><button class="${ok ? 'on' : 'p26-off'}" onclick="p26Craft('${id}',false)">🔥 หล่อหลอม</button></div>${fuseHtml}`
+        );
+        return isHere ? card.replace('<div class="p26-row p26-flex">', '<div class="p26-row p26-flex" style="border-color:#f0c259;background:linear-gradient(135deg,#2a1e10,#1a120a);">') : card;
+      }).join('');
+
+      return `${p26InTown() ? '' : '<p class="p26-warn">⚠️ หมออาคมอยู่ในเมืองเท่านั้น — กลับเข้าเมืองเพื่อหล่อหลอม</p>'}${banner}${rows || '<p style="text-align:center;color:#bfa988;padding:16px 0;">ไม่พบสูตรในหมวดนี้</p>'}`;
+    };
+  }
+
+  // =========================================================================
+  // 5) CRAFT & SET GUIDE MODAL (102 อุปกรณ์): CITY / SLOT / READY FILTERS + DROP BADGES
+  // =========================================================================
+  window._p19GuideCity = 'all';   // 'all' | 'here' | cityId
+  window._p19GuideSlot = 'all';   // 'all' | 'weapon' | 'armor' | 'charm'
+  window._p19GuideReady = false;
+
+  window.p19SetGuideFilter = function(kind, val) {
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    if (kind === 'city') window._p19GuideCity = val;
+    else if (kind === 'slot') window._p19GuideSlot = val;
+    else if (kind === 'ready') window._p19GuideReady = !window._p19GuideReady;
+    window.openSetAndCraftGuideModal('craft');
+  };
+
+  window.openSetAndCraftGuideModal = function(tab = 'sets') {
+    if (!G || typeof openModal !== 'function') return;
+    const isSets = tab !== 'craft';
+    const curCity = (typeof p26CityId === 'function') ? p26CityId() : 'ayothaya';
+    const inTown = (typeof p26InTown === 'function') ? p26InTown() : false;
+    const activeSets = (typeof p26GetActiveSets === 'function' && G.hero) ? p26GetActiveSets(G.hero) : [];
+    const activeMap = {};
+    activeSets.forEach(s => { activeMap[s.city] = s.count; });
+
+    let html = `
+      <div style="display:flex;gap:6px;margin-bottom:8px;position:sticky;top:0;background:#1c140c;padding:4px 0;z-index:6;">
+        <button class="${isSets ? 'btn-primary' : 'btn-secondary'}" style="flex:1;padding:8px;" onclick="openSetAndCraftGuideModal('sets')">🛡️ โบนัสเซ็ต 14 เมือง</button>
+        <button class="${!isSets ? 'btn-primary' : 'btn-secondary'}" style="flex:1;padding:8px;" onclick="openSetAndCraftGuideModal('craft')">⚒️ สูตรคราฟต์ & เตาหลอม</button>
+      </div>
+    `;
+
+    if (isSets) {
+      if (activeSets.length) {
+        html += `<div class="card" style="border-color:#5ec49b;background:rgba(28,62,46,0.35);">
+          <b style="color:#8cf0b4;">✨ เซ็ตที่ตัวเอกสวมใส่อยู่ตอนนี้ (${activeSets.length} เซ็ต)</b>`;
+        activeSets.forEach(s => {
+          const b2Txt = typeof p26Fmt === 'function' ? p26Fmt(p26Norm(s.set.b2)) : '';
+          const b3Txt = s.count >= 3 && typeof p26Fmt === 'function' ? p26Fmt(p26Norm(s.set.b3)) : '';
+          html += `<div style="font-size:12px;margin-top:5px;padding-top:5px;border-top:1px dashed rgba(255,255,255,0.12);">
+            <b>${s.set.name}</b> <span class="tag">${s.count}/3 ชิ้น</span><br>
+            <span style="color:#9fe3ff;">• 2 ชิ้น: ${b2Txt}</span>
+            ${s.count >= 3 ? `<br><span style="color:#ffe699;">• 3 ชิ้น: ${b3Txt} • ${s.set.p3Desc}</span>` : ''}
+          </div>`;
+        });
+        html += `</div>`;
+      } else {
+        html += `<div class="card"><div style="font-size:12px;color:var(--muted);">ยังไม่มีโบนัสเซ็ตที่ทำงานบนตัวเอก (ใส่ครบ 2 หรือ 3 ชิ้นจากเมืองเดียวกันเพื่อปลดล็อกโบนัส)</div></div>`;
+      }
+
+      const allSets = (typeof P26_REGIONAL_SETS !== 'undefined') ? P26_REGIONAL_SETS : {};
+      Object.entries(allSets).forEach(([cid, s]) => {
+        const cName = (typeof P26_CITY !== 'undefined' && P26_CITY[cid]) ? P26_CITY[cid] : cid;
+        const cnt = activeMap[cid] || 0;
+        const b2Txt = typeof p26Fmt === 'function' ? p26Fmt(p26Norm(s.b2)) : '';
+        const b3Txt = typeof p26Fmt === 'function' ? p26Fmt(p26Norm(s.b3)) : '';
+        const gearThumbs = Object.entries(typeof P26_GEAR !== 'undefined' ? P26_GEAR : {})
+          .filter(([, g]) => g && g.city === cid)
+          .map(([gid, g]) => {
+            const u = (window.V43_ITEM_ICONS && window.V43_ITEM_ICONS[gid]) || (window.P28_ASSETS && window.P28_ASSETS.gear_icons && window.P28_ASSETS.gear_icons[gid]);
+            return u ? `<img src="${u}" alt="${g.name || gid}" title="${g.name || gid}" style="width:22px;height:22px;object-fit:contain;border-radius:5px;border:1px solid rgba(240,194,89,0.45);background:rgba(15,10,6,0.75);">` : '';
+          }).join('');
+        html += `
+          <div class="card" style="border-color:${cnt >= 3 ? '#ffd76a' : cnt >= 2 ? '#5ec49b' : '#4a3822'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <b style="color:#ffe699;">🏛️ ${cName} • ${s.name}</b>
+                ${gearThumbs}
+              </div>
+              ${cnt > 0 ? `<span class="tag" style="background:#26543a;color:#9dffca;">สวมใส่ ${cnt}/3</span>` : ''}
+            </div>
+            <div style="font-size:12px;color:#9fe3ff;margin-top:4px;"><b>2 ชิ้น:</b> ${b2Txt}</div>
+            <div style="font-size:12px;color:#ffd98a;margin-top:2px;"><b>3 ชิ้น:</b> ${b3Txt} • ${s.p3Desc}</div>
+          </div>
+        `;
+      });
+    } else {
+      const forges = (typeof P26_CITY_FORGE !== 'undefined') ? P26_CITY_FORGE : {};
+      const gears = (typeof P26_GEAR !== 'undefined') ? P26_GEAR : {};
+      const mats = (typeof P26_MATS !== 'undefined') ? P26_MATS : {};
+      const myMats = G.gearMaterials || {};
+      const cities = (typeof P26_CITY !== 'undefined') ? P26_CITY : {};
+
+      const fCity = window._p19GuideCity || 'all';
+      const fSlot = window._p19GuideSlot || 'all';
+      const fReady = !!window._p19GuideReady;
+
+      const allCraftable = Object.entries(gears).filter(([, g]) => g && g.mat && Object.keys(g.mat).length > 0);
+      const filtered = allCraftable.filter(([, g]) => {
+        if (fSlot !== 'all' && g.slot !== fSlot) return false;
+        if (fCity === 'here') {
+          if (g.city && g.city !== curCity) return false;
+        } else if (fCity !== 'all') {
+          if (g.city !== fCity) return false;
+        }
+        if (fReady) {
+          const hasAll = Object.entries(g.mat).every(([mid, need]) => (myMats[mid] || 0) >= need);
+          if (!hasAll) return false;
+        }
+        return true;
+      });
+
+      const cityChips = [
+        `<button type="button" class="p19-chip ${fCity === 'all' ? 'active' : ''}" onclick="p19SetGuideFilter('city','all')">🗺️ ทุกเมือง</button>`,
+        `<button type="button" class="p19-chip mint ${fCity === 'here' ? 'active' : ''}" onclick="p19SetGuideFilter('city','here')">📍 เมืองนี้ (${cities[curCity] || curCity})</button>`,
+        ...Object.entries(cities).map(([cid, cname]) => `<button type="button" class="p19-chip ${fCity === cid ? 'active' : ''}" onclick="p19SetGuideFilter('city','${cid}')">${cname}</button>`)
+      ].join('');
+
+      const slotChips = [
+        ['all', 'ทั้งหมด'], ['weapon', '⚔️ อาวุธ'], ['armor', '🛡️ เกราะ'], ['charm', '🧿 เครื่องราง']
+      ].map(([k, lbl]) => `<button type="button" class="p19-chip ${fSlot === k ? 'active' : ''}" onclick="p19SetGuideFilter('slot','${k}')">${lbl}</button>`).join('');
+
+      html += `<div class="card" style="border-color:#9e783a;padding:9px 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <b style="color:#ffe699;font-size:12.5px;">🔥 ${(forges[curCity] && forges[curCity].title) || 'เตาหลอม'}</b>
+          ${inTown ? `<button class="mini-btn" style="border-color:#ffd76a;color:#ffe699;" onclick="closeModal();if(typeof p26Open==='function'){p26Tab='craft';p26Open();}">🧙 ไปหลอม</button>` : `<span style="font-size:10.5px;color:#ffb36b;">เข้าเมืองเพื่อหลอม</span>`}
+        </div>
+        <div class="p19-chip-row" style="margin-top:6px;">${cityChips}</div>
+        <div class="p19-chip-row" style="margin-bottom:0;">
+          ${slotChips}
+          <button type="button" class="p19-chip mint ${fReady ? 'active' : ''}" onclick="p19SetGuideFilter('ready',1)">✅ วัตถุดิบครบ</button>
+          <span class="p19-count-pill">แสดง ${filtered.length}/${allCraftable.length}</span>
+        </div>
+        <div style="font-size:10.5px;color:#9fe3ff;margin-top:3px;">💡 แตะป้ายวัตถุดิบ (<span style="opacity:0.9;">📍</span>) เพื่อดูแหล่งฟาร์มทันที</div>
+      </div>
+      <div id="p19-guide-drop-box" class="p19-drop-box" style="display:none;"></div>`;
+
+      if (!filtered.length) {
+        html += `<div class="card" style="text-align:center;color:#bfa988;padding:18px 10px;">ไม่พบอุปกรณ์ที่ตรงเงื่อนไข ลองเปลี่ยนตัวกรองด้านบนครับ</div>`;
+      } else {
+        filtered.forEach(([gid, g]) => {
+          const cName = g.city ? (cities[g.city] || g.city) : 'ทุกเมือง';
+          const gIconUri = (window.V43_ITEM_ICONS && window.V43_ITEM_ICONS[gid]) || (window.P28_ASSETS && window.P28_ASSETS.gear_icons && window.P28_ASSETS.gear_icons[gid]);
+          const gThumb = gIconUri
+            ? `<img src="${gIconUri}" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;border:1px solid rgba(240,194,89,0.55);background:rgba(15,10,6,0.8);flex-shrink:0;padding:2px;">`
+            : `<span style="font-size:20px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid rgba(240,194,89,0.35);background:rgba(15,10,6,0.6);flex-shrink:0;">⚒️</span>`;
+          const matChips = Object.entries(g.mat).map(([mid, need]) => {
+            const mn = (mats[mid] && mats[mid].name) ? mats[mid].name : mid;
+            const have = myMats[mid] || 0;
+            return `<button type="button" class="p19-mat-chip ${have >= need ? 'ok' : 'lack'}" onclick="p19ShowMatDrop('${mid}','p19-guide-drop-box')">${mn} ${have}/${need} <span class="p19-pin">📍</span></button>`;
+          }).join('');
+          const statStr = typeof p26Fmt === 'function' ? p26Fmt(p26Norm(g.bonus)) : '';
+          const canHere = inTown && (!g.city || g.city === curCity);
+          html += `
+            <div class="card" style="border-color:${canHere ? '#b88b42' : '#43331f'};padding:9px 10px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${gThumb}
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <b style="color:#ffe699;font-size:12.5px;">${g.name}</b>
+                    <span class="tag">${cName}</span>
+                  </div>
+                  <div style="font-size:11px;color:#9fe3ff;margin-top:2px;">${statStr} ${g.reqLv ? `• Lv.${g.reqLv}+` : ''} • ${Number(g.cost || 0).toLocaleString()} 🪙</div>
+                </div>
+              </div>
+              <div style="margin-top:5px;">${matChips}</div>
+            </div>
+          `;
+        });
+      }
+    }
+    openModal(isSets ? '🛡️ สรุปโบนัสเซ็ต 14 เมือง' : '⚒️ สูตรคราฟต์ & เตาหลอม', html);
+  };
+})();
+</script>
+
 </body>
 </html>

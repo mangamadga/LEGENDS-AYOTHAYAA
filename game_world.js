@@ -292,7 +292,11 @@ window.p28BootV5 = function() {
         const body = document.getElementById('modal-body');
         if (body && typeof SPECIES !== 'undefined') {
           const totalSp = Object.keys(SPECIES).length;
-          body.innerHTML = body.innerHTML.replace(/\/\s*21\s*ชนิด/g, `/${totalSp} ชนิด`);
+          body.querySelectorAll('strong, span, div, b').forEach(el => {
+            if (el.childNodes.length === 1 && el.childNodes[0].nodeType === 3 && /\/\s*21\s*ชนิด/.test(el.textContent)) {
+              el.textContent = el.textContent.replace(/\/\s*21\s*ชนิด/g, `/${totalSp} ชนิด`);
+            }
+          });
         }
         return res;
       };
