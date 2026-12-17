@@ -3150,6 +3150,12 @@ canvas.addEventListener('pointerdown', (e) => {
       { mx: 17.5, my: 18.5, gx: 17, gy: 18, label: '🏛️ สงขลา' },
       { mx: 19.5, my: 21.5, gx: 19, gy: 21, label: '🏛️ มะละกา' }
     ];
+    if (Array.isArray(window.WORLD_SECRETS)) {
+      const openedMap = (G.chestsOpened || {});
+      window.WORLD_SECRETS.filter(s => s.scene === G.scene && !openedMap[s.id]).forEach(s => {
+        seaList.push({ mx: s.x + 0.5, my: s.y + 0.5, gx: s.x, gy: s.y, label: '🧰 ' + s.name });
+      });
+    }
     let bestLm = null, bestDist = 58;
     for (const lm of seaList) {
       const lx = cam.ox + lm.mx * cam.tw;

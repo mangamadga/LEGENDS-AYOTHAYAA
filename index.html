@@ -3996,6 +3996,60 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
   border: 1px solid rgba(240,194,89,0.18);
   font-size: 11.5px;
 }
+
+/* === V34: TACTICAL BATTLE WEAKNESS, PET ROLES, TEAM SYNERGY & PROGRESSIVE UNLOCK === */
+.weak-elem-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+  background: rgba(120, 28, 28, 0.88); border: 1px solid rgba(255, 148, 128, 0.78);
+  color: #ffe3d8; margin-top: 2px; line-height: 1.25;
+}
+.pet-role-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid currentColor; vertical-align: middle; line-height: 1.3;
+}
+.boss-charge-alert {
+  background: linear-gradient(90deg, rgba(168,26,26,0.95), rgba(212,92,24,0.95));
+  border: 1.5px solid #ffd86b; border-radius: 10px;
+  padding: 6px 10px; margin-bottom: 6px; color: #fff6d6;
+  font-size: 11.5px; font-weight: 800; text-align: center;
+  box-shadow: 0 0 14px rgba(255, 86, 48, 0.55);
+  animation: v34AlertPulse 0.9s ease-in-out infinite;
+}
+@keyframes v34AlertPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(255, 86, 48, 0.45); }
+  50% { transform: scale(1.015); box-shadow: 0 0 18px rgba(255, 214, 102, 0.8); }
+}
+.cmd-btn.cmd-skill-adv {
+  border-color: #4ade80 !important;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.52), inset 0 0 8px rgba(74, 222, 128, 0.2);
+}
+.cmd-btn.cmd-urgent-guard {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.72), inset 0 0 8px rgba(251, 191, 36, 0.25);
+  animation: v34AlertPulse 0.95s ease-in-out infinite;
+}
+.skill-btn.is-adv {
+  border-color: #4ade80 !important;
+  background: linear-gradient(180deg, rgba(22, 72, 46, 0.92), rgba(14, 42, 28, 0.96)) !important;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.48);
+}
+.skill-btn.is-mantra {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.42);
+}
+.team-synergy-box {
+  background: linear-gradient(135deg, rgba(24, 44, 56, 0.92), rgba(16, 26, 36, 0.95));
+  border: 1.5px solid rgba(110, 231, 183, 0.55); border-radius: 10px;
+  padding: 8px 10px; margin-bottom: 8px;
+}
+.prog-locked {
+  opacity: 0.56 !important;
+  filter: grayscale(0.55);
+  border-style: dashed !important;
+}
+
 </style>
 <style id="ayothaya-bg-vars">
 :root {
@@ -17614,5 +17668,439 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
 
 <script>if(typeof window.__rearmLazyGuards==='function')window.__rearmLazyGuards();</script>
+
+<script id="v34-tactics-roles-unlock-secrets">
+(function initV34TacticsRolesUnlockSecrets() {
+  if (window.__v34Installed) return;
+  window.__v34Installed = true;
+
+  // =========================================================================
+  // 1) ELEMENTAL WEAKNESS HELPER, ENEMY PLATE BADGE, SKILL GLOW & BOSS CHARGE ALERT
+  // =========================================================================
+  const ELEM_ICON = { 'อัคคี':'🔥', 'วารี':'💧', 'พสุธา':'🪨', 'เวหา':'🌪️', 'มนตรา':'🔮', 'กายภาพ':'⚔️' };
+  const WEAK_TO = { 'อัคคี':'วารี', 'วารี':'พสุธา', 'พสุธา':'เวหา', 'เวหา':'อัคคี', 'มนตรา':'มนตรา' };
+
+  window.getElemWeaknessInfo = function(elem) {
+    const w = WEAK_TO[elem];
+    if (!w) return null;
+    return { elem: w, icon: ELEM_ICON[w] || '⚡', label: `${ELEM_ICON[w] || '⚡'} ${w}` };
+  };
+
+  // Enhance renderUnitCard to show: (a) Enemy Elemental Weakness pill, (b) Ally Pet Role pill
+  if (typeof window.renderUnitCard === 'function' && !window.__v34UnitCardWrapped) {
+    window.__v34UnitCardWrapped = true;
+    const _origRenderUnitCard = window.renderUnitCard;
+    window.renderUnitCard = function(u, isTarget, enemyIdx) {
+      let html = _origRenderUnitCard.apply(this, arguments);
+      try {
+        if (u && u.hp > 0) {
+          let extraPill = '';
+          if (u.side === 'enemy') {
+            const shieldWeak = u.bossShield && u.bossShield.weakElem;
+            const wElem = shieldWeak || (u.elem && WEAK_TO[u.elem]);
+            if (wElem) {
+              const ic = ELEM_ICON[wElem] || '⚡';
+              extraPill = `<div style="display:flex;align-items:center;gap:4px;margin-top:2px;flex-wrap:wrap;">
+                <span class="weak-elem-badge">แพ้: ${ic} ${wElem}${shieldWeak ? ' (เจาะเกราะ!)' : ''}</span>
+                ${u.bossCharge ? `<span class="weak-elem-badge" style="background:#b91c1c;border-color:#fde047;color:#fef08a;">⚠️ ชาร์จ!</span>` : ''}
+              </div>`;
+            } else if (u.bossCharge) {
+              extraPill = `<div style="margin-top:2px;"><span class="weak-elem-badge" style="background:#b91c1c;border-color:#fde047;color:#fef08a;">⚠️ กำลังชาร์จ!</span></div>`;
+            }
+          } else if (u.side === 'ally' && u.isPet && typeof window.getPetRole === 'function') {
+            const r = window.getPetRole(u.ref || u.species);
+            if (r) {
+              extraPill = `<div style="margin-top:2px;"><span class="pet-role-pill" style="color:${r.color};background:${r.bg};font-size:9px;padding:0 5px;">${r.icon} ${r.name}</span></div>`;
+            }
+          }
+          if (extraPill) {
+            html = html.replace('<div class="bar-wrap">', extraPill + '<div class="bar-wrap">');
+          }
+        }
+      } catch (e) {}
+      return html;
+    };
+  }
+
+  // Enhance renderBattleCommands to show: (a) Boss Charge Alert Banner + Guard Pulse, (b) Skill button glow when weakness skill available, (c) Target weakness in Skill submenu
+  if (typeof window.renderBattleCommands === 'function' && !window.__v34BattleCmdWrapped) {
+    window.__v34BattleCmdWrapped = true;
+    const _origRenderBattleCommands = window.renderBattleCommands;
+    window.renderBattleCommands = function() {
+      const res = _origRenderBattleCommands.apply(this, arguments);
+      try {
+        if (typeof B === 'undefined' || !B || B.busy) return res;
+        const panel = document.getElementById('battle-panel');
+        const actor = (typeof allUnits === 'function') ? allUnits().find(u => u.id === B.actingId) : null;
+        if (!panel || !actor || actor.side !== 'ally') return res;
+
+        const tgt = (B.enemies && B.enemies[B.targetEnemyIdx] && B.enemies[B.targetEnemyIdx].hp > 0)
+          ? B.enemies[B.targetEnemyIdx]
+          : (B.enemies || []).find(e => e && e.hp > 0);
+
+        // (a) Boss Charge Alert Banner
+        const chargingEnemy = (B.enemies || []).find(e => e && e.hp > 0 && e.bossCharge);
+        if (chargingEnemy && !panel.querySelector('.boss-charge-alert')) {
+          const alertDiv = document.createElement('div');
+          alertDiv.className = 'boss-charge-alert';
+          alertDiv.innerHTML = `⚠️ ${chargingEnemy.name} กำลังชาร์จท่าไม้ตาย! แนะนำ: กด 💨 หลบหลีก/ป้องกัน หรือใช้สกิล 💫 สตั๊น!`;
+          const firstChild = panel.firstElementChild;
+          if (firstChild) panel.insertBefore(alertDiv, firstChild.nextSibling);
+          else panel.prepend(alertDiv);
+          const evadeBtn = panel.querySelector('.cmd-btn.evade');
+          if (evadeBtn) evadeBtn.classList.add('cmd-urgent-guard');
+        }
+
+        // (b) Highlight root "✨ สกิล" button if actor has an affordable advantage skill against target
+        if (!B.subMenu && tgt && actor.ref && Array.isArray(actor.ref.equippedSkills)) {
+          const pool = actor.isHero ? (typeof HERO_SKILLS !== 'undefined' ? HERO_SKILLS : {}) : (typeof PET_SKILLS !== 'undefined' ? PET_SKILLS : {});
+          const hasAdvSkill = actor.ref.equippedSkills.some(sid => {
+            const sk = pool[sid];
+            if (!sk || actor.mp < (sk.mp || 0)) return false;
+            const ev = typeof window.evalSkillElemMatchup === 'function' ? window.evalSkillElemMatchup(sk, actor, tgt) : null;
+            return ev && (ev.cls === 'is-adv' || (ev.cls === 'is-mantra' && tgt.elem === 'มนตรา'));
+          });
+          const skBtn = Array.from(panel.querySelectorAll('.cmd-btn')).find(b => (b.textContent || '').includes('สกิล'));
+          if (skBtn && hasAdvSkill) {
+            skBtn.classList.add('cmd-skill-adv');
+            const sub = skBtn.querySelector('.sub');
+            if (sub) sub.innerHTML = '<span style="color:#86efac;font-weight:800;">⚡ มีสกิลชนะทาง!</span>';
+          }
+        }
+
+        // (c) Enhance target-elem-strip in Skill submenu with explicit weakness label
+        if (B.subMenu === 'skills' && tgt) {
+          const strip = panel.querySelector('.target-elem-strip');
+          const wInfo = window.getElemWeaknessInfo(tgt.elem);
+          if (strip && wInfo && !strip.innerHTML.includes('แพ้ทาง')) {
+            strip.innerHTML += `<span class="weak-elem-badge" style="margin-top:0;">แพ้ทาง: ${wInfo.label}</span>`;
+          }
+        }
+      } catch (e) {}
+      return res;
+    };
+  }
+
+  // =========================================================================
+  // 2) HIMMAPAN PET ROLES (104 SPECIES) + 3v3 TEAM SYNERGY BONUSES
+  // =========================================================================
+  const ROLE_DEFS = {
+    tank:    { id:'tank',    icon:'🛡️', name:'แทงค์',     color:'#93c5fd', bg:'rgba(30, 58, 108, 0.85)', desc:'อึด ถึก รับดาเมจและป้องกันทีม' },
+    striker: { id:'striker', icon:'⚔️', name:'โจมตี',     color:'#fca5a5', bg:'rgba(115, 28, 28, 0.85)', desc:'พลังโจมตีสูง ปิดเกมไว' },
+    support: { id:'support', icon:'🌿', name:'ซัพพอร์ต',  color:'#86efac', bg:'rgba(20, 74, 48, 0.85)',  desc:'ฟื้นฟู HP/MP และเสริมพลังทีม' },
+    control: { id:'control', icon:'🌀', name:'ควบคุม',    color:'#d8b4fe', bg:'rgba(76, 29, 118, 0.85)', desc:'ป่วนสถานะ เผาไหม้/เลือดไหล/สตั๊น/ลดความเร็ว' },
+  };
+
+  function _extractSpeciesSkillIds(sp, petObj) {
+    const ids = [];
+    if (petObj && Array.isArray(petObj.equippedSkills)) ids.push(...petObj.equippedSkills);
+    if (petObj && Array.isArray(petObj.skills)) ids.push(...petObj.skills);
+    if (sp && Array.isArray(sp.learnset)) {
+      sp.learnset.forEach(x => { const id = typeof x === 'string' ? x : (x && x.id); if (id) ids.push(id); });
+    }
+    if (sp && Array.isArray(sp.skills)) {
+      sp.skills.forEach(x => { const id = typeof x === 'string' ? x : (x && x.id); if (id) ids.push(id); });
+    }
+    return [...new Set(ids)];
+  }
+
+  window.getPetRole = function(spOrPet) {
+    try {
+      const spId = typeof spOrPet === 'string' ? spOrPet : (spOrPet && (spOrPet.species || spOrPet.speciesId || spOrPet.id));
+      const sp = (typeof SPECIES !== 'undefined' && spId && SPECIES[spId]) ? SPECIES[spId] : (spOrPet && spOrPet.atk ? spOrPet : null);
+      if (!sp) return ROLE_DEFS.striker;
+      const skills = _extractSpeciesSkillIds(sp, typeof spOrPet === 'object' ? spOrPet : null);
+      const pPool = typeof PET_SKILLS !== 'undefined' ? PET_SKILLS : {};
+      let hasHeal = false, hasTeamDefBuff = false, hasHealSelf = false, statusCount = 0, hasDefBuff = false;
+      skills.forEach(sid => {
+        const sk = pPool[sid];
+        if (!sk) return;
+        if (sk.type === 'heal' || sk.type === 'heal_all' || sk.id === 'aegis_mend') hasHeal = true;
+        if (sk.type === 'buff_team' || sk.type === 'buff_all') hasTeamDefBuff = true;
+        if (sk.type === 'heal_self' || sk.type === 'dmg_heal') hasHealSelf = true;
+        if (sk.type === 'debuff' || (sk.status && ['stun', 'slow', 'burn', 'bleed', 'poison'].includes(sk.status))) statusCount++;
+        if ((sk.type === 'self_buff' || sk.type === 'buff') && (sk.buff === 'def_up' || /def|guard|shield|stone|armor/i.test(String(sk.id || sk.name || '')))) hasDefBuff = true;
+      });
+      const baseHp = sp.hp || 75, baseAtk = sp.atk || 20, baseDef = sp.def || 14, baseSpd = sp.spd || 16;
+      if (hasHeal) return ROLE_DEFS.support;
+      if (baseDef >= baseAtk * 0.88 || (hasDefBuff && baseDef >= baseAtk * 0.74)) return ROLE_DEFS.tank;
+      if (hasTeamDefBuff && baseAtk < baseDef * 1.40) return ROLE_DEFS.support;
+      if (statusCount >= 2 && baseSpd >= baseAtk * 0.75) return ROLE_DEFS.control;
+      if (statusCount >= 1 && baseSpd >= 20 && baseSpd >= baseAtk * 0.85) return ROLE_DEFS.control;
+      if (hasHealSelf && baseAtk < baseDef * 1.35) return ROLE_DEFS.support;
+      return ROLE_DEFS.striker;
+    } catch (e) { return ROLE_DEFS.striker; }
+  };
+
+  window.getTeamSynergies = function(party) {
+    const list = Array.isArray(party) ? party.filter(Boolean).slice(0, 3) : [];
+    const roles = list.map(p => window.getPetRole(p).id);
+    const counts = { tank: 0, striker: 0, support: 0, control: 0 };
+    roles.forEach(r => { counts[r] = (counts[r] || 0) + 1; });
+    const distinctRoles = Object.values(counts).filter(c => c > 0).length;
+
+    const active = [];
+    // 1. Balanced Trio (3 distinct roles)
+    if (distinctRoles >= 3) {
+      active.push({ id:'balanced', icon:'⚖️', name:'ทีมสมดุล 3 สาย', desc:'รับดาเมจ -12% และฟื้น +4 MP ทุกต้นเทิร์น', dmgTakenMult: 0.88, mpRegen: 4 });
+    }
+    // 2. Status Combo (2+ control OR 2+ pets carrying status skills)
+    const pPool = typeof PET_SKILLS !== 'undefined' ? PET_SKILLS : {};
+    const statusCarriers = list.filter(p => {
+      const sp = typeof SPECIES !== 'undefined' ? SPECIES[p.species || p.speciesId || p.id] : null;
+      const sks = _extractSpeciesSkillIds(sp, p);
+      return sks.some(sid => pPool[sid] && (pPool[sid].status || pPool[sid].type === 'debuff'));
+    }).length;
+    if (counts.control >= 2 || statusCarriers >= 2) {
+      active.push({ id:'status_combo', icon:'🔥', name:'คอมโบสถานะผิดปกติ', desc:'ตีศัตรูที่ติดสถานะ (เผา/เลือดไหล/ช้า/ชะงัก) แรงขึ้น +22%', statusBonusMult: 1.22 });
+    }
+    // 3. Vanguard Strikers (2+ strikers)
+    if (counts.striker >= 2) {
+      active.push({ id:'vanguard', icon:'⚔️', name:'กองหน้าทะลวงทัพ', desc:'พลังโจมตีทั้งทีม +12%', dmgDealtMult: 1.12 });
+    }
+    // 4. Bastion (2+ tanks OR tank + support)
+    if (counts.tank >= 2 || (counts.tank >= 1 && counts.support >= 1)) {
+      active.push({ id:'bastion', icon:'🛡️', name:'ปราการหิมพานต์', desc:'รับดาเมจ -10% และฟื้น HP +4% ต้นเทิร์น', dmgTakenMult: 0.90, hpRegenPct: 0.04 });
+    }
+    return { roles, counts, active };
+  };
+
+  // Inject Role badges + Team Synergy panel into openTeamSkillModal('pets' | 'box')
+  if (typeof window.openTeamSkillModal === 'function' && !window.__v34TeamModalWrapped) {
+    window.__v34TeamModalWrapped = true;
+    const _origOpenTeamSkill = window.openTeamSkillModal;
+    window.openTeamSkillModal = function(tab, selectedPetUid) {
+      const res = _origOpenTeamSkill.apply(this, arguments);
+      try {
+        const curTab = tab || 'hero';
+        if (curTab !== 'pets' && curTab !== 'box') return res;
+        const body = document.getElementById('modal-body');
+        if (!body || !G) return res;
+
+        // (a) Insert Team Synergy summary box right after tab-bar / squad-presets
+        const syn = window.getTeamSynergies(G.party || []);
+        if (!body.querySelector('.team-synergy-box')) {
+          const box = document.createElement('div');
+          box.className = 'team-synergy-box';
+          const activeHtml = syn.active.length
+            ? syn.active.map(s => `<div style="font-size:11.5px;color:#a7f3d0;margin-top:3px;">✅ <b>${s.icon} ${s.name}:</b> ${s.desc}</div>`).join('')
+            : `<div style="font-size:11px;color:#cbd5e1;margin-top:3px;">ยังไม่มีโบนัสผสานทีม — ลองจัดทีมผสม <b>🛡️ แทงค์ / ⚔️ โจมตี / 🌿 ซัพพอร์ต / 🌀 ควบคุม</b> ให้ครบ 2–3 สาย!</div>`;
+          box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <b style="color:#6ee7b7;font-size:12px;">✨ โบนัสผสานทีม 3v3 (${syn.active.length} ผลทำงาน)</b>
+            <span style="font-size:10px;color:#93c5fd;">🛡️${syn.counts.tank} ⚔️${syn.counts.striker} 🌿${syn.counts.support} 🌀${syn.counts.control}</span>
+          </div>${activeHtml}`;
+          const anchor = body.querySelector('.squad-presets-bar') || body.querySelector('.tab-bar');
+          if (anchor && anchor.nextSibling) body.insertBefore(box, anchor.nextSibling);
+          else body.prepend(box);
+        }
+
+        // (b) Attach Role pills to every pet card in Party & Box
+        const allKnown = [...(G.party || []), ...(G.box || [])];
+        const byName = new Map();
+        allKnown.forEach(p => {
+          const sp = typeof SPECIES !== 'undefined' && SPECIES[p.species];
+          if (sp && sp.name) byName.set(sp.name, p);
+        });
+        body.querySelectorAll('.card strong').forEach(st => {
+          if (st.parentElement && st.parentElement.querySelector('.pet-role-pill')) return;
+          const txt = (st.textContent || '').replace(/^⭐\s*/, '').split(' Lv.')[0].trim();
+          const pet = byName.get(txt);
+          if (pet) {
+            const r = window.getPetRole(pet);
+            const pill = document.createElement('span');
+            pill.className = 'pet-role-pill';
+            pill.style.cssText = `color:${r.color};background:${r.bg};margin-left:5px;`;
+            pill.title = r.desc;
+            pill.textContent = `${r.icon} ${r.name}`;
+            st.insertAdjacentElement('afterend', pill);
+          }
+        });
+      } catch (e) {}
+      return res;
+    };
+  }
+
+  // Apply Team Synergy bonuses in Battle (Damage + Start-of-Turn Regen + Battle Start Toast)
+  if (window.BATTLE_PIPELINE) {
+    window.BATTLE_PIPELINE.register('v34_team_synergy_init', {
+      after() {
+        try {
+          if (!B || !G) return;
+          const syn = window.getTeamSynergies(G.party || []);
+          B._teamSynergies = syn.active;
+          if (syn.active.length && typeof addLog === 'function') {
+            addLog(`✨ ผสานทีมทำงาน: ${syn.active.map(s => `${s.icon} ${s.name}`).join(' + ')}`);
+          }
+        } catch (e) {}
+      }
+    }, 55);
+  }
+  if (window.CALC_DAMAGE_PIPELINE) {
+    window.CALC_DAMAGE_PIPELINE.register('v34_team_synergy_dmg', {
+      after(res, pipeCtx) {
+        try {
+          if (!res || typeof res.dmg !== 'number' || !B || !Array.isArray(B._teamSynergies) || !B._teamSynergies.length) return res;
+          const args = pipeCtx && pipeCtx.args ? pipeCtx.args : [];
+          const atkUnit = args[0], defUnit = args[1];
+          let mult = 1.0;
+          if (atkUnit && atkUnit.side === 'ally') {
+            B._teamSynergies.forEach(s => {
+              if (s.dmgDealtMult) mult *= s.dmgDealtMult;
+              if (s.statusBonusMult && defUnit && defUnit.statuses && Object.keys(defUnit.statuses).some(k => defUnit.statuses[k] > 0 && ['burn','bleed','slow','stun','poison'].includes(k))) {
+                mult *= s.statusBonusMult;
+              }
+            });
+          }
+          if (defUnit && defUnit.side === 'ally') {
+            B._teamSynergies.forEach(s => {
+              if (s.dmgTakenMult) mult *= s.dmgTakenMult;
+            });
+          }
+          if (mult !== 1.0) res.dmg = Math.max(1, Math.round(res.dmg * mult));
+        } catch (e) {}
+        return res;
+      }
+    }, 35);
+  }
+  if (window.TURN_PIPELINE) {
+    window.TURN_PIPELINE.register('v34_team_synergy_regen', {
+      before() {
+        try {
+          if (!B || !Array.isArray(B._teamSynergies) || !B._teamSynergies.length || !Array.isArray(B.queue) || !B.queue.length) return;
+          const actor = (typeof allUnits === 'function') ? allUnits().find(u => u.id === B.queue[0]) : null;
+          if (!actor || actor.side !== 'ally' || actor.hp <= 0) return;
+          B._teamSynergies.forEach(s => {
+            if (s.mpRegen && actor.mp < actor.maxMp) {
+              actor.mp = Math.min(actor.maxMp, actor.mp + s.mpRegen);
+              if (typeof spawnFloat === 'function') spawnFloat(actor.id, `⚖️+${s.mpRegen} MP`, '#7dd3fc');
+            }
+            if (s.hpRegenPct && actor.hp < actor.maxHp) {
+              const h = Math.max(3, Math.round(actor.maxHp * s.hpRegenPct));
+              actor.hp = Math.min(actor.maxHp, actor.hp + h);
+              if (typeof spawnFloat === 'function') spawnFloat(actor.id, `🛡️+${h} HP`, '#86efac');
+            }
+          });
+        } catch (e) {}
+      }
+    }, 35);
+  }
+
+  // =========================================================================
+  // 3) PROGRESSIVE UNLOCK FOR EARLY GAME (Lv.1–3 FOCUS)
+  // =========================================================================
+  window.getFeatureUnlockState = function() {
+    const heroLv = (G && G.hero && G.hero.lv) ? G.hero.lv : 1;
+    const govs = (G && Array.isArray(G.defeatedGovs)) ? G.defeatedGovs.length : 0;
+    const caught = (G && G.codex && Array.isArray(G.codex.caught)) ? G.codex.caught.length : 0;
+    const hasCaravans = Boolean(G && Array.isArray(G.caravans) && G.caravans.length > 0);
+    return {
+      caravan:      { ok: heroLv >= 4 || govs >= 1 || hasCaravans, label:'🐪 คาราวาน',        hint:'ปลดล็อกเมื่อ Lv.4 หรือชนะเจ้าเมืองอโยธยา' },
+      achievements: { ok: heroLv >= 4 || caught >= 3 || govs >= 1, label:'🏅 ฉายา',           hint:'ปลดล็อกเมื่อ Lv.4 หรือจับสัตว์ครบ 3 ตัว' },
+      dungeon:      { ok: heroLv >= 10 || govs >= 1,               label:'🏛️ ดันเจียน/ไกรลาส', hint:'ปลดล็อกเมื่อ Lv.10 หรือมีตราเจ้าเมือง ≥ 1' },
+    };
+  };
+
+  function applyProgressiveUnlockUI() {
+    try {
+      if (typeof G === 'undefined' || !G || !G.hero) return;
+      const st = window.getFeatureUnlockState();
+      G._progNotified = G._progNotified || {};
+      const heroLv = G.hero.lv || 1;
+      // On existing mid/late saves, silently mark already-unlocked features so we don't spam toasts
+      const isFreshEarly = heroLv <= 10;
+
+      const mapBtn = [
+        { key:'caravan',      ids:['btn-caravan', 'ui68-tile-caravan'] },
+        { key:'achievements', ids:['btn-achievements', 'ui68-tile-achievements'] },
+        { key:'dungeon',      ids:['btn-dungeon-hud', 'ui68-tile-dungeon'] },
+      ];
+      mapBtn.forEach(({ key, ids }) => {
+        const info = st[key];
+        if (info.ok && !G._progNotified[key]) {
+          if (isFreshEarly && G._progSeenLocked && G._progSeenLocked[key] && typeof showToast === 'function') {
+            showToast(`🎉 ปลดล็อกระบบใหม่: ${info.label} พร้อมใช้งานแล้ว!`);
+          }
+          G._progNotified[key] = true;
+        } else if (!info.ok) {
+          G._progSeenLocked = G._progSeenLocked || {};
+          G._progSeenLocked[key] = true;
+        }
+        ids.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.toggle('prog-locked', !info.ok);
+          el.title = info.ok ? '' : `🔒 ${info.hint}`;
+          el.dataset.progLockKey = info.ok ? '' : key;
+        });
+      });
+    } catch (e) {}
+  }
+
+  // Capture-phase click guard so locked buttons show a friendly short unlock hint instead of opening
+  document.addEventListener('click', function(ev) {
+    try {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-prog-lock-key]') : null;
+      if (!btn) return;
+      const key = btn.dataset.progLockKey;
+      if (!key) return;
+      const st = window.getFeatureUnlockState();
+      if (st[key] && !st[key].ok) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+        if (typeof showToast === 'function') showToast(`🔒 ${st[key].label}: ${st[key].hint}`);
+      }
+    } catch (e) {}
+  }, true);
+
+  if (window.HUD_PIPELINE) {
+    window.HUD_PIPELINE.register('v34_progressive_unlock', {
+      after() { applyProgressiveUnlockUI(); }
+    }, 65);
+  }
+
+  // =========================================================================
+  // 4) COMPLETE SECRET TREASURE CHESTS ON ALL 33 MAPS (+5 MISSING MAPS)
+  // =========================================================================
+  if (Array.isArray(window.WORLD_SECRETS)) {
+    const existingIds = new Set(window.WORLD_SECRETS.map(s => s.id));
+    const addSecrets = [
+      {
+        id:'sc_laplae_1', scene:'town_laplae', x:5, y:16, kind:'chest',
+        name:'หีบผ้าซิ่นทองเมืองลับแล',
+        rewardText:'6,000 🪙 + ผลึกอโนดาต ×1 + ยันต์กันแตก ×2',
+        grant(){ G.silver += 6000; G.gearMats.anodat_crystal = (G.gearMats.anodat_crystal||0) + 1; G.items.protect_charm = (G.items.protect_charm||0) + 2; }
+      },
+      {
+        id:'sc_ftrain_1', scene:'forest_training', x:2, y:8, kind:'chest',
+        name:'หีบฝึกหัดพรานอโยธยา',
+        rewardText:'600 🪙 + ยาสมุนไพร ×3 + เชือกป่าน ×3',
+        grant(){ G.silver += 600; G.items.potion = (G.items.potion||0) + 3; G.items.rope = (G.items.rope||0) + 3; }
+      },
+      {
+        id:'sc_sea_gulf_1', scene:'sea', x:10, y:14, kind:'chest',
+        name:'หีบสำเภาจมอ่าวอโยธยา',
+        rewardText:'2,000 🪙 + บ่วงอาคมเงิน ×2 + แร่เหล็ก ×3',
+        grant(){ G.silver += 2000; G.items.rope_silver = (G.items.rope_silver||0) + 2; G.gearMats.iron_ore = (G.gearMats.iron_ore||0) + 3; }
+      },
+      {
+        id:'sc_sea_andaman_1', scene:'sea_andaman', x:10, y:14, kind:'chest',
+        name:'หีบไข่มุกจมทะเลอันดามัน',
+        rewardText:'3,200 🪙 + เกล็ดนาคา ×2 + ยันต์กันแตก ×2',
+        grant(){ G.silver += 3200; G.gearMats.naga_scale = (G.gearMats.naga_scale||0) + 2; G.items.protect_charm = (G.items.protect_charm||0) + 2; }
+      },
+      {
+        id:'sc_sea_himmapan_1', scene:'sea_himmapan', x:10, y:14, kind:'chest',
+        name:'หีบราชนาวีทะเลหิมพานต์',
+        rewardText:'5,000 🪙 + ผลึกอโนดาต ×1 + บ่วงนาคบาศทองคำ ×2',
+        grant(){ G.silver += 5000; G.gearMats.anodat_crystal = (G.gearMats.anodat_crystal||0) + 1; G.items.rope_gold = (G.items.rope_gold||0) + 2; }
+      }
+    ];
+    addSecrets.forEach(s => { if (!existingIds.has(s.id)) window.WORLD_SECRETS.push(s); });
+  }
+})();
+</script>
+
 </body>
 </html>
