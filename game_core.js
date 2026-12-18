@@ -475,8 +475,8 @@ const RANKS = [
   { name:'หมื่นวาณิช', reqSilver:2500, fee:500, maxPets:2, minGovLv:5 },
   { name:'ขุนสมุทรโกษา', reqSilver:6500, fee:1400, maxPets:2, minGovLv:7 },
   { name:'หลวงพิพิธโภคัย', reqSilver:15000, fee:3200, maxPets:3, minGovLv:9 },
-  { name:'พระยาสมุทรวาณิช', reqSilver:45000, fee:8500, maxPets:3, minGovLv:11 },
-  { name:'เจ้าพระยามหาวาณิชหิมพานต์', reqSilver:120000, fee:20000, maxPets:3, minGovLv:14 },
+  { name:'พระยาสมุทรวาณิช', reqSilver:45000, fee:8500, maxPets:4, minGovLv:11 },
+  { name:'เจ้าพระยามหาวาณิชหิมพานต์', reqSilver:120000, fee:20000, maxPets:5, minGovLv:14 },
 ];
 
 const SHIPS = [

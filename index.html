@@ -21737,5 +21737,1579 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 })();
 </script>
 
+
+<script>
+(function initPhase19CraftEnchMiniGuide() {
+  /* PHASE_19_CRAFT_ENCH_MINIGUIDE_V63 */
+  if (window.__phase19MiniGuideInstalled) return;
+  window.__phase19MiniGuideInstalled = true;
+
+  // Inject compact Ayothaya-themed styles for the 3-step Mini-Guide overlay
+  if (!document.getElementById('p19-miniguide-style')) {
+    const st = document.createElement('style');
+    st.id = 'p19-miniguide-style';
+    st.textContent = `
+      #p19-guide-overlay {
+        position: fixed; inset: 0; z-index: 10025;
+        background: rgba(8, 5, 3, 0.78); backdrop-filter: blur(3px);
+        display: none; align-items: center; justify-content: center; padding: 14px;
+      }
+      #p19-guide-overlay.open { display: flex; }
+      .p19-guide-card {
+        width: 100%; max-width: 370px; max-height: 86vh; overflow-y: auto;
+        background: linear-gradient(180deg, #2b1d10 0%, #170f08 100%);
+        border: 2px solid #e7b95c; border-radius: 16px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 168, 0.25);
+        padding: 16px 15px 14px; color: #f6e7c8; font-family: inherit;
+      }
+      .p19-guide-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        border-bottom: 1px solid rgba(231, 185, 92, 0.32); padding-bottom: 8px; margin-bottom: 10px;
+      }
+      .p19-guide-head h3 {
+        margin: 0; font-size: 16px; color: #ffd97d; line-height: 1.3;
+      }
+      .p19-guide-badge {
+        font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+        background: rgba(231, 185, 92, 0.18); border: 1px solid rgba(231, 185, 92, 0.55);
+        color: #ffe6a3; white-space: nowrap;
+      }
+      .p19-step {
+        display: flex; gap: 10px; align-items: flex-start;
+        background: rgba(255, 232, 180, 0.06); border: 1px solid rgba(231, 185, 92, 0.22);
+        border-radius: 11px; padding: 9px 10px; margin-bottom: 8px;
+      }
+      .p19-step-num {
+        width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+        background: linear-gradient(180deg, #f3c86a, #b87e24); color: #1f1205;
+        font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center;
+        margin-top: 1px;
+      }
+      .p19-step-body b { display: block; font-size: 13px; color: #ffe7a8; margin-bottom: 2px; }
+      .p19-step-body span { display: block; font-size: 12px; color: #dfd0b4; line-height: 1.45; }
+      .p19-guide-ok {
+        width: 100%; margin-top: 6px; padding: 10px 14px; border-radius: 11px;
+        border: 1.5px solid #ffd97d; cursor: pointer; font-weight: 700; font-size: 14px;
+        background: linear-gradient(180deg, #d79d33, #8f5c14); color: #fff8e6;
+      }
+      .p19-guide-ok:active { transform: scale(0.98); }
+      .p19-reopen-btn {
+        display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 8px;
+        padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+        background: rgba(231, 185, 92, 0.14); border: 1px solid rgba(231, 185, 92, 0.55);
+        color: #ffe39a; cursor: pointer;
+      }
+      body.font-large .p19-guide-head h3 { font-size: 19px; }
+      body.font-large .p19-step-body b { font-size: 15.5px; }
+      body.font-large .p19-step-body span { font-size: 14.5px; }
+      body.font-large .p19-guide-ok { font-size: 16.5px; }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  const GUIDES = {
+    craft: {
+      storageKey: 'ayothaya_guide_seen_craft_v1',
+      title: '🔨 คู่มือหล่อหลอมศัสตรา',
+      badge: '3 ขั้นตอนง่ายๆ',
+      steps: [
+        {
+          title: 'เก็บวัตถุดิบและเลือกเมือง',
+          desc: 'หาวัตถุดิบจากการสู้ในป่า-ทะเลหรือเควส แล้วเข้าโรงตีเหล็กในเมือง (แต่ละเมืองมีสูตรศัสตราประจำถิ่นต่างกัน)'
+        },
+        {
+          title: 'เช็กเงื่อนไขแล้วกดหล่อหลอม',
+          desc: 'เลือกหมวด ⚔️ อาวุธ / 🛡️ เกราะ / 🧿 เครื่องราง เมื่อวัตถุดิบ พดด้วง และเลเวลครบ (ตัวเลขขึ้นสีเขียว) กดสร้างได้เลย'
+        },
+        {
+          title: 'นำไปสวมใส่ที่แท็บ "🧍 สวมใส่"',
+          desc: 'ของที่หล่อหลอมจะเข้าคลังอัตโนมัติ สวมให้ตัวเอกและสัตว์คู่ใจ (สัตว์ใส่ได้ 1 ชิ้น) ใส่ครบเซ็ตได้โบนัสพิเศษเพิ่มด้วย'
+        }
+      ]
+    },
+    ench: {
+      storageKey: 'ayothaya_guide_seen_ench_v1',
+      title: '✨ คู่มือลงอาคมตีบวก',
+      badge: '3 ขั้นตอนง่ายๆ',
+      steps: [
+        {
+          title: 'เลือกศัสตราและสายอาคม',
+          desc: 'เลือกอุปกรณ์ที่ต้องการเสริมพลัง (ทั้งในคลังหรือที่สวมใส่อยู่) หมออาคมแต่ละเมืองจะลดค่าครู 20% ตามสายที่ถนัด'
+        },
+        {
+          title: 'ลงอาคมซ้ำเพื่ออัประดับ',
+          desc: 'กดลงอาคมชนิดเดิมซ้ำเพื่อเพิ่มระดับตีบวก หรือเปลี่ยนสายอาคมใหม่ได้โดยระดับบวกเดิมยังอยู่ครบ'
+        },
+        {
+          title: 'กันพลาดด้วยยันต์ (ของไม่แตกถาวร)',
+          desc: 'ถ้าพลาด ระดับจะลดเพียง -1 แต่ศัสตราจะไม่หายถาวร และใช้ "ยันต์คุ้มครอง" ด้านบนกันระดับลดเวลาตีบวกสูงได้'
+        }
+      ]
+    }
+  };
+
+  function hasSeenGuide(kind) {
+    const g = GUIDES[kind];
+    if (!g) return true;
+    try { return localStorage.getItem(g.storageKey) === '1'; } catch (e) { return false; }
+  }
+  function markGuideSeen(kind) {
+    const g = GUIDES[kind];
+    if (!g) return;
+    try { localStorage.setItem(g.storageKey, '1'); } catch (e) {}
+  }
+
+  window.closeCraftEnchMiniGuide = function() {
+    const ov = document.getElementById('p19-guide-overlay');
+    if (ov) ov.classList.remove('open');
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+  };
+
+  window.openCraftEnchMiniGuide = function(kind, force) {
+    const g = GUIDES[kind];
+    if (!g) return;
+    if (!force && hasSeenGuide(kind)) return;
+    markGuideSeen(kind);
+
+    let ov = document.getElementById('p19-guide-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'p19-guide-overlay';
+      ov.addEventListener('click', function(ev) {
+        if (ev.target === ov) window.closeCraftEnchMiniGuide();
+      });
+      (document.getElementById('app') || document.body).appendChild(ov);
+    }
+
+    const stepsHtml = g.steps.map((s, idx) => `
+      <div class="p19-step">
+        <div class="p19-step-num">${idx + 1}</div>
+        <div class="p19-step-body"><b>${s.title}</b><span>${s.desc}</span></div>
+      </div>
+    `).join('');
+
+    ov.innerHTML = `
+      <div class="p19-guide-card" role="dialog" aria-modal="true" aria-label="${g.title}">
+        <div class="p19-guide-head">
+          <h3>${g.title}</h3>
+          <span class="p19-guide-badge">${g.badge}</span>
+        </div>
+        ${stepsHtml}
+        <button type="button" class="p19-guide-ok" onclick="closeCraftEnchMiniGuide()">เข้าใจแล้ว เริ่มใช้งานเลย ✓</button>
+      </div>
+    `;
+    ov.classList.add('open');
+  };
+
+  // Hook into p26Shaman to inject the reopen button and auto-show on first visit to craft/ench
+  if (typeof window.p26Shaman === 'function' && !window.__p19WrappedShaman) {
+    window.__p19WrappedShaman = true;
+    const origP26Shaman = window.p26Shaman;
+    window.p26Shaman = function(tab) {
+      const res = origP26Shaman.apply(this, arguments);
+      try {
+        const activeTab = tab || (typeof p26Tab !== 'undefined' ? p26Tab : '');
+        if (activeTab === 'craft' || activeTab === 'ench') {
+          const panel = document.querySelector('#p26-modal .p26-panel');
+          const tabsEl = panel && panel.querySelector('.p26-tabs');
+          if (tabsEl && !panel.querySelector('.p19-reopen-btn')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'p19-reopen-btn';
+            btn.textContent = activeTab === 'craft' ? '❓ วิธีหล่อหลอม (3 ขั้นตอน)' : '❓ วิธีลงอาคม (3 ขั้นตอน)';
+            btn.onclick = function() { window.openCraftEnchMiniGuide(activeTab, true); };
+            tabsEl.insertAdjacentElement('afterend', btn);
+          }
+          if (!hasSeenGuide(activeTab)) {
+            setTimeout(function() { window.openCraftEnchMiniGuide(activeTab, false); }, 60);
+          }
+        }
+      } catch (e) {}
+      return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function initPhase20FollowPetSprites() {
+  /* PHASE_20_PET_FOLLOW_SPRITES_V64 */
+  if (window.__phase20FollowSpritesInstalled) return;
+  window.__phase20FollowSpritesInstalled = true;
+
+  // 1. Preload overworld following sprite into spriteImgs[spId] for EVERY species in SPECIES
+  if (typeof SPECIES !== 'undefined' && SPECIES && typeof spriteImgs !== 'undefined' && spriteImgs) {
+    Object.entries(SPECIES).forEach(([spId, sp]) => {
+      if (!sp || !sp.img || typeof sp.img !== 'string') return;
+      const cur = spriteImgs[spId];
+      if (!cur || !cur.src) {
+        const im = new Image();
+        im.src = sp.img;
+        spriteImgs[spId] = im;
+      }
+    });
+  }
+
+  // 2. Ensure proper overworld display sizes for comedy pets & their evolved dragon/god forms
+  if (typeof SPECIES_SIZE !== 'undefined' && SPECIES_SIZE) {
+    Object.assign(SPECIES_SIZE, {
+      pet_tukkae_rong: 'S',
+      pet_pla_siw_ngong: 'S',
+      pet_khingkue_muan: 'S',
+      pet_nok_krachok_nguang: 'S',
+      evo_mangkorn_fai_tukkae: 'L',
+      evo_mangkorn_samut_siw: 'L',
+      evo_maha_naga_pathapi: 'L',
+      evo_wihok_sawan_suwan: 'L'
+    });
+  }
+})();
+</script>
+
+
+<script>
+(function initPhase21FastTravelAndRouteSigns() {
+  /* PHASE_21_FAST_TRAVEL_AND_ROUTE_SIGNS_V66 */
+  if (window.__phase21FastTravelInstalled) return;
+  window.__phase21FastTravelInstalled = true;
+
+  // 1. Track & query visited cities (auto-includes Ayothaya + current/last port + defeated governors + codex cities)
+  window.recordVisitedPort = function(pid) {
+    if (!G || !pid || typeof PORTS === 'undefined' || !PORTS[pid]) return;
+    if (!Array.isArray(G.visitedPorts)) G.visitedPorts = ['ayothaya'];
+    if (!G.visitedPorts.includes('ayothaya')) G.visitedPorts.push('ayothaya');
+    if (!G.visitedPorts.includes(pid)) G.visitedPorts.push(pid);
+  };
+
+  window.getVisitedPortSet = function() {
+    const set = new Set(['ayothaya']);
+    if (!G) return set;
+    if (Array.isArray(G.visitedPorts)) G.visitedPorts.forEach(p => p && set.add(p));
+    if (Array.isArray(G.defeatedGovs)) G.defeatedGovs.forEach(p => p && set.add(p));
+    if (G.lastPort) set.add(G.lastPort);
+    if (G.scene && String(G.scene).startsWith('town_')) set.add(String(G.scene).replace('town_', ''));
+    if (G.codex && Array.isArray(G.codex.cities)) G.codex.cities.forEach(p => p && set.add(p));
+    return set;
+  };
+
+  // Auto-record whenever updateHUD runs while in a town
+  if (typeof window.updateHUD === 'function' && !window.__p21WrappedHud) {
+    window.__p21WrappedHud = true;
+    const origHud = window.updateHUD;
+    window.updateHUD = function() {
+      try {
+        if (G && G.scene && String(G.scene).startsWith('town_')) {
+          window.recordVisitedPort(String(G.scene).replace('town_', ''));
+        }
+      } catch (e) {}
+      return origHud.apply(this, arguments);
+    };
+  }
+
+  // 2. Fast Travel action
+  window.fastTravelToPort = function(pid) {
+    if (!G || !pid) return;
+    if (typeof B !== 'undefined' && B) {
+      if (typeof showToast === 'function') showToast('⚔️ ไม่สามารถวาร์ปด่วนขณะกำลังต่อสู้ได้');
+      return;
+    }
+    if (!G.starterChosen && pid !== 'ayothaya') {
+      if (typeof showToast === 'function') showToast('🦁 โปรดเลือกสัตว์คู่ใจตัวแรกที่จวนเจ้าเมืองอโยธยาก่อนออกเดินทาง');
+      return;
+    }
+    const visited = window.getVisitedPortSet();
+    if (!visited.has(pid)) {
+      if (typeof showToast === 'function') showToast('🔒 ต้องเดินทางไปถึงเมืองนี้ครั้งแรกก่อนจึงจะวาร์ปด่วนได้');
+      return;
+    }
+    const isInlandTarget = ['kanchanaburi', 'phitsanulok', 'sukhothai', 'chiangmai'].includes(pid);
+    if (isInlandTarget && typeof window.ensureExpansionLoaded === 'function' && typeof window.isExpansionLoaded === 'function' && !window.isExpansionLoaded()) {
+      window.ensureExpansionLoaded(true).then(ok => { if (ok) window.fastTravelToPort(pid); });
+      return;
+    }
+    if (typeof PORTS === 'undefined' || !PORTS[pid]) {
+      if (typeof showToast === 'function') showToast('⚠️ ยังไม่พบข้อมูลเมืองปลายทาง');
+      return;
+    }
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    G.scene = 'town_' + pid;
+    G.lastPort = pid;
+    const spawn = (typeof TOWN_SPAWN_BY_PORT !== 'undefined' && TOWN_SPAWN_BY_PORT[pid])
+      || (typeof TOWN_GATE_SPAWN_BY_PORT !== 'undefined' && TOWN_GATE_SPAWN_BY_PORT[pid])
+      || { x: 10, y: 12 };
+    G.pos = { x: spawn.x, y: spawn.y };
+    window.recordVisitedPort(pid);
+    if (typeof snapVisuals === 'function') snapVisuals();
+    if (typeof rollRumor === 'function') rollRumor();
+    if (typeof rollSecretShops === 'function') rollSecretShops();
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof syncSceneBGM === 'function') syncSceneBGM();
+    if (typeof saveGame === 'function') saveGame(true);
+    if (typeof showToast === 'function') showToast(`⚡ วาร์ปคาราวานด่วนถึง ${PORTS[pid].name} เรียบร้อย!`);
+  };
+
+  // 3. Upgrade inland forest route display names & exit hints (re-runnable after lazy load)
+  function polishNorthernRouteNames() {
+    if (typeof P28_FOREST_ROUTES === 'undefined' || !P28_FOREST_ROUTES) return;
+    if (P28_FOREST_ROUTES.forest_12) {
+      P28_FOREST_ROUTES.forest_12.name = '🌿 ทุ่งสองแคว-ป่าสักหลวง (อโยธยา ↔ พิษณุโลก → สุโขทัย/เชียงใหม่)';
+    }
+    if (P28_FOREST_ROUTES.forest_13) {
+      P28_FOREST_ROUTES.forest_13.name = '🌿 เส้นทางศิลาแลง-พระร่วง (พิษณุโลก ↔ สุโขทัย → เชียงใหม่)';
+    }
+    if (P28_FOREST_ROUTES.forest_14) {
+      P28_FOREST_ROUTES.forest_14.name = '🌿 ช่องเขาขุนตาน-ดอยหมอกล้านนา (สุโขทัย ↔ เชียงใหม่)';
+    }
+  }
+  polishNorthernRouteNames();
+
+  // 4. Inject Fast Travel panel into World Map modal (all 4 tabs: sea, sea_andaman, sea_himmapan, inland)
+  const TAB_PORTS = {
+    sea: ['ayothaya', 'chanthabun', 'nakhon', 'songkhla', 'pattani', 'malacca'],
+    sea_andaman: ['marid', 'tenasserim', 'thalang'],
+    sea_himmapan: ['laplae'],
+    inland: ['kanchanaburi', 'phitsanulok', 'sukhothai', 'chiangmai']
+  };
+
+  function buildFastTravelCardHtml(tabKey) {
+    if (typeof PORTS === 'undefined' || !G) return '';
+    const visited = window.getVisitedPortSet();
+    const curPid = (G.scene && String(G.scene).startsWith('town_')) ? String(G.scene).replace('town_', '') : '';
+    const list = (TAB_PORTS[tabKey] || Object.keys(PORTS)).filter(pid => PORTS[pid]);
+    if (!list.length) return '';
+
+    const btns = list.map(pid => {
+      const name = PORTS[pid].name;
+      const isHere = pid === curPid;
+      const unlocked = visited.has(pid);
+      if (isHere) {
+        return `<span style="display:inline-flex;align-items:center;padding:5px 9px;border-radius:8px;font-size:11.5px;font-weight:700;background:#4a3614;border:1px solid #f0c259;color:#ffe699;">📍 ${name}</span>`;
+      }
+      if (unlocked) {
+        return `<button type="button" class="btn-primary" style="width:auto;padding:5px 10px;font-size:11.5px;border-radius:8px;" onclick="fastTravelToPort('${pid}')">⚡ ${name}</button>`;
+      }
+      return `<span style="display:inline-flex;align-items:center;padding:5px 9px;border-radius:8px;font-size:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);color:#8d8170;">🔒 ${name}</span>`;
+    }).join('');
+
+    return `<div class="card p21-ft-card" style="margin-top:8px;border-color:rgba(240,194,89,0.55);background:linear-gradient(135deg,rgba(48,33,15,0.92),rgba(24,16,9,0.94));">
+      <div class="row-between" style="margin-bottom:6px;">
+        <strong style="color:#ffd97d;font-size:12.5px;">⚡ วาร์ปคาราวานด่วน (เมืองที่เคยไปถึงแล้ว)</strong>
+        <span style="font-size:10.5px;color:#bdebc8;">ปลดล็อกแล้ว ${visited.size}/${Object.keys(PORTS).length} เมือง</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">${btns}</div>
+    </div>`;
+  }
+
+  function enhanceWorldMapModalDom(tabKey) {
+    const mb = document.getElementById('modal-body');
+    if (!mb || mb.querySelector('.p21-ft-card')) return;
+    const html = buildFastTravelCardHtml(tabKey);
+    if (!html) return;
+    const tabBar = mb.querySelector('.tab-bar');
+    if (tabBar) {
+      tabBar.insertAdjacentHTML('afterend', html);
+    } else {
+      mb.insertAdjacentHTML('afterbegin', html);
+    }
+  }
+
+  function wrapWorldMapIfNeeded() {
+    if (typeof window.openWorldMapModal !== 'function' || window.openWorldMapModal.__p21Wrapped) return;
+    const orig = window.openWorldMapModal;
+    const wrapped = function(viewSea) {
+      polishNorthernRouteNames();
+      const res = orig.apply(this, arguments);
+      try {
+        let activeTab = viewSea;
+        if (!activeTab) {
+          const curPort = (G && G.scene && G.scene.startsWith('town_') && typeof PORTS !== 'undefined') ? PORTS[G.scene.replace('town_', '')] : null;
+          if ((curPort && curPort.isInland) || (G && ['forest_11','forest_12','forest_13','forest_14'].includes(G.scene))) activeTab = 'inland';
+          else if (G && G.scene === 'sea_andaman') activeTab = 'sea_andaman';
+          else if (G && (G.scene === 'sea_himmapan' || G.scene === 'island_himmapan' || G.scene === 'town_laplae')) activeTab = 'sea_himmapan';
+          else activeTab = 'sea';
+        }
+        enhanceWorldMapModalDom(activeTab);
+      } catch (e) {}
+      return res;
+    };
+    wrapped.__p21Wrapped = true;
+    window.openWorldMapModal = wrapped;
+  }
+  wrapWorldMapIfNeeded();
+
+  // 5. Enhance Forest Gate modal with a pinned Northern Route Signpost + quick jump button
+  if (typeof window.openModal === 'function' && !window.__p21WrappedOpenModal) {
+    window.__p21WrappedOpenModal = true;
+    const origOpenModal = window.openModal;
+    window.openModal = function(title, bodyHtml) {
+      polishNorthernRouteNames();
+      let newBody = bodyHtml;
+      try {
+        if (typeof title === 'string' && (title.includes('ประตูทางเข้าพงไพร') || title.includes('ด่านคาราวานทางบก')) && G && G.scene) {
+          const curPid = G.scene.replace('town_', '');
+          let guideHtml = '';
+          if (curPid === 'ayothaya') {
+            guideHtml = `<div class="card" style="border-color:#ffd97d;background:linear-gradient(135deg,#33220f,#1b1209);margin-bottom:8px;">
+              <div style="font-size:12.5px;font-weight:700;color:#ffd97d;margin-bottom:4px;">🧭 ป้ายนำทางขึ้นภาคเหนือ (พิษณุโลก → สุโขทัย → เชียงใหม่)</div>
+              <div style="font-size:11.5px;color:#e8dcc5;line-height:1.45;margin-bottom:6px;">
+                อโยธยา → <b>ป่าทุ่งสองแคว</b> (ออกมุมขวาบน) → <b>พิษณุโลก</b> → <b>ป่าศิลาแลง</b> (ออกมุมซ้ายล่าง) → <b>สุโขทัย</b> → <b>เชียงใหม่</b>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="width:auto;padding:7px 11px;font-size:11.5px;" onclick="enterForestRoute('forest_12','ayothaya')">🌿 ไปพิษณุโลก/สุโขทัย (ทุ่งสองแคว)</button>
+                <button type="button" class="btn-secondary" style="width:auto;padding:7px 11px;font-size:11.5px;" onclick="enterForestRoute('forest_11','ayothaya')">🌿 ไปกาญจนบุรี (แควน้อย)</button>
+              </div>
+            </div>`;
+          } else if (curPid === 'phitsanulok') {
+            guideHtml = `<div class="card" style="border-color:#ffd97d;background:linear-gradient(135deg,#33220f,#1b1209);margin-bottom:8px;">
+              <div style="font-size:12.5px;font-weight:700;color:#ffd97d;margin-bottom:4px;">🧭 ป้ายนำทางจากพิษณุโลก</div>
+              <div style="font-size:11.5px;color:#e8dcc5;line-height:1.45;margin-bottom:6px;">
+                เข้า <b>ป่าศิลาแลง-พระร่วง</b> แล้วเดินออก <b>มุมซ้ายล่าง</b> เพื่อเข้าสู่ <b>เมืองสุโขทัย</b> (หรือกลับอโยธยาทางป่าทุ่งสองแคว)
+              </div>
+              <button type="button" class="btn-primary" style="width:auto;padding:7px 11px;font-size:11.5px;" onclick="enterForestRoute('forest_13','phitsanulok')">🌿 ตรงไปสุโขทัย (เส้นทางศิลาแลง)</button>
+            </div>`;
+          } else if (curPid === 'sukhothai') {
+            guideHtml = `<div class="card" style="border-color:#ffd97d;background:linear-gradient(135deg,#33220f,#1b1209);margin-bottom:8px;">
+              <div style="font-size:12.5px;font-weight:700;color:#ffd97d;margin-bottom:4px;">🧭 ป้ายนำทางจากสุโขทัย</div>
+              <div style="font-size:11.5px;color:#e8dcc5;line-height:1.45;margin-bottom:6px;">
+                ขึ้นเหนือเข้า <b>ช่องเขาขุนตาน</b> (ออกมุมซ้ายล่าง) → <b>เชียงใหม่</b> หรือย้อนกลับ <b>พิษณุโลก</b> ทางป่าศิลาแลง
+              </div>
+              <button type="button" class="btn-primary" style="width:auto;padding:7px 11px;font-size:11.5px;" onclick="enterForestRoute('forest_14','sukhothai')">🌿 ขึ้นเหนือไปเชียงใหม่ (ช่องเขาขุนตาน)</button>
+            </div>`;
+          }
+          if (guideHtml && typeof newBody === 'string') {
+            newBody = guideHtml + newBody;
+          }
+        }
+      } catch (e) {}
+      return origOpenModal.call(this, title, newBody);
+    };
+  }
+
+  // Re-apply wrapper & route names after lazy expansion loads on GitHub Pages
+  if (typeof window.ensureExpansionLoaded === 'function' && !window.__p21HookedLazy) {
+    window.__p21HookedLazy = true;
+    const origEnsure = window.ensureExpansionLoaded;
+    window.ensureExpansionLoaded = function() {
+      return Promise.resolve(origEnsure.apply(this, arguments)).then(ok => {
+        if (ok) { polishNorthernRouteNames(); wrapWorldMapIfNeeded(); }
+        return ok;
+      });
+    };
+  }
+})();
+</script>
+
+
+<script>
+// ==================== PHASE 22: BOSS REMATCH ARENA & BOSS RUSH (v67) ====================
+(function(){
+  if (window.__PHASE_22_BOSS_ARENA_INIT__) return;
+  window.__PHASE_22_BOSS_ARENA_INIT__ = true;
+
+  const ARENA_REMATCH_LIST = [
+    { portId: 'ayothaya',     region: 'อ่าวอโยธยา',      lv: 65, silver: 3500, wards: 1, nariphon: 1, crystalChance: 0.45, crystalGuaranteed: 0, escort: 'kraisorn' },
+    { portId: 'chanthabun',   region: 'อ่าวอโยธยา',      lv: 66, silver: 3700, wards: 1, nariphon: 1, crystalChance: 0.50, crystalGuaranteed: 0, escort: 'karavek' },
+    { portId: 'nakhon',       region: 'อ่าวอโยธยา',      lv: 68, silver: 3900, wards: 1, nariphon: 1, crystalChance: 0.55, crystalGuaranteed: 0, escort: 'waree_raja' },
+    { portId: 'songkhla',     region: 'อ่าวไทย-ทักษิณ',  lv: 69, silver: 4100, wards: 1, nariphon: 1, crystalChance: 0.60, crystalGuaranteed: 0, escort: 'hera' },
+    { portId: 'pattani',      region: 'อ่าวไทย-ทักษิณ',  lv: 70, silver: 4300, wards: 1, nariphon: 1, crystalChance: 0.65, crystalGuaranteed: 0, escort: 'kochasri' },
+    { portId: 'malacca',      region: 'ช่องแคบมลายู',    lv: 71, silver: 4500, wards: 1, nariphon: 1, crystalChance: 0.70, crystalGuaranteed: 0, escort: 'suphanna' },
+    { portId: 'marid',        region: 'ฝั่งอันดามัน',    lv: 72, silver: 4700, wards: 1, nariphon: 1, crystalChance: 0.75, crystalGuaranteed: 0, escort: 'sakun_kraisorn' },
+    { portId: 'tenasserim',   region: 'ฝั่งอันดามัน',    lv: 73, silver: 4900, wards: 1, nariphon: 1, crystalChance: 0.80, crystalGuaranteed: 0, escort: 'kilen' },
+    { portId: 'thalang',      region: 'ฝั่งอันดามัน',    lv: 74, silver: 5100, wards: 2, nariphon: 1, crystalChance: 0.85, crystalGuaranteed: 0, escort: 'kruta' },
+    { portId: 'kanchanaburi', region: 'หัวเมืองเหนือ',   lv: 75, silver: 5300, wards: 2, nariphon: 1, crystalChance: 1.00, crystalGuaranteed: 1, escort: 'pet_waree_kunchon' },
+    { portId: 'phitsanulok',  region: 'หัวเมืองเหนือ',   lv: 76, silver: 5500, wards: 2, nariphon: 2, crystalChance: 1.00, crystalGuaranteed: 1, escort: 'pet_kochasi_songkhwae' },
+    { portId: 'sukhothai',    region: 'หัวเมืองเหนือ',   lv: 77, silver: 5700, wards: 2, nariphon: 2, crystalChance: 1.00, crystalGuaranteed: 1, escort: 'pet_sinha_sukhothai' },
+    { portId: 'chiangmai',    region: 'หัวเมืองเหนือ',   lv: 78, silver: 5900, wards: 2, nariphon: 2, crystalChance: 1.00, crystalGuaranteed: 1, escort: 'pet_mom_lanna' },
+    { portId: 'laplae',       region: 'เมืองลับแล',      lv: 80, silver: 6800, wards: 2, nariphon: 2, crystalChance: 1.00, crystalGuaranteed: 2, escort: 'pet_naga_morakot' }
+  ];
+
+  const BOSS_RUSH_TIERS = [
+    {
+      id: 'rush_gulf',
+      badge: '🥉',
+      name: 'ศึกอ่าวอโยธยา–ทักษิณ',
+      desc: 'ท้าดวลเจ้าเมืองสายทะเล 3 ด่านต่อเนื่อง เหมาะอุ่นเครื่องทีม 5 ตัว',
+      stages: [
+        { portId: 'ayothaya', lv: 65 },
+        { portId: 'nakhon',   lv: 68 },
+        { portId: 'pattani',  lv: 72 }
+      ],
+      rewards: { crystal: 2, wards: 2, nariphon: 2, nectar: 0, silver: 8500 }
+    },
+    {
+      id: 'rush_north',
+      badge: '🥈',
+      name: 'ศึกอันดามัน–สี่หัวเมืองเหนือ',
+      desc: 'ฝ่าด่านเจ้าเมืองแกร่ง 4 ด่านต่อเนื่อง ตั้งแต่ถลางถึงเชียงใหม่',
+      stages: [
+        { portId: 'thalang',      lv: 72 },
+        { portId: 'kanchanaburi', lv: 74 },
+        { portId: 'sukhothai',    lv: 76 },
+        { portId: 'chiangmai',    lv: 78 }
+      ],
+      rewards: { crystal: 3, wards: 4, nariphon: 3, nectar: 0, silver: 15000 }
+    },
+    {
+      id: 'rush_himmapan',
+      badge: '🥇',
+      name: 'มหาศึกจตุรทิศหิมพานต์',
+      desc: 'บททดสอบสูงสุด 5 ด่านต่อเนื่อง ปิดท้ายด้วยเจ้าเมืองลับแล Lv.80!',
+      stages: [
+        { portId: 'ayothaya',  lv: 74 },
+        { portId: 'malacca',   lv: 76 },
+        { portId: 'sukhothai', lv: 78 },
+        { portId: 'chiangmai', lv: 79 },
+        { portId: 'laplae',    lv: 80 }
+      ],
+      rewards: { crystal: 5, wards: 6, nariphon: 4, nectar: 2, silver: 24000 }
+    }
+  ];
+
+  window.ARENA_REMATCH_LIST = ARENA_REMATCH_LIST;
+  window.BOSS_RUSH_TIERS = BOSS_RUSH_TIERS;
+  window.__arenaSubTab = 'rematch';
+  window.__bossRushState = null;
+
+  function ensureArenaState() {
+    if ((typeof G === 'undefined' || !G)) return;
+    if (!G.items) G.items = {};
+    if (typeof G.items.anodat_crystal !== 'number') G.items.anodat_crystal = 0;
+    if (typeof G.items.nariphon_fruit !== 'number') G.items.nariphon_fruit = 0;
+    if (typeof G.items.anodat_nectar !== 'number') G.items.anodat_nectar = 0;
+    if (typeof G.gearWards !== 'number') G.gearWards = 0;
+    if (!G.arenaStats || typeof G.arenaStats !== 'object') {
+      G.arenaStats = { totalWins: 0, rematchCleared: {}, rushCleared: {} };
+    }
+    if (!G.arenaStats.rematchCleared) G.arenaStats.rematchCleared = {};
+    if (!G.arenaStats.rushCleared) G.arenaStats.rushCleared = {};
+  }
+
+  function resolveEscortSpecies(preferredId, fallbackId) {
+    if (typeof SPECIES !== 'undefined') {
+      if (preferredId && SPECIES[preferredId]) return preferredId;
+      if (fallbackId && SPECIES[fallbackId]) return fallbackId;
+      const keys = Object.keys(SPECIES);
+      if (keys.length) return keys[0];
+    }
+    return fallbackId || 'kraisorn';
+  }
+
+  function buildArenaEnemies(portId, lv, escortHint) {
+    const port = (typeof PORTS !== 'undefined') ? PORTS[portId] : null;
+    if (!port || !port.gov) return null;
+    const gov = port.gov;
+    if (window.P28_ASSETS && window.P28_ASSETS['governors__gov_' + portId]) {
+      gov.img = window.P28_ASSETS['governors__gov_' + portId];
+    }
+    const isLaplae = (portId === 'laplae');
+    const hp = Math.round(280 + lv * (isLaplae ? 30 : 25));
+    const atk = Math.round(28 + lv * (isLaplae ? 3.5 : 3.15));
+    const def = Math.round(22 + lv * (isLaplae ? 2.4 : 2.1));
+    const spd = Math.round(20 + lv * 1.05);
+    const govUnit = makeEnemyHuman(gov.name + ' (อัปเกรด)', gov.img, lv, gov.elem || 'กายภาพ', hp, atk, def, spd, 'gov_' + portId);
+    const mainPetSp = resolveEscortSpecies(gov.pet, 'kraisorn');
+    const subPetSp = resolveEscortSpecies(escortHint, mainPetSp);
+    const mainPet = makeEnemyPet(mainPetSp, lv, isLaplae ? 1.12 : 1.04);
+    const subPet = makeEnemyPet(subPetSp, Math.max(60, lv - 2), 1.0);
+    return [govUnit, mainPet, subPet];
+  }
+
+  function pickArenaBg(portId) {
+    if (typeof ASSETS === 'undefined') return undefined;
+    if (portId === 'laplae' && ASSETS.battle_bg_himmapan) return ASSETS.battle_bg_himmapan;
+    if (['kanchanaburi', 'phitsanulok', 'sukhothai', 'chiangmai'].includes(portId) && ASSETS.battle_bg_forest) {
+      return ASSETS.battle_bg_forest;
+    }
+    return ASSETS.battle_bg_town || ASSETS.battle_bg_island || ASSETS.battle_bg_forest;
+  }
+
+  function ensureInlandLoadedThen(fn) {
+    const needLazy = (typeof PORTS !== 'undefined') && (!PORTS.laplae || !PORTS.sukhothai || !PORTS.chiangmai);
+    if (needLazy && typeof window.ensureExpansionLoaded === 'function') {
+      Promise.resolve(window.ensureExpansionLoaded(false)).then(() => fn()).catch(() => fn());
+    } else {
+      fn();
+    }
+  }
+
+  window.startBossRematch = function(portId) {
+    if ((typeof G === 'undefined' || !G)) return;
+    if (typeof B !== 'undefined' && B) {
+      if (typeof showToast === 'function') showToast('⚔️ กำลังอยู่ในศึก ไม่สามารถเปิดสังเวียนซ้อนได้');
+      return;
+    }
+    ensureInlandLoadedThen(() => {
+      ensureArenaState();
+      const entry = ARENA_REMATCH_LIST.find(x => x.portId === portId);
+      const port = (typeof PORTS !== 'undefined') ? PORTS[portId] : null;
+      if (!entry || !port || !port.gov) {
+        if (typeof showToast === 'function') showToast('⚠️ ยังไม่พบข้อมูลเจ้าเมืองนี้ กรุณาลองอีกครั้ง');
+        return;
+      }
+      const enemies = buildArenaEnemies(portId, entry.lv, entry.escort);
+      if (!enemies) return;
+      window.__bossRushState = null;
+      if (typeof closeModal === 'function') closeModal();
+      startBattle({
+        kind: 'boss',
+        arenaType: 'rematch',
+        arenaPortId: portId,
+        arenaLv: entry.lv,
+        title: `⚔️ สังเวียนเจ้าเมือง: ${port.gov.name} (Lv.${entry.lv})`,
+        canFlee: false,
+        bg: pickArenaBg(portId),
+        enemies,
+        rewardSilver: entry.silver,
+        rewardExp: Math.round(entry.lv * 48),
+        onWin: () => {}
+      });
+    });
+  };
+
+  function launchBossRushStage(rushState) {
+    const tier = BOSS_RUSH_TIERS.find(t => t.id === rushState.tierId);
+    if (!tier) { window.__bossRushState = null; return; }
+    const stage = tier.stages[rushState.stageIdx];
+    const port = (typeof PORTS !== 'undefined') ? PORTS[stage.portId] : null;
+    if (!stage || !port || !port.gov) {
+      window.__bossRushState = null;
+      if (typeof showToast === 'function') showToast('⚠️ ไม่พบข้อมูลเจ้าเมืองด่านถัดไป');
+      return;
+    }
+    const rematchMeta = ARENA_REMATCH_LIST.find(x => x.portId === stage.portId);
+    const enemies = buildArenaEnemies(stage.portId, stage.lv, rematchMeta && rematchMeta.escort);
+    if (!enemies) { window.__bossRushState = null; return; }
+    if (typeof closeModal === 'function') closeModal();
+    startBattle({
+      kind: 'boss',
+      arenaType: 'rush',
+      arenaTierId: tier.id,
+      arenaStageIdx: rushState.stageIdx,
+      arenaTotalStages: tier.stages.length,
+      arenaPortId: stage.portId,
+      arenaLv: stage.lv,
+      title: `🔥 Boss Rush (${rushState.stageIdx + 1}/${tier.stages.length}): ${port.gov.name} Lv.${stage.lv}`,
+      canFlee: false,
+      bg: pickArenaBg(stage.portId),
+      enemies,
+      rewardSilver: 1800 + rushState.stageIdx * 450,
+      rewardExp: Math.round(stage.lv * 42),
+      onWin: () => {}
+    });
+  }
+
+  window.startBossRush = function(tierId) {
+    if ((typeof G === 'undefined' || !G)) return;
+    if (typeof B !== 'undefined' && B) {
+      if (typeof showToast === 'function') showToast('⚔️ กำลังอยู่ในศึก ไม่สามารถเปิดสังเวียนซ้อนได้');
+      return;
+    }
+    const tier = BOSS_RUSH_TIERS.find(t => t.id === tierId);
+    if (!tier) return;
+    ensureInlandLoadedThen(() => {
+      ensureArenaState();
+      window.__bossRushState = {
+        tierId: tier.id,
+        stageIdx: 0,
+        clearedStages: 0
+      };
+      launchBossRushStage(window.__bossRushState);
+    });
+  };
+
+  window.continueBossRush = function() {
+    if (!window.__bossRushState) return;
+    launchBossRushStage(window.__bossRushState);
+  };
+
+  window.retreatBossRush = function() {
+    const st = window.__bossRushState;
+    window.__bossRushState = null;
+    if (!st || (typeof G === 'undefined' || !G)) {
+      if (typeof closeModal === 'function') closeModal();
+      return;
+    }
+    ensureArenaState();
+    const cleared = Math.max(1, st.clearedStages || 1);
+    const partialWards = cleared;
+    const partialNari = cleared;
+    const partialSilver = cleared * 1500;
+    G.gearWards += partialWards;
+    G.items.nariphon_fruit += partialNari;
+    G.silver += partialSilver;
+    if (typeof saveGame === 'function') saveGame(true);
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof showToast === 'function') {
+      showToast(`🏳️ ถอนตัวจาก Boss Rush • รับรางวัลบางส่วน: 🛡️ ยันต์ +${partialWards}, 🍑 นารีผล +${partialNari}, 🪙 +${partialSilver.toLocaleString()}`);
+    }
+    window.openBossArenaModal('rush');
+  };
+
+  function healPartyBetweenRushStages() {
+    if ((typeof G === 'undefined' || !G)) return;
+    if (G.hero) {
+      const hHeal = Math.max(1, Math.round(G.hero.maxHp * 0.35));
+      const mHeal = Math.max(1, Math.round(G.hero.maxMp * 0.35));
+      G.hero.hp = Math.min(G.hero.maxHp, Math.max(1, G.hero.hp) + hHeal);
+      G.hero.mp = Math.min(G.hero.maxMp, G.hero.mp + mHeal);
+    }
+    (G.party || []).forEach(p => {
+      if (!p) return;
+      const hHeal = Math.max(1, Math.round(p.maxHp * 0.35));
+      const mHeal = Math.max(1, Math.round(p.maxMp * 0.35));
+      if (p.hp <= 0) {
+        p.hp = Math.max(1, Math.round(p.maxHp * 0.25));
+      } else {
+        p.hp = Math.min(p.maxHp, p.hp + hHeal);
+      }
+      p.mp = Math.min(p.maxMp, p.mp + mHeal);
+    });
+  }
+
+  function openBossRushIntermissionModal(rushState) {
+    const tier = BOSS_RUSH_TIERS.find(t => t.id === rushState.tierId);
+    if (!tier || typeof openModal !== 'function') return;
+    const nextStage = tier.stages[rushState.stageIdx];
+    const nextPort = (typeof PORTS !== 'undefined' && nextStage) ? PORTS[nextStage.portId] : null;
+    const nextName = (nextPort && nextPort.gov && nextPort.gov.name) || (nextStage && nextStage.portId) || 'เจ้าเมือง';
+    const nextCity = (nextPort && nextPort.name) || '';
+    const partyRows = (G.party || []).map((p, idx) => {
+      const hpPct = Math.round(((p.hp || 0) / Math.max(1, p.maxHp || 1)) * 100);
+      const mpPct = Math.round(((p.mp || 0) / Math.max(1, p.maxMp || 1)) * 100);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 8px;background:rgba(0,0,0,0.28);border-radius:7px;margin-bottom:4px;">
+        <span style="color:#f5e6c8;font-weight:700;">#${idx + 1} ${p.name} (Lv.${p.lv})</span>
+        <span style="color:#8ef5ae;">HP ${hpPct}% • <span style="color:#7cc8ff;">MP ${mpPct}%</span></span>
+      </div>`;
+    }).join('');
+    const body = `
+      <div style="padding:10px 12px;border-radius:11px;background:linear-gradient(135deg,rgba(44,28,12,0.92),rgba(20,16,28,0.92));border:1px solid rgba(240,194,89,0.55);margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:800;color:#ffe28a;">✅ ผ่านด่าน ${rushState.clearedStages}/${tier.stages.length} • ${tier.badge} ${tier.name}</div>
+        <div style="font-size:11.5px;color:#9ef2b8;margin-top:4px;">💧 พักหายใจกลางสังเวียน: ฟื้นฟู HP/MP ทั้งทีม +35% (สัตว์ที่หมดสติฟื้นคืน 25% HP)</div>
+      </div>
+      <div style="font-size:11.5px;color:#d6c7aa;margin-bottom:5px;font-weight:700;">สภาพทีมปัจจุบัน (ตัวเอก HP ${G.hero.hp}/${G.hero.maxHp} • MP ${G.hero.mp}/${G.hero.maxMp}):</div>
+      <div style="margin-bottom:10px;">${partyRows}</div>
+      <div style="padding:9px 11px;border-radius:10px;background:rgba(160,36,36,0.18);border:1px solid rgba(255,120,120,0.45);margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#ffb4a8;">🔥 ด่านถัดไป (${rushState.stageIdx + 1}/${tier.stages.length}): ${nextName}</div>
+        <div style="font-size:11px;color:#e8d3b9;margin-top:2px;">เมือง${nextCity} • ระดับอัปเกรด Lv.${nextStage.lv}</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" style="flex:1.4;padding:10px 8px;font-size:12.5px;" onclick="continueBossRush()">⚔️ ลุยด่านถัดไป!</button>
+        <button class="btn-secondary" style="flex:1;padding:10px 8px;font-size:11.5px;" onclick="retreatBossRush()">🏳️ ถอนตัวรับของ</button>
+      </div>`;
+    openModal(`🔥 พักยก Boss Rush (${rushState.clearedStages}/${tier.stages.length})`, body);
+  }
+
+  function openArenaVictoryModal(title, lines) {
+    if (typeof openModal !== 'function') return;
+    const listHtml = lines.map(l => `<div style="padding:5px 8px;background:rgba(255,255,255,0.05);border-radius:7px;margin-bottom:4px;font-size:12px;color:#f7ecd6;">${l}</div>`).join('');
+    const body = `
+      <div style="padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(48,34,12,0.94),rgba(18,30,24,0.94));border:1px solid rgba(240,194,89,0.65);margin-bottom:12px;">
+        <div style="font-size:14px;font-weight:800;color:#ffe28a;margin-bottom:8px;">🏆 ${title}</div>
+        ${listHtml}
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" style="flex:1;padding:9px;" onclick="openBossArenaModal()">⚔️ กลับหน้าสังเวียนบอส</button>
+        <button class="btn-secondary" style="padding:9px 14px;" onclick="closeModal()">ปิด</button>
+      </div>`;
+    openModal('🏆 รางวัลสังเวียนท้าประลองบอส', body);
+  }
+
+  function registerArenaBattleHook() {
+    if (!window.END_BATTLE_PIPELINE || typeof window.END_BATTLE_PIPELINE.register !== 'function') return false;
+    window.END_BATTLE_PIPELINE.register('phase22_boss_arena', {
+      before(won, ctx) {
+        if (typeof B !== 'undefined' && B && B.cfg && B.cfg.arenaType) {
+          ctx.arenaCfg = Object.assign({}, B.cfg);
+        }
+      },
+      after(won, ctx) {
+        const cfg = ctx && ctx.arenaCfg;
+        if (!cfg || !cfg.arenaType || (typeof G === 'undefined' || !G)) return;
+        ensureArenaState();
+
+        if (!won) {
+          if (cfg.arenaType === 'rush') {
+            window.__bossRushState = null;
+            if (typeof showToast === 'function') {
+              showToast('💀 พ่ายแพ้กลางศึก Boss Rush! พักฟื้นจัดทีม 5 ตัวแล้วกลับมาแก้มือใหม่');
+            }
+          }
+          return;
+        }
+
+        const waitMs = (typeof delayMs === 'function') ? delayMs(760) : 760;
+
+        if (cfg.arenaType === 'rematch') {
+          const entry = ARENA_REMATCH_LIST.find(x => x.portId === cfg.arenaPortId);
+          if (!entry) return;
+          const firstClear = !G.arenaStats.rematchCleared[entry.portId];
+          G.arenaStats.rematchCleared[entry.portId] = (G.arenaStats.rematchCleared[entry.portId] || 0) + 1;
+          G.arenaStats.totalWins = (G.arenaStats.totalWins || 0) + 1;
+
+          let crystals = entry.crystalGuaranteed || 0;
+          if (crystals === 0 && Math.random() < (entry.crystalChance || 0.5)) crystals = 1;
+          if (firstClear) crystals += 1;
+
+          G.gearWards += entry.wards;
+          G.items.nariphon_fruit += entry.nariphon;
+          G.items.anodat_crystal += crystals;
+          if (typeof saveGame === 'function') saveGame(true);
+          if (typeof updateHUD === 'function') updateHUD();
+
+          const port = (typeof PORTS !== 'undefined') ? PORTS[entry.portId] : null;
+          const gName = (port && port.gov && port.gov.name) || entry.portId;
+          const rewardLines = [
+            `🪙 พดด้วง +${entry.silver.toLocaleString()}`,
+            `🛡️ ยันต์คุ้มครอง +${entry.wards} (มีอยู่ ${G.gearWards})`,
+            `🍑 ผลนารีผล +${entry.nariphon} (มีอยู่ ${G.items.nariphon_fruit})`
+          ];
+          if (crystals > 0) {
+            rewardLines.unshift(`💎 ผลึกอโนดาต +${crystals}${firstClear ? ' (รวมโบนัสชนะครั้งแรก!)' : ''} (มีอยู่ ${G.items.anodat_crystal})`);
+          } else {
+            rewardLines.push('💎 ผลึกอโนดาต: รอบนี้ไม่ดรอป (ลองด่าน Lv.75+ หรือ Boss Rush การันตี 100%!)');
+          }
+          setTimeout(() => {
+            openArenaVictoryModal(`พิชิต ${gName} (Lv.${entry.lv}) สำเร็จ!`, rewardLines);
+          }, waitMs);
+        } else if (cfg.arenaType === 'rush') {
+          const st = window.__bossRushState;
+          const tier = BOSS_RUSH_TIERS.find(t => t.id === cfg.arenaTierId);
+          if (!st || !tier) return;
+          st.clearedStages = (st.clearedStages || 0) + 1;
+          st.stageIdx = st.clearedStages;
+
+          if (st.stageIdx < tier.stages.length) {
+            healPartyBetweenRushStages();
+            if (typeof saveGame === 'function') saveGame(true);
+            if (typeof updateHUD === 'function') updateHUD();
+            setTimeout(() => {
+              openBossRushIntermissionModal(st);
+            }, waitMs);
+          } else {
+            // Final stage cleared!
+            window.__bossRushState = null;
+            G.arenaStats.rushCleared[tier.id] = (G.arenaStats.rushCleared[tier.id] || 0) + 1;
+            G.arenaStats.totalWins = (G.arenaStats.totalWins || 0) + 1;
+            const rw = tier.rewards;
+            G.items.anodat_crystal += rw.crystal;
+            G.gearWards += rw.wards;
+            G.items.nariphon_fruit += rw.nariphon;
+            if (rw.nectar > 0) G.items.anodat_nectar += rw.nectar;
+            G.silver += rw.silver;
+            if (typeof saveGame === 'function') saveGame(true);
+            if (typeof updateHUD === 'function') updateHUD();
+
+            const rewardLines = [
+              `💎 ผลึกอโนดาต +${rw.crystal} (มีอยู่ ${G.items.anodat_crystal})`,
+              `🛡️ ยันต์คุ้มครอง +${rw.wards} (มีอยู่ ${G.gearWards})`,
+              `🍑 ผลนารีผล +${rw.nariphon} (มีอยู่ ${G.items.nariphon_fruit})`,
+              `🪙 โบนัสพิชิต Boss Rush +${rw.silver.toLocaleString()} พดด้วง`
+            ];
+            if (rw.nectar > 0) {
+              rewardLines.splice(3, 0, `💧 น้ำทิพย์สระอโนดาต +${rw.nectar} (มีอยู่ ${G.items.anodat_nectar})`);
+            }
+            setTimeout(() => {
+              openArenaVictoryModal(`พิชิต ${tier.badge} ${tier.name} ครบทุกด่าน!`, rewardLines);
+            }, waitMs);
+          }
+        }
+      }
+    }, 65);
+    return true;
+  }
+
+  registerArenaBattleHook();
+
+  window.renderBossArenaTabHtml = function(subTab) {
+    ensureArenaState();
+    const activeSub = subTab || window.__arenaSubTab || 'rematch';
+    window.__arenaSubTab = activeSub;
+
+    const clearedCount = Object.keys(G.arenaStats.rematchCleared || {}).length;
+    let html = `
+      <div style="padding:9px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(54,30,14,0.9),rgba(20,18,32,0.9));border:1px solid rgba(240,194,89,0.45);margin-bottom:9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:800;color:#ffe28a;">⚔️ สังเวียนท้าประลองเจ้าเมือง &amp; Boss Rush</span>
+          <span class="tag">🏆 ชนะ ${G.arenaStats.totalWins || 0} • ปราบแล้ว ${clearedCount}/14</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:#e8d9be;">
+          <span>💎 ผลึกอโนดาต: <strong style="color:#7ce8ff;">${G.items.anodat_crystal || 0}</strong></span>
+          <span>🛡️ ยันต์คุ้มครอง: <strong style="color:#ffd87a;">${G.gearWards || 0}</strong></span>
+          <span>🍑 ผลนารีผล: <strong style="color:#ffa6c9;">${G.items.nariphon_fruit || 0}</strong></span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <button class="${activeSub==='rematch'?'btn-primary':'btn-secondary'}" style="flex:1;padding:7px 6px;font-size:11.5px;" onclick="openBossArenaModal('rematch')">🏯 เจ้าเมือง 14 เมือง (Lv.65–80)</button>
+        <button class="${activeSub==='rush'?'btn-primary':'btn-secondary'}" style="flex:1;padding:7px 6px;font-size:11.5px;" onclick="openBossArenaModal('rush')">🔥 Boss Rush ต่อเนื่อง</button>
+      </div>`;
+
+    if (activeSub === 'rematch') {
+      html += `<div style="font-size:11px;color:#c9bca3;margin-bottom:8px;">ท้าประลองเจ้าเมืองร่างอัปเกรด (3v3 เต็มสูบ) เหมาะจัดทีม 5 ตัวกดสกิลสู้เอง • ชนะครั้งแรกของแต่ละเมืองรับ <strong style="color:#7ce8ff;">+1 ผลึกอโนดาต</strong> การันตี!</div>`;
+      ARENA_REMATCH_LIST.forEach(item => {
+        const port = (typeof PORTS !== 'undefined') ? PORTS[item.portId] : null;
+        const gov = port && port.gov;
+        const cityName = (port && port.name) || item.portId;
+        const govName = (gov && gov.name) || ('เจ้าเมือง' + cityName);
+        const govElem = (gov && gov.elem) || 'กายภาพ';
+        const wins = (G.arenaStats.rematchCleared && G.arenaStats.rematchCleared[item.portId]) || 0;
+        const crystalText = item.crystalGuaranteed > 0
+          ? `💎 การันตี x${item.crystalGuaranteed}`
+          : `💎 ลุ้น x1 (${Math.round(item.crystalChance * 100)}%)`;
+        const imgSrc = (window.P28_ASSETS && window.P28_ASSETS['governors__gov_' + item.portId]) || (gov && gov.img) || '';
+        html += `<div class="dungeon-card ${wins > 0 ? 'cleared' : ''}" style="padding:9px 10px;margin-bottom:8px;">
+          <div style="display:flex;gap:9px;align-items:center;">
+            ${imgSrc ? `<img src="${imgSrc}" style="width:46px;height:46px;object-fit:contain;border-radius:9px;background:rgba(0,0,0,0.35);border:1px solid rgba(240,194,89,0.45);flex-shrink:0;">` : ''}
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                <strong style="font-size:12.5px;color:${wins>0?'#8ef5ae':'#ffe8b0'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${govName}</strong>
+                <span class="tag" style="flex-shrink:0;">Lv.${item.lv}</span>
+              </div>
+              <div style="font-size:11px;color:#b8c7dc;margin-top:2px;">เมือง${cityName} (${item.region}) • ธาตุ${govElem}${wins > 0 ? ` • ✅ ชนะ ${wins} ครั้ง` : ' • ✨ โบนัสครั้งแรก +1 💎'}</div>
+              <div style="font-size:10.5px;color:#9ef2b8;margin-top:3px;">🎁 ${crystalText} • 🛡️ x${item.wards} • 🍑 x${item.nariphon} • 🪙 ${item.silver.toLocaleString()}</div>
+            </div>
+          </div>
+          <div style="margin-top:7px;">
+            <button class="btn-primary" style="width:100%;padding:7px;font-size:12px;" onclick="startBossRematch('${item.portId}')">⚔️ ท้าประลอง ${govName} (Lv.${item.lv})</button>
+          </div>
+        </div>`;
+      });
+    } else {
+      html += `<div style="font-size:11px;color:#c9bca3;margin-bottom:8px;">สู้บอสเจ้าเมืองต่อเนื่องหลายด่าน (ฟื้น HP/MP +35% ระหว่างด่าน • ถอนตัวกลางคันยังได้รางวัลบางส่วน) ฟาร์มผลึกอโนดาตและยันต์คุ้มครองได้เร็วที่สุด!</div>`;
+      BOSS_RUSH_TIERS.forEach(tier => {
+        const clears = (G.arenaStats.rushCleared && G.arenaStats.rushCleared[tier.id]) || 0;
+        const stagePills = tier.stages.map((st, idx) => {
+          const p = (typeof PORTS !== 'undefined') ? PORTS[st.portId] : null;
+          const cName = (p && p.name) || st.portId;
+          return `<span style="display:inline-block;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.07);border:1px solid rgba(240,194,89,0.28);font-size:10.5px;color:#f2dfbc;margin:2px 3px 2px 0;">${idx + 1}. ${cName} Lv.${st.lv}</span>`;
+        }).join('');
+        const rw = tier.rewards;
+        html += `<div class="dungeon-card ${clears > 0 ? 'cleared' : ''}" style="padding:10px 11px;margin-bottom:9px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:13px;color:${clears>0?'#8ef5ae':'#ffe28a'};">${tier.badge} ${tier.name}</strong>
+            <span class="tag">${tier.stages.length} ด่าน${clears > 0 ? ` • ✓ ${clears}` : ''}</span>
+          </div>
+          <div style="font-size:11px;color:#c6d1e0;margin-top:3px;">${tier.desc}</div>
+          <div style="margin-top:6px;">${stagePills}</div>
+          <div style="font-size:11px;color:#9ef2b8;margin-top:6px;margin-bottom:8px;">
+            🏆 รางวัลพิชิตครบ: 💎 ผลึกอโนดาต x${rw.crystal} • 🛡️ ยันต์ x${rw.wards} • 🍑 นารีผล x${rw.nariphon}${rw.nectar > 0 ? ` • 💧 น้ำทิพย์ x${rw.nectar}` : ''} • 🪙 ${rw.silver.toLocaleString()}
+          </div>
+          <button class="btn-primary" style="width:100%;padding:8px;font-size:12.5px;" onclick="startBossRush('${tier.id}')">🔥 เริ่ม ${tier.name} (${tier.stages.length} ด่าน)</button>
+        </div>`;
+      });
+    }
+    return html;
+  };
+
+  window.openBossArenaModal = function(subTab) {
+    if (subTab) window.__arenaSubTab = subTab;
+    if (typeof window.openEndgameHubModal === 'function') {
+      window.openEndgameHubModal('arena');
+    }
+  };
+
+  function wrapEndgameHubForArena() {
+    if (typeof window.openEndgameHubModal !== 'function' || window.openEndgameHubModal.__p22Wrapped) return;
+    const origOpenHub = window.openEndgameHubModal;
+    const wrapped = function(tab = 'dungeons') {
+      if ((typeof G === 'undefined' || !G)) return;
+      if (tab === 'arena') {
+        ensureInlandLoadedThen(() => {
+          const cx = (typeof getCodexStats === 'function') ? getCodexStats() : { pct: 0 };
+          const tabsHtml = `
+            <div style="display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap;">
+              <button class="btn-secondary" style="flex:1;min-width:60px;padding:7px 4px;font-size:11px;" onclick="openEndgameHubModal('dungeons')">🏛️ ดันเจียน</button>
+              <button class="btn-secondary" style="flex:1;min-width:56px;padding:7px 4px;font-size:11px;" onclick="openEndgameHubModal('tower')">🗼 หอคอย</button>
+              <button class="btn-primary" style="flex:1.15;min-width:74px;padding:7px 4px;font-size:11px;" onclick="openEndgameHubModal('arena')">⚔️ สังเวียนบอส</button>
+              <button class="btn-secondary" style="flex:1;min-width:58px;padding:7px 4px;font-size:11px;" onclick="openEndgameHubModal('mythic')">✨ ตำนาน</button>
+              <button class="btn-secondary" style="flex:1;min-width:68px;padding:7px 4px;font-size:11px;" onclick="openEndgameHubModal('codex')">📚 ${cx.pct}%</button>
+            </div>`;
+          if (typeof openModal === 'function') {
+            openModal('⚔️ สังเวียนท้าประลองบอส & Boss Rush', tabsHtml + window.renderBossArenaTabHtml(window.__arenaSubTab || 'rematch'));
+          }
+        });
+        return;
+      }
+      // Call original hub modal, then inject the 5th Arena tab into its rendered modal body
+      const res = origOpenHub.apply(this, arguments);
+      try {
+        const mb = document.getElementById('modal-body');
+        if (mb && !mb.querySelector('[data-p22-arena-tab]')) {
+          const towerBtn = mb.querySelector("button[onclick*=\"openEndgameHubModal('tower')\"]");
+          if (towerBtn && towerBtn.parentNode) {
+            const bar = towerBtn.parentNode;
+            bar.style.flexWrap = 'wrap';
+            bar.style.gap = '4px';
+            const arenaBtn = document.createElement('button');
+            arenaBtn.className = 'btn-secondary';
+            arenaBtn.setAttribute('data-p22-arena-tab', '1');
+            arenaBtn.style.cssText = 'flex:1.15;min-width:74px;padding:7px 4px;font-size:11px;';
+            arenaBtn.textContent = '⚔️ สังเวียนบอส';
+            arenaBtn.onclick = function() { window.openEndgameHubModal('arena'); };
+            towerBtn.insertAdjacentElement('afterend', arenaBtn);
+          }
+        }
+      } catch (_e) {}
+      return res;
+    };
+    wrapped.__p22Wrapped = true;
+    window.openEndgameHubModal = wrapped;
+  }
+
+  wrapEndgameHubForArena();
+  if (typeof window.ensureExpansionLoaded === 'function' && !window.__p22HookedLazy) {
+    window.__p22HookedLazy = true;
+    const origEnsure = window.ensureExpansionLoaded;
+    window.ensureExpansionLoaded = function() {
+      return Promise.resolve(origEnsure.apply(this, arguments)).then(ok => {
+        if (ok) { wrapEndgameHubForArena(); registerArenaBattleHook(); }
+        return ok;
+      });
+    };
+  }
+})();
+</script>
+
+
+<script>
+// ==================== PHASE 23: COMPREHENSIVE BUGFIX & HARDENING (v68) ====================
+(function(){
+  if (window.__PHASE_23_BUGFIX_V68__) return;
+  window.__PHASE_23_BUGFIX_V68__ = true;
+
+  // 1. Suppress colliding showBossDropPopup during Phase 22 Boss Arena / Boss Rush
+  if (typeof window.showBossDropPopup === 'function' && !window.showBossDropPopup.__p23Wrapped) {
+    const origShowBossDrop = window.showBossDropPopup;
+    const wrapped = function() {
+      if (window.__suppressArenaBossDropPopup) {
+        window.__suppressArenaBossDropPopup = false;
+        return;
+      }
+      return origShowBossDrop.apply(this, arguments);
+    };
+    wrapped.__p23Wrapped = true;
+    window.showBossDropPopup = wrapped;
+  }
+
+  if (window.END_BATTLE_PIPELINE && typeof window.END_BATTLE_PIPELINE.register === 'function') {
+    window.END_BATTLE_PIPELINE.register('phase23_arena_drop_guard', {
+      before(won, ctx) {
+        if (won && typeof B !== 'undefined' && B && B.cfg && B.cfg.arenaType) {
+          window.__suppressArenaBossDropPopup = true;
+          // Auto-clear safety flag after 2s in case no boss drop occurred
+          setTimeout(() => { window.__suppressArenaBossDropPopup = false; }, 2000);
+        }
+      }
+    }, 10);
+  }
+
+  // 2. Complete SPECIES_SIZE for all 28 previously unmapped regional/evolved species
+  const EXTRA_SPECIES_SIZES = {
+    pet_kwang_thong: 'M',
+    evo_maruk_thong: 'L',
+    pet_paksa_sawan: 'M',
+    evo_karavek: 'L',
+    pet_matchanu: 'M',
+    evo_wanorn_samut: 'L',
+    pet_akki_wihok: 'M',
+    evo_garuda_suriyan: 'L',
+    pet_naga_noi: 'M',
+    evo_naga_suwan: 'L',
+    pet_pla_dab: 'S',
+    pet_ma_nam: 'S',
+    pet_maeng_kaphrun: 'S',
+    pet_loma_phueak: 'M',
+    pet_wan_asura: 'L',
+    pet_chamot: 'S',
+    pet_nok_ngueak: 'M',
+    pet_jong_ang_thong: 'M',
+    pet_kilen_fai: 'L',
+    pet_hong_ngoen: 'M',
+    pet_chang_sido: 'L',
+    pet_kai_luang: 'S',
+    pet_ma_silalaeng: 'M',
+    pet_kwang_pha: 'M',
+    pet_waree_kunchon: 'L',
+    pet_kochasi_songkhwae: 'L',
+    pet_sinha_sukhothai: 'L',
+    pet_mom_lanna: 'L'
+  };
+
+  // Elemental tactical skill pools from the 72 PET_SKILLS (for late-registered P28 / lazy-loaded species)
+  const ELEM_SKILL_POOLS = {
+    'พสุธา': ['ram', 'earth_fang', 'stone_hide', 'tusk_gore', 'rend_bite', 'royal_roar', 'lion_flame'],
+    'วารี':  ['water_jet', 'aqua_fang', 'aqua_mend', 'wave_crash', 'monsoon', 'pearl_bless', 'hera_deluge'],
+    'เวหา':  ['peck', 'breeze_peck', 'wind_slash', 'gale_gust', 'swift_step', 'tempest_wing', 'sky_tempest'],
+    'อัคคี': ['pounce', 'rend_bite', 'lion_flame', 'royal_roar', 'kilen_blaze', 'stone_hide', 'heal_pulse'],
+    'default': ['ram', 'pounce', 'rend_bite', 'stone_hide', 'heal_pulse', 'royal_roar', 'mystic_ward']
+  };
+
+  window.syncAllSpeciesSpritesSizesAndSkills = function() {
+    if (typeof SPECIES === 'undefined' || !SPECIES) return;
+
+    // 2a. Preload missing overworld following sprites into spriteImgs[spId] (fixes all 30 P28 species)
+    if (typeof spriteImgs !== 'undefined' && spriteImgs) {
+      for (const [spId, sp] of Object.entries(SPECIES)) {
+        if (!sp || !sp.img || typeof sp.img !== 'string') continue;
+        const cur = spriteImgs[spId];
+        if (!cur || !cur.src) {
+          const im = new Image();
+          im.src = sp.img;
+          spriteImgs[spId] = im;
+        }
+      }
+    }
+
+    // 2b. Populate missing SPECIES_SIZE entries (118/118 coverage)
+    if (typeof SPECIES_SIZE !== 'undefined' && SPECIES_SIZE) {
+      Object.assign(SPECIES_SIZE, EXTRA_SPECIES_SIZES);
+      for (const [spId, sp] of Object.entries(SPECIES)) {
+        if (!SPECIES_SIZE[spId]) {
+          SPECIES_SIZE[spId] = (sp && sp.stage >= 3) ? 'L' : ((sp && sp.stage === 1) ? 'S' : 'M');
+        }
+      }
+    }
+
+    // 2c. Guarantee all 118 species (including DOMContentLoaded P28 & lazy-loaded inland species) have >= 6 valid PET_SKILLS
+    if (typeof PET_SKILLS !== 'undefined' && PET_SKILLS) {
+      const reqLvs = [1, 4, 8, 14, 22, 32, 44];
+      for (const [spId, sp] of Object.entries(SPECIES)) {
+        if (!sp) continue;
+        if (!Array.isArray(sp.learnset)) sp.learnset = [];
+        // Remove any invalid/duplicate skill IDs
+        const seen = new Set();
+        sp.learnset = sp.learnset.filter(e => e && e.id && PET_SKILLS[e.id] && !seen.has(e.id) && seen.add(e.id));
+        if (sp.learnset.length < 6) {
+          const pool = ELEM_SKILL_POOLS[sp.elem] || ELEM_SKILL_POOLS.default;
+          const fallback = ELEM_SKILL_POOLS.default;
+          const candidates = pool.concat(fallback);
+          for (const skId of candidates) {
+            if (sp.learnset.length >= 6) break;
+            if (PET_SKILLS[skId] && !seen.has(skId)) {
+              seen.add(skId);
+              const nextReq = reqLvs[Math.min(sp.learnset.length, reqLvs.length - 1)];
+              sp.learnset.push({ id: skId, reqLv: nextReq });
+            }
+          }
+          sp.learnset.sort((a, b) => (a.reqLv || 1) - (b.reqLv || 1));
+        }
+      }
+    }
+  };
+
+  // Run now, after DOMContentLoaded (after P28 injects its 30 species), and after lazy expansion loads
+  window.syncAllSpeciesSpritesSizesAndSkills();
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('DOMContentLoaded', () => {
+      window.syncAllSpeciesSpritesSizesAndSkills();
+      setTimeout(() => window.syncAllSpeciesSpritesSizesAndSkills(), 60);
+    });
+  }
+  if (typeof window.ensureExpansionLoaded === 'function' && !window.__p23HookedLazy) {
+    window.__p23HookedLazy = true;
+    const origEnsure = window.ensureExpansionLoaded;
+    window.ensureExpansionLoaded = function() {
+      return Promise.resolve(origEnsure.apply(this, arguments)).then(ok => {
+        if (ok) window.syncAllSpeciesSpritesSizesAndSkills();
+        return ok;
+      });
+    };
+  }
+})();
+</script>
+
+
+<script>
+// ==================== PHASE 24: BOX ROLE/EVO FILTER, PET NICKNAMES, BOSS TAUNTS & MID-GAME SILVER (v69) ====================
+(function(){
+  if (window.__PHASE_24_V69_INIT__) return;
+  window.__PHASE_24_V69_INIT__ = true;
+
+  // ---------- 1. PET NICKNAME HELPERS & IN-GAME RENAME MODAL ----------
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  window.getPetDisplayName = function(p) {
+    if (!p) return '';
+    const nick = (typeof p.nickname === 'string') ? p.nickname.trim() : '';
+    if (nick) return nick;
+    const sp = (typeof SPECIES !== 'undefined' && p.species) ? SPECIES[p.species] : null;
+    return (sp && sp.name) || p.name || p.species || '';
+  };
+
+  function findPetByUid(uid) {
+    if (typeof G === 'undefined' || !G) return null;
+    return (G.party || []).find(x => x && x.uid === uid) || (G.box || []).find(x => x && x.uid === uid) || null;
+  }
+
+  window.openRenamePetModal = function(uid, returnTab) {
+    const p = findPetByUid(uid);
+    if (!p || typeof openModal !== 'function') return;
+    const sp = (typeof SPECIES !== 'undefined' && SPECIES[p.species]) ? SPECIES[p.species] : { name: p.species, img: '' };
+    const curNick = (typeof p.nickname === 'string') ? p.nickname : '';
+    const safeTab = returnTab === 'box' ? 'box' : 'pets';
+    const body = `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:rgba(0,0,0,0.28);border:1px solid rgba(240,194,89,0.35);margin-bottom:10px;">
+        ${sp.img ? `<img src="${sp.img}" style="width:48px;height:48px;object-fit:contain;flex-shrink:0;">` : ''}
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#ffe28a;">${escHtml(window.getPetDisplayName(p))}</div>
+          <div style="font-size:11px;color:#b8c7dc;">สายพันธุ์เดิม: ${escHtml(sp.name)} • Lv.${p.lv}</div>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:#e8d9be;margin-bottom:6px;">ตั้งชื่อเล่นให้สัตว์คู่ใจ (สูงสุด 18 ตัวอักษร • แสดงทั้งในทีม คอก และฉากต่อสู้):</div>
+      <input id="p24-nick-input" type="text" maxlength="18" placeholder="เช่น เจ้าด่าง, พญาไฟ, น้องส้ม..." value="${escHtml(curNick)}"
+        style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid rgba(240,194,89,0.55);background:rgba(15,10,6,0.88);color:#fff2d0;font-size:13px;margin-bottom:10px;">
+      <div style="display:flex;gap:6px;">
+        <button class="btn-primary" style="flex:1.4;padding:8px;font-size:12px;" onclick="savePetNickname('${p.uid}', '${safeTab}')">💾 บันทึกชื่อเล่น</button>
+        <button class="btn-secondary" style="flex:1;padding:8px;font-size:11.5px;" onclick="clearPetNickname('${p.uid}', '${safeTab}')">↩️ ชื่อเดิม</button>
+        <button class="btn-secondary" style="padding:8px 10px;font-size:11.5px;" onclick="openTeamSkillModal('${safeTab}', '${p.uid}')">ยกเลิก</button>
+      </div>`;
+    openModal('✏️ ตั้งชื่อเล่นสัตว์คู่ใจ', body);
+    setTimeout(() => {
+      const inp = document.getElementById('p24-nick-input');
+      if (inp && typeof inp.focus === 'function') inp.focus();
+    }, 30);
+  };
+
+  window.savePetNickname = function(uid, returnTab) {
+    const p = findPetByUid(uid);
+    if (!p) return;
+    const inp = document.getElementById('p24-nick-input');
+    const raw = inp ? String(inp.value || '').trim().slice(0, 18) : '';
+    p.nickname = raw;
+    p.name = window.getPetDisplayName(p);
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    if (typeof saveGame === 'function') saveGame(true);
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof showToast === 'function') {
+      showToast(raw ? `✏️ ตั้งชื่อเล่นเป็น "${raw}" เรียบร้อย!` : `↩️ กลับไปใช้ชื่อสายพันธุ์เดิม "${p.name}"`);
+    }
+    if (typeof openTeamSkillModal === 'function') openTeamSkillModal(returnTab === 'box' ? 'box' : 'pets', uid);
+  };
+
+  window.clearPetNickname = function(uid, returnTab) {
+    const p = findPetByUid(uid);
+    if (!p) return;
+    p.nickname = '';
+    p.name = window.getPetDisplayName(p);
+    if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
+    if (typeof saveGame === 'function') saveGame(true);
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof showToast === 'function') showToast(`↩️ กลับไปใช้ชื่อเดิม "${p.name}"`);
+    if (typeof openTeamSkillModal === 'function') openTeamSkillModal(returnTab === 'box' ? 'box' : 'pets', uid);
+  };
+
+  // Wrap wrapAllyPet so battle units use nickname automatically
+  if (typeof window.wrapAllyPet === 'function' && !window.wrapAllyPet.__p24Wrapped) {
+    const origWrapAllyPet = window.wrapAllyPet;
+    const wrappedAlly = function(p, slotIdx) {
+      const u = origWrapAllyPet.apply(this, arguments);
+      if (u && p) u.name = window.getPetDisplayName(p);
+      return u;
+    };
+    wrappedAlly.__p24Wrapped = true;
+    window.wrapAllyPet = wrappedAlly;
+  }
+
+  // ---------- 2. UPGRADED BOX FILTER (ROLE + CAN-EVOLVE + NICKNAME) ----------
+  function canSpeciesEvolve(sp) {
+    if (!sp) return false;
+    return !!(sp.evoNormal || sp.evoRelic || sp.evolvesTo);
+  }
+
+  function isPetEvoReady(p, sp) {
+    if (!canSpeciesEvolve(sp)) return false;
+    const reqLv = sp.evoLv || 15;
+    return (p.lv || 1) >= reqLv;
+  }
+
+  function isPetAlreadyEvolved(p, sp) {
+    if (!sp) return false;
+    return (sp.stage && sp.stage >= 3) || String(p.species || '').startsWith('evo_');
+  }
+
+  function isPetUltUnlocked(p, sp) {
+    if (typeof window.isPetUltimateReady === 'function') {
+      try { return !!window.isPetUltimateReady(p); } catch (_) {}
+    }
+    return (p.lv || 1) >= 20;
+  }
+
+  // Ensure extended box filter state fields
+  window._boxFilterState = Object.assign(
+    { query: '', elem: 'all', role: 'all', sort: 'recent', onlyEvo: false, onlyCanEvo: false, onlyUlt: false },
+    window._boxFilterState || {}
+  );
+
+  // Override renderBoxPetList with Role + Can-Evolve + Nickname support
+  window.renderBoxPetList = function() {
+    if (typeof G === 'undefined' || !G) return;
+    const listEl = document.getElementById('box-pet-list');
+    const countEl = document.getElementById('box-count-label');
+    if (!listEl) return;
+
+    const st = window._boxFilterState;
+    const q = String(st.query || '').trim().toLowerCase();
+    const allBox = (G.box || []).map((p, idx) => {
+      const sp = (typeof SPECIES !== 'undefined' && SPECIES[p.species]) ? SPECIES[p.species] : { name: p.species, elem: 'กายภาพ', img: '' };
+      const roleObj = (typeof window.getPetRole === 'function') ? window.getPetRole(p) : { id: 'striker', icon: '⚔️', name: 'โจมตี', color: '#fca5a5', bg: 'rgba(115,28,28,0.85)' };
+      const traitObj = (typeof window.ensurePetTrait === 'function') ? window.ensurePetTrait(p) : null;
+      return { p, sp, idx, roleObj, traitObj, canEvo: canSpeciesEvolve(sp), evoReady: isPetEvoReady(p, sp) };
+    });
+
+    const filtered = allBox.filter(({ p, sp, roleObj, traitObj, canEvo }) => {
+      if (st.elem && st.elem !== 'all' && sp.elem !== st.elem) return false;
+      if (st.role && st.role !== 'all' && roleObj.id !== st.role) return false;
+      if (st.onlyEvo && !isPetAlreadyEvolved(p, sp)) return false;
+      if (st.onlyCanEvo && !canEvo) return false;
+      if (st.onlyUlt && !isPetUltUnlocked(p, sp)) return false;
+      if (q) {
+        const hay = [
+          p.nickname || '',
+          sp.name || '',
+          sp.elem || '',
+          roleObj.name || '',
+          traitObj ? traitObj.name : ''
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      // When filtering Can-Evolve, float Evo-Ready pets to the top!
+      if (st.onlyCanEvo && a.evoReady !== b.evoReady) return a.evoReady ? -1 : 1;
+      const pa = a.p, pb = b.p, sa = a.sp, sb = b.sp;
+      switch (st.sort) {
+        case 'lv_desc': return (pb.lv || 1) - (pa.lv || 1) || b.idx - a.idx;
+        case 'lv_asc':  return (pa.lv || 1) - (pb.lv || 1) || b.idx - a.idx;
+        case 'atk_desc': return (pb.atk || 0) - (pa.atk || 0) || (pb.lv || 1) - (pa.lv || 1);
+        case 'hp_desc':  return (pb.maxHp || 0) - (pa.maxHp || 0) || (pb.lv || 1) - (pa.lv || 1);
+        case 'spd_desc': return (pb.spd || 0) - (pa.spd || 0) || (pb.lv || 1) - (pa.lv || 1);
+        case 'name_asc': return String(window.getPetDisplayName(pa)).localeCompare(String(window.getPetDisplayName(pb)), 'th');
+        case 'recent':
+        default: return b.idx - a.idx;
+      }
+    });
+
+    if (countEl) countEl.textContent = `แสดง ${filtered.length} / ${allBox.length} ตัว`;
+
+    if (!allBox.length) {
+      listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">ยังไม่มีสัตว์เลี้ยงในคอกหิมพานต์</div>`;
+      return;
+    }
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">ไม่พบสัตว์ที่ตรงกับเงื่อนไขที่ค้นหา</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(({ p, sp, roleObj, traitObj, canEvo, evoReady }) => {
+      const dispName = window.getPetDisplayName(p);
+      const hasNick = !!(p.nickname && p.nickname.trim());
+      const evo = isPetAlreadyEvolved(p, sp);
+      const ult = isPetUltUnlocked(p, sp);
+      const evoBadge = canEvo
+        ? (evoReady
+            ? `<span class="tag" style="font-size:9.5px;padding:1px 5px;background:rgba(196,136,24,0.28);border-color:#f0c259;color:#ffe680;">🌟 พร้อมวิวัฒน์!</span>`
+            : `<span class="tag" style="font-size:9.5px;padding:1px 5px;border-color:#6fb3ff;color:#9fd0ff;">🌱 วิวัฒน์ Lv.${sp.evoLv || '?'}</span>`)
+        : '';
+      return `<div class="card row-between" style="gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+          <img src="${sp.img}" style="width:44px; height:44px; object-fit:contain; flex-shrink:0;">
+          <div style="min-width:0;">
+            <div style="font-weight:700; font-size:12.5px; color:#fff2d0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${evo ? '✨ ' : ''}${escHtml(dispName)}${hasNick ? ` <span style="font-size:10px;color:#b8c7dc;font-weight:400;">(${escHtml(sp.name)})</span>` : ''} <span style="color:var(--gold);">Lv.${p.lv}</span>
+            </div>
+            <div style="font-size:10.5px; color:var(--muted); margin-top:1px;">
+              ${sp.elem} • HP ${p.hp}/${p.maxHp}${p.atk ? ` • ATK ${p.atk}` : ''}${p.spd ? ` • SPD ${p.spd}` : ''}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;">
+              <span class="tag" style="font-size:9.5px;padding:1px 5px;background:${roleObj.bg};color:${roleObj.color};border-color:${roleObj.color};">${roleObj.icon} ${roleObj.name}</span>
+              ${evoBadge}
+              ${traitObj ? `<span class="tag" style="font-size:9.5px; padding:1px 5px;">${traitObj.name}</span>` : ''}
+              ${ult ? `<span class="tag" style="font-size:9.5px; padding:1px 5px; border-color:#f0c259; color:#ffe699;">⚡ อัลติพร้อม</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+          <button class="btn-secondary" style="padding:5px 8px;font-size:11px;" onclick="moveFromBox('${p.uid}')">นำเข้าทีม</button>
+          <button class="mini-btn" style="padding:3px 6px;font-size:10px;" onclick="openRenamePetModal('${p.uid}','box')">✏️ ชื่อเล่น</button>
+        </div>
+      </div>`;
+    }).join('');
+  };
+
+  if (window.TEAM_SKILL_MODAL_PIPELINE && typeof window.TEAM_SKILL_MODAL_PIPELINE.register === 'function') {
+    window.TEAM_SKILL_MODAL_PIPELINE.register('phase24_box_role_evo_and_nickname', {
+      after(tab) {
+        if (typeof G === 'undefined' || !G) return;
+        const body = document.getElementById('modal-body');
+        if (!body) return;
+
+        if (tab === 'box') {
+          const st = window._boxFilterState;
+          const selectRow = body.querySelector('.box-select-row');
+          if (selectRow && !document.getElementById('box-role-select')) {
+            const roleSel = document.createElement('select');
+            roleSel.id = 'box-role-select';
+            roleSel.className = 'box-select';
+            roleSel.innerHTML = `
+              <option value="all" ${st.role==='all'?'selected':''}>สายสกิล: ทุกสาย</option>
+              <option value="tank" ${st.role==='tank'?'selected':''}>🛡️ แทงค์</option>
+              <option value="striker" ${st.role==='striker'?'selected':''}>⚔️ โจมตี</option>
+              <option value="support" ${st.role==='support'?'selected':''}>🌿 ซัพพอร์ต</option>
+              <option value="control" ${st.role==='control'?'selected':''}>🌀 ควบคุม</option>`;
+            roleSel.onchange = () => { st.role = roleSel.value; window.renderBoxPetList(); };
+            selectRow.appendChild(roleSel);
+          }
+
+          const evoBtn = document.getElementById('box-evo-btn');
+          if (evoBtn && evoBtn.parentNode && !document.getElementById('box-canevo-btn')) {
+            const canEvoCount = (G.box || []).filter(p => typeof SPECIES !== 'undefined' && canSpeciesEvolve(SPECIES[p.species])).length;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'box-canevo-btn';
+            btn.className = 'box-pill-btn' + (st.onlyCanEvo ? ' active' : '');
+            btn.textContent = `🌱 วิวัฒน์ได้ (${canEvoCount})`;
+            btn.onclick = () => {
+              st.onlyCanEvo = !st.onlyCanEvo;
+              btn.classList.toggle('active', st.onlyCanEvo);
+              window.renderBoxPetList();
+            };
+            evoBtn.insertAdjacentElement('beforebegin', btn);
+          }
+
+          const clr = document.getElementById('box-clear-btn');
+          if (clr && !clr.__p24Bound) {
+            clr.__p24Bound = true;
+            const origClr = clr.onclick;
+            clr.onclick = function() {
+              st.role = 'all';
+              st.onlyCanEvo = false;
+              const rs = document.getElementById('box-role-select');
+              if (rs) rs.value = 'all';
+              const cb = document.getElementById('box-canevo-btn');
+              if (cb) cb.classList.remove('active');
+              if (typeof origClr === 'function') origClr.apply(this, arguments);
+              else window.renderBoxPetList();
+            };
+          }
+
+          const inp = document.getElementById('box-search-input');
+          if (inp) inp.placeholder = '🔍 ค้นหาชื่อเล่น, ชื่อสัตว์, ธาตุ, สายสกิล...';
+
+          window.renderBoxPetList();
+        } else if (tab === 'pets') {
+          // Display nicknames & add ✏️ ชื่อเล่น buttons on party cards
+          const party = G.party || [];
+          party.forEach((p, idx) => {
+            if (!p) return;
+            const row = body.querySelector(`[onclick*="openTeamSkillModal('pets','${p.uid}')"]`);
+            if (!row) return;
+            const sp = (typeof SPECIES !== 'undefined' && SPECIES[p.species]) ? SPECIES[p.species] : null;
+            if (p.nickname && p.nickname.trim() && sp) {
+              const strongEl = row.querySelector('strong');
+              if (strongEl && !strongEl.dataset.p24Nick) {
+                strongEl.dataset.p24Nick = '1';
+                const lvTxt = p.lv >= (typeof MAX_LV !== 'undefined' ? MAX_LV : 80) ? `Lv.${p.lv} MAX` : `Lv.${p.lv}/${typeof MAX_LV !== 'undefined' ? MAX_LV : 80}`;
+                strongEl.innerHTML = `${idx === 0 ? '⭐ ' : ''}${escHtml(p.nickname.trim())} <span style="font-size:10.5px;color:#b8c7dc;font-weight:400;">(${escHtml(sp.name)})</span> ${lvTxt}`;
+              }
+            }
+            const btnCol = row.lastElementChild;
+            if (btnCol && !btnCol.querySelector('[data-p24-rename]')) {
+              const rBtn = document.createElement('button');
+              rBtn.className = 'mini-btn';
+              rBtn.setAttribute('data-p24-rename', '1');
+              rBtn.textContent = '✏️ ชื่อเล่น';
+              rBtn.onclick = function(ev) {
+                if (ev && ev.stopPropagation) ev.stopPropagation();
+                window.openRenamePetModal(p.uid, 'pets');
+              };
+              btnCol.appendChild(rBtn);
+            }
+          });
+        }
+      }
+    }, 40);
+  }
+
+  // ---------- 3. BOSS ARENA PRE-BATTLE TAUNTS (ALL 14 GOVERNORS) ----------
+  const ARENA_GOV_TAUNTS = {
+    ayothaya:     'เจ้ากล้าท้าทายคมดาบแห่งกรุงศรีอยุธยาอีกครั้งรึ? มาดูกันว่าสัตว์หิมพานต์ของเจ้าจะต้านได้กี่เพลง!',
+    chanthabun:   'สายลมบูรพาและพายุแห่งจันทบูรพร้อมกลืนกินผู้ประมาท... แสดงฝีมือที่แท้จริงของเจ้ามา!',
+    nakhon:       'ศาสตราอาคมแห่งนครศรีธรรมราชไม่เคยอ่อนข้อให้ใคร ตั้งรับให้มั่นล่ะเจ้าวาณิช!',
+    songkhla:     'คลื่นลมทะเลสาบสงขลาวันนี้ดุดันกว่าที่เจ้าเคยเจอ เตรียมทีม 5 ตัวของเจ้าไว้ให้ดี!',
+    pattani:      'กริชเก้าคลื่นแห่งปักษ์ใต้จะทดสอบความเฉียบคมของทีมเจ้า ณ สังเวียนแห่งนี้!',
+    malacca:      'สุลต่านแห่งช่องแคบไม่เคยพ่ายซ้ำสอง วันนี้ข้าจะทวงศักดิ์ศรีคืนให้สิ้น!',
+    marid:        'ลมมรสุมอันดามันพัดแรงขึ้นแล้ว... อย่าหวังว่าจะผ่านท่าเรือมะริดไปได้ง่ายๆ!',
+    tenasserim:   'ขุนเขาตะนาวศรีแข็งแกร่งดุจศิลา ถ้าเจาะเกราะข้าไม่เข้า ก็จงถอยกลับไปเสีย!',
+    thalang:      'ศึกถลางครั้งนี้ไม่มีคำว่าออมมือ สัตว์คู่ใจของข้ากระหายการประลองเต็มทีแล้ว!',
+    kanchanaburi: 'ประตูสู่หัวเมืองเหนือไม่ได้เปิดให้คนอ่อนแอ ก้าวข้ามด่านกาญจนบุรีให้ได้ก่อนเถิด!',
+    phitsanulok:  'คชสีห์สองแควคำรามก้องแล้ว! มาวัดกันดูว่ากลยุทธ์ของเจ้าจะเหนือกว่าข้าหรือไม่!',
+    sukhothai:    'ศิลาจารึกแห่งสุโขทัยจะบันทึกชื่อผู้ชนะเพียงหนึ่งเดียว... จงทุ่มสุดกำลัง!',
+    chiangmai:    'หมอกหนาวแห่งล้านนาและพญามอมพร้อมพิพากษาเจ้าแล้ว อย่ากะพริบตาแม้แต่วินาทีเดียว!',
+    laplae:       'เจ้ากลับมาเยือนเมืองลับแลในร่างเต็มกำลัง... จงพิสูจน์ว่าเจ้าคู่ควรกับตำแหน่งเจ้าแห่งหิมพานต์!'
+  };
+  window.ARENA_GOV_TAUNTS = ARENA_GOV_TAUNTS;
+
+  if (typeof window.startBattle === 'function' && !window.startBattle.__p24TauntWrapped) {
+    const origStartBattle = window.startBattle;
+    const wrappedStart = function(cfg) {
+      const res = origStartBattle.apply(this, arguments);
+      try {
+        if (cfg && cfg.arenaType && cfg.arenaPortId) {
+          const taunt = ARENA_GOV_TAUNTS[cfg.arenaPortId];
+          const port = (typeof PORTS !== 'undefined') ? PORTS[cfg.arenaPortId] : null;
+          const govName = (port && port.gov && port.gov.name) || 'เจ้าเมือง';
+          if (taunt) {
+            const msgEl = document.getElementById('battle-msg');
+            if (msgEl) msgEl.textContent = `🗣️ ${govName}: "${taunt}"`;
+            if (typeof showToast === 'function') {
+              showToast(`🗣️ ${govName}: "${taunt}"`);
+            }
+          }
+        }
+      } catch (_e) {}
+      return res;
+    };
+    wrappedStart.__p24TauntWrapped = true;
+    window.startBattle = wrappedStart;
+  }
+
+  // ---------- 4. MID-GAME SILVER CURVE SMOOTHING (Lv.15–46 PRE-NORTH) ----------
+  if (window.END_BATTLE_PIPELINE && typeof window.END_BATTLE_PIPELINE.register === 'function') {
+    window.END_BATTLE_PIPELINE.register('phase24_midgame_silver_smooth', {
+      before(won, ctx) {
+        if (won && typeof B !== 'undefined' && B && B.cfg) {
+          ctx.p24Kind = String(B.cfg.kind || 'wild').toLowerCase();
+          ctx.p24Arena = !!B.cfg.arenaType;
+          ctx.p24BaseSilver = Number(B.cfg.rewardSilver || 80);
+          ctx.p24AvgLv = (B.enemies && B.enemies.length)
+            ? (B.enemies.reduce((s, e) => s + (e.lv || 1), 0) / B.enemies.length)
+            : 1;
+        }
+      },
+      after(won, ctx) {
+        if (!won || !ctx || ctx.p24Arena || typeof G === 'undefined' || !G || !G.hero) return;
+        const hLv = G.hero.lv || 1;
+        const govs = (G.defeatedGovs || []).length;
+        // Smooth mid-game stretch (Hero Lv.15-46 & before clearing Laplae/Northern endgame)
+        if (hLv >= 15 && hLv <= 46 && govs < 10 && ctx.p24AvgLv >= 14 && ctx.p24AvgLv <= 48) {
+          const bonus = Math.min(900, Math.max(90, Math.round(ctx.p24BaseSilver * 0.35 + ctx.p24AvgLv * 3)));
+          G.silver = (G.silver || 0) + bonus;
+          if (typeof updateHUD === 'function') updateHUD();
+          if (['governor', 'miniboss', 'bounty', 'pirate', 'boss'].includes(ctx.p24Kind) && typeof showToast === 'function') {
+            showToast(`💰 เสบียงการค้ากลางเกม +${bonus.toLocaleString()} พดด้วง`);
+          }
+        }
+      }
+    }, 25);
+  }
+})();
+</script>
+
 </body>
 </html>
