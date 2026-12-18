@@ -3354,8 +3354,8 @@ window.addEventListener('keydown', (e) => {
 // ==================== 8. GBA / HD-2D RENDERER ====================
 function getDioramaCam(cw, ch) {
   const { w, h } = getSceneDims();
-  const tw = (G.scene === 'sea' || G.scene === 'sea_andaman' || G.scene === 'sea_himmapan') ? 60 : G.scene === 'island_himmapan' ? 60 : (G.scene === 'forest_training' || G.scene.startsWith('forest_')) ? 68 : 48;
-  const th = (G.scene.startsWith('town_') || G.scene === 'sea' || G.scene === 'sea_andaman' || G.scene === 'sea_himmapan' || G.scene === 'forest_training' || G.scene.startsWith('forest_') || G.scene === 'island_himmapan') ? tw : Math.round(tw * 0.78);
+  const tw = (G.scene === 'sea' || G.scene === 'sea_andaman' || G.scene === 'sea_himmapan' || G.scene === 'island_himmapan' || G.scene === 'island_himmapan_south') ? 60 : (G.scene === 'forest_training' || G.scene.startsWith('forest_')) ? 68 : 48;
+  const th = (G.scene.startsWith('town_') || G.scene === 'sea' || G.scene === 'sea_andaman' || G.scene === 'sea_himmapan' || G.scene === 'forest_training' || G.scene.startsWith('forest_') || G.scene === 'island_himmapan' || G.scene === 'island_himmapan_south') ? tw : Math.round(tw * 0.78);
   let ox = Math.round(cw / 2 - (vis.hx + 0.5) * tw);
   let oy = Math.round(ch / 2 - (vis.hy + 0.5) * th);
   const mapW = w * tw, mapH = h * th;
@@ -3380,8 +3380,10 @@ function drawLoop(ts) {
   __rafId = requestAnimationFrame(drawLoop);
   if (__tabHidden) return;
   const now = ts || performance.now();
-  const isBattle = !!document.getElementById('battle-screen')?.classList.contains('open');
-  const isTitle = !!document.getElementById('app')?.classList.contains('in-title');
+  if (!window.__bsElCache) window.__bsElCache = document.getElementById('battle-screen');
+  if (!window.__appElCache) window.__appElCache = document.getElementById('app');
+  const isBattle = !!window.__bsElCache?.classList.contains('open');
+  const isTitle = !!window.__appElCache?.classList.contains('in-title');
   if (isBattle || isTitle) { __lastFrame = now; return; }
   const isMoving = !!(G && (vis.moving > 0 || moveQueue.length > 0 || Math.abs(G.pos.x - vis.hx) > 0.008 || Math.abs(G.pos.y - vis.hy) > 0.008));
   const minInterval = isMoving ? 15 : 80; // 60fps smooth walking, 12fps cool idle
@@ -5557,7 +5559,7 @@ function sanitizeImportedSave(parsed, opts) {
   if (!parsed.cargo || typeof parsed.cargo !== 'object') parsed.cargo = {};
   if (!parsed.gearMats || typeof parsed.gearMats !== 'object') parsed.gearMats = {};
 
-  const validScenes = new Set(['sea', 'sea_andaman', 'sea_himmapan', 'island_himmapan', 'forest_training', 'village_sea']);
+  const validScenes = new Set(['sea', 'sea_andaman', 'sea_himmapan', 'island_himmapan', 'island_himmapan_south', 'forest_training', 'village_sea']);
   if (typeof PORTS !== 'undefined') Object.keys(PORTS).forEach(id => validScenes.add('town_' + id));
   if (typeof P28_FOREST_ROUTES !== 'undefined') Object.keys(P28_FOREST_ROUTES).forEach(id => validScenes.add(id));
   if (!parsed.scene || !validScenes.has(parsed.scene)) {

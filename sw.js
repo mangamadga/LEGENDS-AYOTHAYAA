@@ -2,7 +2,7 @@
 // ดึงไฟล์ล่าสุดจาก GitHub Pages เสมอเมื่อมีเน็ต และสลับใช้แคชอัตโนมัติเมื่อออฟไลน์
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v69';
+const CACHE_NAME = 'ayothaya-nf-v73';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   './game_inland.js',
   './game_phase10.js',
   './game_ultra_rare.js',
+  './game_south_island.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

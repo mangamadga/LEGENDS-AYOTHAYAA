@@ -23311,5 +23311,472 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 })();
 </script>
 
+
+<script>
+// ==================== PHASE 25: HIMMAPAN SEASONS & EQUIPPABLE TITLE PASSIVES (v70) ====================
+(function(){
+  if (window.__PHASE_25_V70_INIT__) return;
+  window.__PHASE_25_V70_INIT__ = true;
+
+  // ---------- 1. HIMMAPAN SEASONS & MONSOON SYSTEM ----------
+  const HIMMAPAN_SEASONS = [
+    {
+      id: 'summer',
+      icon: '☀️',
+      shortName: 'ร้อน',
+      name: 'คิมหันตฤดู (ฤดูร้อน)',
+      color: '#ffd26a',
+      bg: 'linear-gradient(135deg,rgba(92,50,12,0.92),rgba(42,22,10,0.92))',
+      boostGoods: ['silk', 'ceramic'],
+      goodMult: 1.25,
+      goodDesc: 'ผ้าไหมทอมือ & เครื่องสังคโลก ขายดี (+25%)',
+      boostElems: ['อัคคี', 'พสุธา'],
+      elemDesc: 'สัตว์ธาตุอัคคี & พสุธา ออกชุกชุมขึ้น',
+      flavor: 'แดดกล้าทั่วอ่าวสยาม เรือสำเภาต่างชาติกว้านซื้อผ้าไหมและเครื่องสังคโลก!'
+    },
+    {
+      id: 'rainy',
+      icon: '🌧️',
+      shortName: 'ฝน',
+      name: 'วสันตฤดู (ฤดูฝน/มรสุม)',
+      color: '#7ce8ff',
+      bg: 'linear-gradient(135deg,rgba(14,52,72,0.92),rgba(12,26,44,0.92))',
+      boostGoods: ['pepper', 'rice'],
+      goodMult: 1.30,
+      goodDesc: 'พริกไทยดำ & ข้าวสารอโยธยา ราคาพุ่ง (+30%)',
+      boostElems: ['วารี'],
+      elemDesc: 'สัตว์ธาตุวารี ออกชุกชุมขึ้น',
+      flavor: 'ลมมรสุมพัดกระหน่ำ เสบียงข้าวสารและเครื่องเทศขาดตลาด ราคาพุ่งสูง!'
+    },
+    {
+      id: 'winter',
+      icon: '❄️',
+      shortName: 'หนาว',
+      name: 'เหมันตฤดู (ฤดูหนาว)',
+      color: '#c4b5fd',
+      bg: 'linear-gradient(135deg,rgba(36,28,74,0.92),rgba(16,22,42,0.92))',
+      boostGoods: ['wood', 'tin'],
+      goodMult: 1.28,
+      goodDesc: 'ไม้ฝาง & แร่ดีบุก ขายดี (+28%)',
+      boostElems: ['เวหา', 'อัคคี'],
+      elemDesc: 'สัตว์ธาตุเวหา & อัคคี ออกชุกชุมขึ้น',
+      flavor: 'ลมหนาวพัดจากหัวเมืองเหนือ ช่างตีเหล็กและโรงย้อมกว้านซื้อแร่ดีบุกและไม้ฝาง!'
+    }
+  ];
+  const STEPS_PER_SEASON = 6;
+  window.HIMMAPAN_SEASONS = HIMMAPAN_SEASONS;
+
+  function ensureSeasonState() {
+    if (typeof G === 'undefined' || !G) return null;
+    if (!G.seasonState || typeof G.seasonState !== 'object') {
+      G.seasonState = { idx: 0, steps: 0, visited: { summer: true } };
+    }
+    if (typeof G.seasonState.idx !== 'number' || G.seasonState.idx < 0 || G.seasonState.idx >= HIMMAPAN_SEASONS.length) {
+      G.seasonState.idx = 0;
+    }
+    if (typeof G.seasonState.steps !== 'number') G.seasonState.steps = 0;
+    if (!G.seasonState.visited || typeof G.seasonState.visited !== 'object') G.seasonState.visited = {};
+    const cur = HIMMAPAN_SEASONS[G.seasonState.idx];
+    if (cur) G.seasonState.visited[cur.id] = true;
+    return G.seasonState;
+  }
+
+  window.getCurrentSeason = function() {
+    const st = ensureSeasonState();
+    return HIMMAPAN_SEASONS[st ? st.idx : 0] || HIMMAPAN_SEASONS[0];
+  };
+
+  window.advanceSeasonStep = function(amount = 1, silent = false) {
+    const st = ensureSeasonState();
+    if (!st) return;
+    st.steps += amount;
+    if (st.steps >= STEPS_PER_SEASON) {
+      st.steps = 0;
+      st.idx = (st.idx + 1) % HIMMAPAN_SEASONS.length;
+      const cur = HIMMAPAN_SEASONS[st.idx];
+      st.visited[cur.id] = true;
+      updateSeasonHudPill();
+      if (!silent && typeof showToast === 'function') {
+        showToast(`${cur.icon} เปลี่ยนฤดูกาลเป็น ${cur.name}! ${cur.goodDesc}`);
+      }
+      if (typeof window.checkAchievementsSilent === 'function') window.checkAchievementsSilent(true);
+    } else {
+      updateSeasonHudPill();
+    }
+  };
+
+  window.summonNextSeasonRitual = function() {
+    if (typeof G === 'undefined' || !G) return;
+    const cost = 500;
+    if ((G.silver || 0) < cost) {
+      if (typeof showToast === 'function') showToast(`⚠️ ต้องใช้ ${cost} พดด้วงสำหรับพิธีอัญเชิญเปลี่ยนฤดู`);
+      return;
+    }
+    G.silver -= cost;
+    const st = ensureSeasonState();
+    st.steps = 0;
+    st.idx = (st.idx + 1) % HIMMAPAN_SEASONS.length;
+    const cur = HIMMAPAN_SEASONS[st.idx];
+    st.visited[cur.id] = true;
+    if (typeof SFX !== 'undefined' && SFX.heal) SFX.heal();
+    if (typeof saveGame === 'function') saveGame(true);
+    if (typeof updateHUD === 'function') updateHUD();
+    if (typeof window.checkAchievementsSilent === 'function') window.checkAchievementsSilent(true);
+    if (typeof showToast === 'function') showToast(`🔮 อัญเชิญ ${cur.icon} ${cur.name} สำเร็จ!`);
+    window.openSeasonModal();
+  };
+
+  window.openSeasonModal = function() {
+    if (typeof G === 'undefined' || !G || typeof openModal !== 'function') return;
+    const st = ensureSeasonState();
+    const cur = window.getCurrentSeason();
+    const remain = Math.max(1, STEPS_PER_SEASON - (st.steps || 0));
+    const visitedCount = Object.keys(st.visited || {}).length;
+    const eqBonus = window.getEquippedTitleBonus();
+
+    const cardsHtml = HIMMAPAN_SEASONS.map((s, i) => {
+      const isNow = i === st.idx;
+      return `<div style="padding:9px 10px;border-radius:10px;background:${isNow ? s.bg : 'rgba(255,255,255,0.04)'};border:1px solid ${isNow ? s.color : 'rgba(255,255,255,0.12)'};margin-bottom:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:12.5px;color:${s.color};">${s.icon} ${s.name}</strong>
+          ${isNow ? '<span class="tag" style="border-color:' + s.color + ';color:' + s.color + ';">กำลังทำงาน</span>' : (st.visited[s.id] ? '<span style="font-size:10.5px;color:#8ef5ae;">✓ เคยผ่านมาแล้ว</span>' : '<span style="font-size:10.5px;color:#9aa3b2;">ยังไม่เคยพบ</span>')}
+        </div>
+        <div style="font-size:11px;color:#e8d9be;margin-top:3px;">💰 ${s.goodDesc}</div>
+        <div style="font-size:11px;color:#9ef2b8;margin-top:2px;">🐾 ${s.elemDesc}</div>
+      </div>`;
+    }).join('');
+
+    const body = `
+      <div style="padding:10px 12px;border-radius:11px;background:${cur.bg};border:1px solid ${cur.color};margin-bottom:10px;">
+        <div style="font-size:14px;font-weight:800;color:${cur.color};">${cur.icon} ปัจจุบัน: ${cur.name}</div>
+        <div style="font-size:11.5px;color:#f5ebd6;margin-top:4px;">${cur.flavor}</div>
+        <div style="font-size:11px;color:#ffdca8;margin-top:5px;">⏳ อีก ${remain} ศึก/การเดินทาง จะผลัดเปลี่ยนฤดูกาล • ผ่านมาแล้ว ${visitedCount}/3 ฤดู</div>
+      </div>
+      ${eqBonus.title ? `<div style="padding:7px 10px;border-radius:8px;background:rgba(217,164,65,0.14);border:1px solid rgba(240,194,89,0.45);margin-bottom:10px;font-size:11px;color:#ffe699;">🎖️ ฉายาที่สวมอยู่: <strong>${eqBonus.title}</strong> • ${eqBonus.label}</div>` : ''}
+      ${cardsHtml}
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn-primary" style="flex:1.4;padding:8px;font-size:12px;" onclick="summonNextSeasonRitual()">🔮 พิธีเปลี่ยนฤดูกาล (500 🪙)</button>
+        <button class="btn-secondary" style="flex:1;padding:8px;font-size:12px;" onclick="openAchievementModal('all')">🏅 ดูสมุดฉายา</button>
+      </div>`;
+    openModal('🌦️ ฤดูกาล & มรสุมหิมพานต์', body);
+  };
+
+  function updateSeasonHudPill() {
+    try {
+      const quickBar = document.querySelector('.hud-quick-btns');
+      if (!quickBar) return;
+      let btn = document.getElementById('btn-season-hud');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'btn-season-hud';
+        btn.className = 'mini-btn';
+        btn.onclick = () => window.openSeasonModal();
+        const achBtn = document.getElementById('btn-achievements');
+        if (achBtn) achBtn.insertAdjacentElement('beforebegin', btn);
+        else quickBar.appendChild(btn);
+      }
+      const cur = window.getCurrentSeason();
+      btn.textContent = `${cur.icon} ฤดู${cur.shortName}`;
+      btn.style.borderColor = cur.color;
+      btn.style.color = cur.color;
+    } catch (_e) {}
+  }
+
+  // ---------- 2. EQUIPPABLE TITLE PASSIVE BONUSES + NEW ACHIEVEMENTS ----------
+  const CUSTOM_TITLE_BONUSES = {
+    p25_gov14:        { expPct: 0.08, silverPct: 0.10, catchPct: 0,    sellPct: 0,    label: '+8% EXP • +10% พดด้วง' },
+    p25_comedy_master:{ expPct: 0,    silverPct: 0.07, catchPct: 0.05, sellPct: 0,    label: '+7% พดด้วง • +5% โอกาสจับ' },
+    p25_boss_rush_king:{ expPct: 0.10, silverPct: 0.08, catchPct: 0,   sellPct: 0,    label: '+10% EXP • +8% พดด้วง' },
+    p25_five_pets:    { expPct: 0.06, silverPct: 0,    catchPct: 0,    sellPct: 0,    label: '+6% EXP' },
+    p25_nickname_bond:{ expPct: 0.04, silverPct: 0,    catchPct: 0.06, sellPct: 0,    label: '+6% โอกาสจับ • +4% EXP' },
+    p25_season_voyager:{ expPct: 0,   silverPct: 0,    catchPct: 0,    sellPct: 0.10, label: '+10% ราคาขายสินค้าตลาด' }
+  };
+
+  const CAT_DEFAULT_BONUSES = {
+    combat:   { expPct: 0.05, silverPct: 0.05, catchPct: 0,    sellPct: 0,    label: '+5% EXP • +5% พดด้วง' },
+    himmapan: { expPct: 0,    silverPct: 0,    catchPct: 0.06, sellPct: 0,    label: '+6% โอกาสจับสัตว์' },
+    merchant: { expPct: 0,    silverPct: 0.06, catchPct: 0,    sellPct: 0.05, label: '+6% พดด้วง • +5% ราคาขายตลาด' },
+    legend:   { expPct: 0.07, silverPct: 0.07, catchPct: 0,    sellPct: 0,    label: '+7% EXP • +7% พดด้วง' }
+  };
+
+  window.getEquippedTitleBonus = function() {
+    const empty = { title: null, expPct: 0, silverPct: 0, catchPct: 0, sellPct: 0, label: '' };
+    if (typeof G === 'undefined' || !G || !G.equippedTitle) return empty;
+    const obj = (typeof window.getEquippedTitleObj === 'function') ? window.getEquippedTitleObj() : null;
+    if (!obj) return empty;
+    const base = CUSTOM_TITLE_BONUSES[obj.id] || CAT_DEFAULT_BONUSES[obj.cat] || CAT_DEFAULT_BONUSES.combat;
+    return Object.assign({ title: obj.title || obj.name }, base);
+  };
+
+  function registerPhase25Achievements() {
+    if (!Array.isArray(window.ACHIEVEMENTS)) return;
+    const comedyEvoIds = new Set(['evo_kai_fa_suwan','evo_khangkhok_thong','evo_maew_emperor','evo_mangkorn_fai_tukkae','evo_mangkorn_samut_siw','evo_maha_naga_pathapi','evo_wihok_sawan_suwan']);
+    const comedyBaseIds = new Set(['pet_kai_jae','pet_ueng_ang','pet_maew_som','pet_tukkae_rong','pet_pla_siw_ngong','pet_khingkue_muan','pet_nok_krachok_nguang']);
+    const allOwnedPets = () => (typeof G !== 'undefined' && G) ? [].concat(G.party || [], G.box || []) : [];
+
+    const newAchs = [
+      {
+        id: 'p25_gov14',
+        cat: 'legend',
+        name: 'พิชิตเจ้าเมืองครบ 14 นคร',
+        desc: 'ปราบเจ้าเมืองครบทั้ง 14 เมืองตั้งแต่อโยธยาถึงเมืองลับแล',
+        title: 'ผู้สยบ 14 นคร',
+        target: 14,
+        progress: () => (typeof G !== 'undefined' && G && Array.isArray(G.defeatedGovs)) ? G.defeatedGovs.length : 0,
+        rewardText: '+5,000 🪙 & 💎 ผลึกอโนดาต x2 • โบนัสฉายา: +8% EXP, +10% พดด้วง',
+        grant: () => { G.silver += 5000; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 2; }
+      },
+      {
+        id: 'p25_comedy_master',
+        cat: 'himmapan',
+        name: 'นักปั้นสายฮาไร้เทียมทาน',
+        desc: 'วิวัฒน์สัตว์สายฮาเป็นร่างเทพ/มังกร หรือปั้นสัตว์สายฮาถึง Lv.35+',
+        title: 'นักปั้นสายฮา',
+        target: 1,
+        progress: () => allOwnedPets().some(p => p && (comedyEvoIds.has(p.species) || (comedyBaseIds.has(p.species) && (p.lv || 1) >= 35))) ? 1 : 0,
+        rewardText: '🍑 ผลนารีผล x2 • โบนัสฉายา: +7% พดด้วง, +5% โอกาสจับ',
+        grant: () => { G.items.nariphon_fruit = (G.items.nariphon_fruit || 0) + 2; }
+      },
+      {
+        id: 'p25_boss_rush_king',
+        cat: 'combat',
+        name: 'เจ้าสังเวียน Boss Rush',
+        desc: 'พิชิตโหมด Boss Rush ในสังเวียนบอสครบทุกด่านอย่างน้อย 1 ระดับ',
+        title: 'ราชา Boss Rush',
+        target: 1,
+        progress: () => (typeof G !== 'undefined' && G && G.arenaStats && G.arenaStats.rushCleared) ? Object.values(G.arenaStats.rushCleared).reduce((a, b) => a + (b || 0), 0) : 0,
+        rewardText: '🛡️ ยันต์คุ้มครอง x2 & 💎 ผลึกอโนดาต x1 • โบนัสฉายา: +10% EXP, +8% พดด้วง',
+        grant: () => { G.gearWards = (G.gearWards || 0) + 2; G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 1; }
+      },
+      {
+        id: 'p25_five_pets',
+        cat: 'himmapan',
+        name: 'จัดทัพเบญจสัตว์',
+        desc: 'พกสัตว์เลี้ยงในทีมหลักครบ 5 ตัวพร้อมกัน',
+        title: 'จอมทัพเบญจสัตว์',
+        target: 5,
+        progress: () => (typeof G !== 'undefined' && G && Array.isArray(G.party)) ? G.party.length : 0,
+        rewardText: '+2,500 🪙 • โบนัสฉายา: +6% EXP',
+        grant: () => { G.silver += 2500; }
+      },
+      {
+        id: 'p25_nickname_bond',
+        cat: 'himmapan',
+        name: 'ตั้งชื่อเล่นให้คู่หู',
+        desc: 'ตั้งชื่อเล่นให้สัตว์คู่ใจอย่างน้อย 1 ตัวในทีมหรือคอก',
+        title: 'คู่หูร่วมสาบาน',
+        target: 1,
+        progress: () => allOwnedPets().some(p => p && typeof p.nickname === 'string' && p.nickname.trim().length > 0) ? 1 : 0,
+        rewardText: '🍑 ผลนารีผล x1 • โบนัสฉายา: +6% โอกาสจับ, +4% EXP',
+        grant: () => { G.items.nariphon_fruit = (G.items.nariphon_fruit || 0) + 1; }
+      },
+      {
+        id: 'p25_season_voyager',
+        cat: 'merchant',
+        name: 'วาณิชท่องสามฤดู',
+        desc: 'เดินทางผ่านฤดูกาลหิมพานต์ครบทั้ง 3 ฤดู (ร้อน • ฝน • หนาว)',
+        title: 'วาณิชสี่ฤดู',
+        target: 3,
+        progress: () => {
+          const st = ensureSeasonState();
+          return st ? Object.keys(st.visited || {}).length : 1;
+        },
+        rewardText: '+3,000 🪙 • โบนัสฉายา: +10% ราคาขายสินค้าตลาด',
+        grant: () => { G.silver += 3000; }
+      }
+    ];
+
+    for (const a of newAchs) {
+      if (!window.ACHIEVEMENTS.some(x => x.id === a.id)) {
+        window.ACHIEVEMENTS.push(a);
+      }
+    }
+  }
+  registerPhase25Achievements();
+
+  // ---------- 3. HOOK MARKET PRICES, MARKET BANNER, CATCH RATE, WILD BIAS & BATTLE REWARDS ----------
+  // 3a. Market Price Hook (Season Boost + Equipped Title Sell Bonus)
+  if (typeof window.getPortPrice === 'function' && !window.getPortPrice.__p25Wrapped) {
+    const origGetPortPrice = window.getPortPrice;
+    const wrappedPrice = function(portId, goodId, isSell = false) {
+      const baseRes = origGetPortPrice.apply(this, arguments);
+      if (!isSell || typeof G === 'undefined' || !G) return baseRes;
+      const cur = window.getCurrentSeason();
+      const tBonus = window.getEquippedTitleBonus();
+      let mult = 1.0;
+      if (cur && Array.isArray(cur.boostGoods) && cur.boostGoods.includes(goodId)) {
+        mult *= cur.goodMult;
+      }
+      if (tBonus && tBonus.sellPct > 0) {
+        mult *= (1 + tBonus.sellPct);
+      }
+      if (mult === 1.0) return baseRes;
+      // Keep cross-port profit awesome while still preventing same-city buy/sell infinite loop
+      const buyPrice = origGetPortPrice.call(this, portId, goodId, false);
+      const boosted = Math.max(15, Math.round(baseRes * mult));
+      return Math.min(boosted, Math.max(15, Math.floor(buyPrice * 0.98)));
+    };
+    wrappedPrice.__p25Wrapped = true;
+    window.getPortPrice = wrappedPrice;
+  }
+
+  // 3b. Market Modal Banner showing current Season hot goods
+  if (typeof window.openMarketModal === 'function' && !window.openMarketModal.__p25Wrapped) {
+    const origOpenMarket = window.openMarketModal;
+    const wrappedMarket = function(portId, tab) {
+      const res = origOpenMarket.apply(this, arguments);
+      try {
+        const mb = document.getElementById('modal-body');
+        if (mb && !mb.querySelector('[data-p25-season-banner]')) {
+          const cur = window.getCurrentSeason();
+          const tBonus = window.getEquippedTitleBonus();
+          const bar = document.createElement('div');
+          bar.setAttribute('data-p25-season-banner', '1');
+          bar.style.cssText = `padding:7px 10px;border-radius:9px;background:${cur.bg};border:1px solid ${cur.color};margin-bottom:8px;font-size:11px;color:#f7ecd6;cursor:pointer;`;
+          bar.onclick = () => window.openSeasonModal();
+          bar.innerHTML = `<div style="font-weight:800;color:${cur.color};">${cur.icon} ${cur.name} • ${cur.goodDesc}</div>` +
+            (tBonus.sellPct > 0 ? `<div style="color:#ffe699;margin-top:2px;">🎖️ โบนัสฉายา "${tBonus.title}": ราคาขาย +${Math.round(tBonus.sellPct*100)}%</div>` : '');
+          mb.insertBefore(bar, mb.firstChild);
+        }
+      } catch (_e) {}
+      return res;
+    };
+    wrappedMarket.__p25Wrapped = true;
+    window.openMarketModal = wrappedMarket;
+  }
+
+  // 3c. Catch Rate Hook (Equipped Title Catch Bonus)
+  if (typeof window.calcCaptureRate === 'function' && !window.calcCaptureRate.__p25Wrapped) {
+    const origCalcCap = window.calcCaptureRate;
+    const wrappedCap = function(target, itemId) {
+      const res = origCalcCap.apply(this, arguments);
+      const tBonus = window.getEquippedTitleBonus();
+      if (tBonus && tBonus.catchPct > 0) {
+        if (typeof res === 'number') return Math.min(0.95, res + tBonus.catchPct);
+        if (res && typeof res.rate === 'number') {
+          res.rate = Math.min(0.95, res.rate + tBonus.catchPct);
+        }
+      }
+      return res;
+    };
+    wrappedCap.__p25Wrapped = true;
+    window.calcCaptureRate = wrappedCap;
+  }
+
+  // 3d. Wild Encounter Seasonal Element Bias (35% chance to shift 1 wild slot to seasonal element)
+  if (typeof window.startBattle === 'function' && !window.startBattle.__p25SeasonBias) {
+    const origStartB = window.startBattle;
+    const wrappedStartB = function(cfg) {
+      try {
+        if (cfg && cfg.kind === 'wild' && !cfg.arenaType && Array.isArray(cfg.enemies) && cfg.enemies.length > 0 && typeof SPECIES !== 'undefined' && typeof makeEnemyPet === 'function') {
+          const cur = window.getCurrentSeason();
+          if (cur && Array.isArray(cur.boostElems) && Math.random() < 0.35) {
+            const first = cfg.enemies[0];
+            if (first && first.isPet && !first.isBoss && !cur.boostElems.includes(first.elem)) {
+              const pool = Object.values(SPECIES).filter(s =>
+                s && s.id && cur.boostElems.includes(s.elem) &&
+                !String(s.id).startsWith('evo_') &&
+                (s.stage || 1) <= ((first.lv || 1) >= 40 ? 3 : 2)
+              );
+              if (pool.length) {
+                const pick = pool[Math.floor(Math.random() * pool.length)];
+                cfg.enemies[0] = makeEnemyPet(pick.id, first.lv || 5, 1.0);
+              }
+            }
+          }
+        }
+      } catch (_e) {}
+      return origStartB.apply(this, arguments);
+    };
+    wrappedStartB.__p25SeasonBias = true;
+    window.startBattle = wrappedStartB;
+  }
+
+  // 3e. Achievement Modal Active Title Passive Banner
+  if (typeof window.openAchievementModal === 'function' && !window.openAchievementModal.__p25Wrapped) {
+    const origAchModal = window.openAchievementModal;
+    const wrappedAch = function(cat) {
+      registerPhase25Achievements();
+      const res = origAchModal.apply(this, arguments);
+      try {
+        const mb = document.getElementById('modal-body');
+        if (mb && !mb.querySelector('[data-p25-title-bonus]')) {
+          const tb = window.getEquippedTitleBonus();
+          const div = document.createElement('div');
+          div.setAttribute('data-p25-title-bonus', '1');
+          div.style.cssText = 'padding:8px 10px;border-radius:9px;background:linear-gradient(135deg,rgba(78,52,14,0.9),rgba(28,22,16,0.9));border:1px solid rgba(240,194,89,0.55);margin-bottom:8px;font-size:11.5px;color:#ffe699;';
+          div.innerHTML = tb.title
+            ? `🎖️ <strong>โบนัสฉายาที่สวมใส่: ${tb.title}</strong><div style="color:#9ef2b8;margin-top:2px;">✨ ผลติดตัวทำงานอยู่: ${tb.label}</div>`
+            : `🎖️ <strong>ยังไม่ได้สวมฉายา</strong><div style="color:#c9bca3;margin-top:2px;">กดรับความสำเร็จและเลือกสวมฉายาด้านล่างเพื่อรับโบนัสติดตัว (+EXP / +พดด้วง / +โอกาสจับ / +ราคาตลาด)!</div>`;
+          mb.insertBefore(div, mb.firstChild);
+        }
+      } catch (_e) {}
+      return res;
+    };
+    wrappedAch.__p25Wrapped = true;
+    window.openAchievementModal = wrappedAch;
+  }
+
+  // 3f. END_BATTLE_PIPELINE: Apply Title +EXP% / +Silver% + Advance Season Step
+  if (window.END_BATTLE_PIPELINE && typeof window.END_BATTLE_PIPELINE.register === 'function') {
+    window.END_BATTLE_PIPELINE.register('phase25_season_and_title_passives', {
+      before(won, ctx) {
+        if (won && typeof B !== 'undefined' && B && B.cfg) {
+          ctx.p25Silver = Number(B.cfg.rewardSilver || 80);
+          ctx.p25ExpEst = (B.enemies || []).reduce((s, e) => s + (e.lv || 1) * 14, 34);
+        }
+      },
+      after(won, ctx) {
+        if (!won || typeof G === 'undefined' || !G) return;
+        const tb = window.getEquippedTitleBonus();
+        if (tb.silverPct > 0 && ctx && ctx.p25Silver > 0) {
+          const extraS = Math.max(5, Math.round(ctx.p25Silver * tb.silverPct));
+          G.silver = (G.silver || 0) + extraS;
+        }
+        if (tb.expPct > 0 && ctx && ctx.p25ExpEst > 0) {
+          const extraE = Math.max(5, Math.round(ctx.p25ExpEst * tb.expPct));
+          if (G.hero && G.hero.lv < (typeof MAX_LV !== 'undefined' ? MAX_LV : 80)) {
+            G.hero.exp = (G.hero.exp || 0) + extraE;
+          }
+          if (typeof gainPetExp === 'function') {
+            (G.party || []).slice(0, 2).forEach(pt => { if (pt) gainPetExp(pt, extraE); });
+          }
+        }
+        window.advanceSeasonStep(1, false);
+        if (typeof window.checkAchievementsSilent === 'function') window.checkAchievementsSilent(true);
+      }
+    }, 35);
+  }
+
+  // Advance season on Fast Travel too
+  if (typeof window.fastTravelToPort === 'function' && !window.fastTravelToPort.__p25SeasonWrapped) {
+    const origFT = window.fastTravelToPort;
+    const wrappedFT = function() {
+      const res = origFT.apply(this, arguments);
+      window.advanceSeasonStep(1, false);
+      return res;
+    };
+    wrappedFT.__p25SeasonWrapped = true;
+    window.fastTravelToPort = wrappedFT;
+  }
+
+  // Keep HUD Season pill synced on HUD updates
+  if (window.HUD_PIPELINE && typeof window.HUD_PIPELINE.register === 'function') {
+    window.HUD_PIPELINE.register('phase25_season_hud', {
+      after() { updateSeasonHudPill(); }
+    }, 55);
+  }
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('DOMContentLoaded', () => {
+      registerPhase25Achievements();
+      updateSeasonHudPill();
+    });
+  }
+})();
+</script>
+
+
+<script src="./game_south_island.js"></script>
 </body>
 </html>
