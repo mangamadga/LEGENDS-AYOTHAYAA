@@ -1089,7 +1089,7 @@
           if (tab === 'box') {
             decorateBoxList();
             setTimeout(decorateBoxList, 40);
-          } else if (tab === 'party' || !tab) {
+          } else if (tab === 'pets' || !tab) {
             decoratePartyList();
             setTimeout(decoratePartyList, 40);
           }
@@ -1451,14 +1451,18 @@
 })();
 /* === END PHASE 55 (v106) === */
 
-/* === PHASE 56 (v108): GUARANTEED BOX & PARTY EVOLUTION BADGES + 1-TAP FILTER BAR === */
+/* === PHASE 56+58 (v110): BOX SEARCH, ELEMENT FILTER, SORT & EVOLUTION BADGES (NON-DESTRUCTIVE) === */
 (function() {
   'use strict';
   if (typeof window === 'undefined' || window.__p56InitDone) return;
   window.__p56InitDone = true;
 
   let activeFilter = 'all'; // 'all' | 'ready' | 'evo'
+  let searchQuery = '';
+  let elemFilter = 'all';
+  let sortMode = 'default'; // 'default' | 'evo_first' | 'lv_desc' | 'lv_asc' | 'name_asc'
   let rafPending = false;
+  let isMutatingDom = false;
   let lastModalTab = '';
 
   function injectP56Styles() {
@@ -1468,30 +1472,94 @@
     st.textContent = `
       .p56-bar {
         display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
+        flex-direction: column;
+        gap: 7px;
         margin: 8px 0;
-        padding: 8px 10px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, rgba(42, 30, 14, 0.94), rgba(22, 26, 40, 0.94));
-        border: 1px solid rgba(240, 194, 89, 0.5);
+        padding: 9px 10px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, rgba(42, 30, 14, 0.95), rgba(20, 24, 38, 0.95));
+        border: 1px solid rgba(240, 194, 89, 0.52);
         color: #f6e2b3;
         font-size: 11.5px;
+      }
+      .p56-search-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+      }
+      .p56-search-inp {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(240, 194, 89, 0.38);
+        background: rgba(12, 14, 22, 0.85);
+        color: #fff6dc;
+        font-size: 12px;
+        outline: none;
+      }
+      .p56-search-inp:focus {
+        border-color: #f5c956;
+        box-shadow: 0 0 0 2px rgba(245, 201, 86, 0.2);
+      }
+      .p56-search-inp::placeholder {
+        color: rgba(232, 215, 181, 0.55);
+      }
+      .p56-clear-btn {
+        appearance: none;
+        flex-shrink: 0;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(240, 194, 89, 0.35);
+        background: rgba(255, 255, 255, 0.08);
+        color: #f6e2b3;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .p56-clear-btn:active { transform: scale(0.96); }
+      .p56-select-row {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+      }
+      .p56-select {
+        flex: 1;
+        min-width: 0;
+        padding: 5px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(240, 194, 89, 0.35);
+        background: rgba(12, 14, 22, 0.88);
+        color: #f6e2b3;
+        font-size: 11.5px;
+        font-weight: 600;
+        outline: none;
       }
       .p56-bar-counts {
         display: flex;
         align-items: center;
-        gap: 8px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
         font-weight: 700;
+        font-size: 11px;
+      }
+      .p56-bar-counts-left {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .p56-shown-count {
+        color: #cbd5e1;
+        font-weight: 600;
+        font-size: 10.5px;
       }
       .p56-filter-row {
         display: flex;
         flex-wrap: wrap;
         gap: 5px;
         width: 100%;
-        margin-top: 2px;
       }
       .p56-fbtn {
         appearance: none;
@@ -1515,6 +1583,16 @@
         background: linear-gradient(135deg, #38bdf8, #2563eb);
         border-color: #bae6fd;
         color: #fff;
+      }
+      .p56-empty-msg {
+        margin: 8px 0;
+        padding: 14px 12px;
+        border-radius: 10px;
+        background: rgba(18, 22, 34, 0.85);
+        border: 1px dashed rgba(240, 194, 89, 0.35);
+        text-align: center;
+        color: #cbd5e1;
+        font-size: 12px;
       }
       .p56-avatar-wrap {
         position: relative !important;
@@ -1637,11 +1715,28 @@
     return /moveFromBox\(/.test(html);
   }
 
-  function applyP56Badge(card, p) {
+  function applyP56Badge(card, p, origIdx) {
     if (!card || !p) return null;
+    const sp = (typeof SPECIES !== 'undefined' && SPECIES && SPECIES[p.species]) ? SPECIES[p.species] : null;
     const info = getEvoInfoP56(p);
-    card.classList.remove('p56-card-ready', 'p56-card-future');
+
+    if (card.dataset.p56OrigIdx === undefined && typeof origIdx === 'number') {
+      card.dataset.p56OrigIdx = String(origIdx);
+    }
+    card.dataset.p56Elem = (sp && sp.elem) ? String(sp.elem) : '';
+    card.dataset.p56Lv = String(p.lv || 1);
+    card.dataset.p56Name = String(p.nickname || (sp && sp.name) || '');
     card.dataset.p56EvoState = info ? (info.ready ? 'ready' : 'future') : 'none';
+    const searchParts = [
+      p.nickname || '',
+      (sp && sp.name) || '',
+      (sp && sp.elem) || '',
+      (info && info.targetName) || '',
+      card.textContent || ''
+    ];
+    card.dataset.p56Search = searchParts.join(' ').toLowerCase();
+
+    card.classList.remove('p56-card-ready', 'p56-card-future');
     if (!info) return null;
 
     card.classList.add(info.ready ? 'p56-card-ready' : 'p56-card-future');
@@ -1680,16 +1775,132 @@
     return info;
   }
 
-  function applyFilterVisibility(boxCards) {
+  function applyFilterAndSort(boxCards, bar) {
+    const q = (searchQuery || '').trim().toLowerCase();
+    const elem = elemFilter || 'all';
+    const evoRank = { ready: 2, future: 1, none: 0 };
+
+    // Sort cards safely right after bar (leaving everything above bar untouched)
+    if (boxCards.length > 1 && bar && bar.parentNode) {
+      const parent = bar.parentNode;
+      const sameParentCards = boxCards.filter(c => c.parentNode === parent);
+      if (sameParentCards.length > 1) {
+        const sorted = sameParentCards.slice().sort((a, b) => {
+          if (sortMode === 'evo_first') {
+            const ea = evoRank[a.dataset.p56EvoState || 'none'] || 0;
+            const eb = evoRank[b.dataset.p56EvoState || 'none'] || 0;
+            if (eb !== ea) return eb - ea;
+            const dlv = (parseInt(b.dataset.p56Lv, 10) || 1) - (parseInt(a.dataset.p56Lv, 10) || 1);
+            if (dlv !== 0) return dlv;
+            return (parseInt(a.dataset.p56OrigIdx, 10) || 0) - (parseInt(b.dataset.p56OrigIdx, 10) || 0);
+          }
+          if (sortMode === 'lv_desc') {
+            const dlv = (parseInt(b.dataset.p56Lv, 10) || 1) - (parseInt(a.dataset.p56Lv, 10) || 1);
+            if (dlv !== 0) return dlv;
+            return (parseInt(a.dataset.p56OrigIdx, 10) || 0) - (parseInt(b.dataset.p56OrigIdx, 10) || 0);
+          }
+          if (sortMode === 'lv_asc') {
+            const dlv = (parseInt(a.dataset.p56Lv, 10) || 1) - (parseInt(b.dataset.p56Lv, 10) || 1);
+            if (dlv !== 0) return dlv;
+            return (parseInt(a.dataset.p56OrigIdx, 10) || 0) - (parseInt(b.dataset.p56OrigIdx, 10) || 0);
+          }
+          if (sortMode === 'name_asc') {
+            return (a.dataset.p56Name || '').localeCompare(b.dataset.p56Name || '', 'th');
+          }
+          return (parseInt(a.dataset.p56OrigIdx, 10) || 0) - (parseInt(b.dataset.p56OrigIdx, 10) || 0);
+        });
+
+        let orderChanged = false;
+        for (let i = 0; i < sorted.length; i++) {
+          if (sorted[i] !== sameParentCards[i]) { orderChanged = true; break; }
+        }
+        if (orderChanged) {
+          isMutatingDom = true;
+          try {
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < sorted.length; i++) frag.appendChild(sorted[i]);
+            const emptyEl = document.getElementById('p56-empty-msg');
+            const anchor = (emptyEl && emptyEl.parentNode === parent) ? emptyEl : bar;
+            parent.insertBefore(frag, anchor.nextSibling);
+          } finally {
+            isMutatingDom = false;
+          }
+        }
+      }
+    }
+
+    let shown = 0;
     for (let i = 0; i < boxCards.length; i++) {
       const card = boxCards[i];
       const st = card.dataset.p56EvoState || 'none';
-      const show =
+      const evoOk =
         activeFilter === 'all' ||
         (activeFilter === 'ready' && st === 'ready') ||
         (activeFilter === 'evo' && (st === 'ready' || st === 'future'));
+      const elemOk = elem === 'all' || (card.dataset.p56Elem || '') === elem;
+      const searchOk = !q || (card.dataset.p56Search || '').indexOf(q) !== -1;
+      const show = evoOk && elemOk && searchOk;
       card.classList.toggle('p56-hidden', !show);
+      if (show) shown++;
     }
+
+    if (bar) {
+      const shownEl = bar.querySelector('#p56-shown-count');
+      if (shownEl) shownEl.textContent = `แสดง ${shown} / ${boxCards.length} ตัว`;
+
+      let emptyEl = document.getElementById('p56-empty-msg');
+      if (shown === 0 && boxCards.length > 0 && bar.parentNode) {
+        if (!emptyEl) {
+          isMutatingDom = true;
+          try {
+            emptyEl = document.createElement('div');
+            emptyEl.id = 'p56-empty-msg';
+            emptyEl.className = 'p56-empty-msg';
+            emptyEl.innerHTML = `ไม่พบสัตว์ในคอกที่ตรงกับเงื่อนไขที่เลือก <div style="margin-top:7px;"><button type="button" class="p56-clear-btn" id="p56-empty-reset">ล้างตัวกรองทั้งหมด</button></div>`;
+            bar.parentNode.insertBefore(emptyEl, bar.nextSibling);
+            const rbtn = emptyEl.querySelector('#p56-empty-reset');
+            if (rbtn) rbtn.onclick = () => resetAllFilters(bar, boxCards);
+          } finally {
+            isMutatingDom = false;
+          }
+        }
+      } else if (emptyEl) {
+        isMutatingDom = true;
+        try { emptyEl.remove(); } finally { isMutatingDom = false; }
+      }
+    }
+    return shown;
+  }
+
+  function resetAllFilters(bar, boxCards) {
+    activeFilter = 'all';
+    searchQuery = '';
+    elemFilter = 'all';
+    sortMode = 'default';
+    if (bar) {
+      const inp = bar.querySelector('#p56-search-inp');
+      const elSel = bar.querySelector('#p56-elem-sel');
+      const sortSel = bar.querySelector('#p56-sort-sel');
+      if (inp) inp.value = '';
+      if (elSel) elSel.value = 'all';
+      if (sortSel) sortSel.value = 'default';
+      bar.querySelectorAll('[data-p56-f]').forEach(b => b.classList.toggle('active', b.getAttribute('data-p56-f') === 'all'));
+    }
+    applyFilterAndSort(boxCards, bar);
+  }
+
+  function buildElementOptions(boxCards) {
+    const counts = {};
+    for (let i = 0; i < boxCards.length; i++) {
+      const el = boxCards[i].dataset.p56Elem || '';
+      if (el) counts[el] = (counts[el] || 0) + 1;
+    }
+    const baseOrder = ['กายภาพ', 'พฤกษา', 'พสุธา', 'มนตรา', 'วารี', 'อัคคี', 'เวหา'];
+    const extras = Object.keys(counts).filter(k => !baseOrder.includes(k)).sort((a, b) => a.localeCompare(b, 'th'));
+    const allElems = baseOrder.filter(k => counts[k] > 0).concat(extras);
+    if (elemFilter !== 'all' && !counts[elemFilter]) elemFilter = 'all';
+    return `<option value="all"${elemFilter === 'all' ? ' selected' : ''}>ธาตุ: ทั้งหมด (${boxCards.length})</option>` +
+      allElems.map(el => `<option value="${el}"${elemFilter === el ? ' selected' : ''}>ธาตุ: ${el} (${counts[el]})</option>`).join('');
   }
 
   function decorateActiveModal() {
@@ -1717,8 +1928,9 @@
       const uid = findPetUidFromCard(card);
       if (!uid || !byUid[uid]) continue;
       const p = byUid[uid];
-      const info = applyP56Badge(card, p);
-      if (isBoxCard(card)) {
+      const isBox = isBoxCard(card);
+      const info = applyP56Badge(card, p, isBox ? boxCards.length : undefined);
+      if (isBox) {
         boxCards.push(card);
         if (info) {
           if (info.ready) readyCnt++;
@@ -1727,49 +1939,136 @@
       }
     }
 
-    // Build / update the top evolution summary + 1-tap filter bar right above the FIRST box card!
+    // Build / update the search + element filter + evolution bar right above the FIRST box card!
+    // Cards above the first box card (tab-bar, 3v3 synergy card, squad presets bar) are NEVER touched.
     const existingBar = document.getElementById('p56-box-evo-bar');
     if (boxCards.length > 0) {
       let bar = existingBar;
+      const totalEvo = readyCnt + futureCnt;
       if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'p56-box-evo-bar';
-        bar.className = 'p56-bar';
-        boxCards[0].parentNode.insertBefore(bar, boxCards[0]);
-      } else if (bar.nextElementSibling !== boxCards[0] && boxCards[0].parentNode && !bar.closest('#p56-anchor-lock')) {
-        // Keep positioned cleanly above the first card if cards re-rendered
-        if (bar.parentNode !== boxCards[0].parentNode) {
+        isMutatingDom = true;
+        try {
+          bar = document.createElement('div');
+          bar.id = 'p56-box-evo-bar';
+          bar.className = 'p56-bar';
+          bar.dataset.p56Built = '1';
+          bar.innerHTML = `
+            <div class="p56-search-row">
+              <input id="p56-search-inp" class="p56-search-inp" type="search" placeholder="🔍 ค้นหาชื่อสัตว์, ธาตุ, พรสวรรค์..." value="">
+              <button type="button" class="p56-clear-btn" id="p56-clear-btn">ล้าง</button>
+            </div>
+            <div class="p56-select-row">
+              <select id="p56-elem-sel" class="p56-select"></select>
+              <select id="p56-sort-sel" class="p56-select">
+                <option value="default">เรียง: ค่าเริ่มต้น</option>
+                <option value="evo_first">เรียง: พร้อมวิวัฒน์ก่อน</option>
+                <option value="lv_desc">เรียง: Lv สูง → ต่ำ</option>
+                <option value="lv_asc">เรียง: Lv ต่ำ → สูง</option>
+                <option value="name_asc">เรียง: ชื่อ ก–ฮ</option>
+              </select>
+            </div>
+            <div class="p56-bar-counts">
+              <div class="p56-bar-counts-left">
+                <span>🌟 พร้อมวิวัฒน์: <b id="p56-cnt-ready" style="color:#ffe27a;">0</b></span>
+                <span style="opacity:0.5;">•</span>
+                <span>🌱 รอเลเวล: <b id="p56-cnt-future" style="color:#93c5fd;">0</b></span>
+              </div>
+              <span id="p56-shown-count" class="p56-shown-count"></span>
+            </div>
+            <div class="p56-filter-row">
+              <button type="button" class="p56-fbtn" data-p56-f="all" id="p56-btn-all">ทั้งหมด</button>
+              <button type="button" class="p56-fbtn" data-p56-f="ready" id="p56-btn-ready">🌟 พร้อมวิวัฒน์</button>
+              <button type="button" class="p56-fbtn is-blue" data-p56-f="evo" id="p56-btn-evo">🌱 วิวัฒน์ได้ทั้งหมด</button>
+            </div>
+          `;
           boxCards[0].parentNode.insertBefore(bar, boxCards[0]);
+        } finally {
+          isMutatingDom = false;
+        }
+      } else if (bar.parentNode !== boxCards[0].parentNode && boxCards[0].parentNode) {
+        isMutatingDom = true;
+        try {
+          boxCards[0].parentNode.insertBefore(bar, boxCards[0]);
+        } finally {
+          isMutatingDom = false;
         }
       }
-      const totalEvo = readyCnt + futureCnt;
-      bar.innerHTML = `
-        <div class="p56-bar-counts">
-          <span>🌟 พร้อมวิวัฒน์: <b style="color:#ffe27a;">${readyCnt}</b> ตัว</span>
-          <span style="opacity:0.5;">•</span>
-          <span>🌱 รอเลเวล: <b style="color:#93c5fd;">${futureCnt}</b> ตัว</span>
-        </div>
-        <div class="p56-filter-row">
-          <button type="button" class="p56-fbtn ${activeFilter === 'all' ? 'active' : ''}" data-p56-f="all">ทั้งหมด (${boxCards.length})</button>
-          <button type="button" class="p56-fbtn ${activeFilter === 'ready' ? 'active' : ''}" data-p56-f="ready">🌟 พร้อมวิวัฒน์ (${readyCnt})</button>
-          <button type="button" class="p56-fbtn is-blue ${activeFilter === 'evo' ? 'active' : ''}" data-p56-f="evo">🌱 วิวัฒน์ได้ทั้งหมด (${totalEvo})</button>
-        </div>
-      `;
+
+      // Update counts & dropdown options without rebuilding input (keeps focus while typing)
+      const cntReady = bar.querySelector('#p56-cnt-ready');
+      const cntFuture = bar.querySelector('#p56-cnt-future');
+      const btnAll = bar.querySelector('#p56-btn-all');
+      const btnReady = bar.querySelector('#p56-btn-ready');
+      const btnEvo = bar.querySelector('#p56-btn-evo');
+      if (cntReady) cntReady.textContent = String(readyCnt);
+      if (cntFuture) cntFuture.textContent = String(futureCnt);
+      if (btnAll) btnAll.textContent = `ทั้งหมด (${boxCards.length})`;
+      if (btnReady) btnReady.textContent = `🌟 พร้อมวิวัฒน์ (${readyCnt})`;
+      if (btnEvo) btnEvo.textContent = `🌱 วิวัฒน์ได้ทั้งหมด (${totalEvo})`;
+
+      const inp = bar.querySelector('#p56-search-inp');
+      const clr = bar.querySelector('#p56-clear-btn');
+      const elSel = bar.querySelector('#p56-elem-sel');
+      const sortSel = bar.querySelector('#p56-sort-sel');
+
+      if (elSel) {
+        const nextOpts = buildElementOptions(boxCards);
+        if (elSel.dataset.p56OptsSig !== nextOpts) {
+          elSel.innerHTML = nextOpts;
+          elSel.dataset.p56OptsSig = nextOpts;
+        }
+        elSel.value = elemFilter;
+      }
+      if (sortSel) sortSel.value = sortMode;
+      if (inp && document.activeElement !== inp && inp.value !== searchQuery) {
+        inp.value = searchQuery;
+      }
+
       bar.querySelectorAll('[data-p56-f]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-p56-f') === activeFilter);
         btn.onclick = () => {
           activeFilter = btn.getAttribute('data-p56-f') || 'all';
-          applyFilterVisibility(boxCards);
           bar.querySelectorAll('[data-p56-f]').forEach(b => b.classList.toggle('active', b.getAttribute('data-p56-f') === activeFilter));
+          applyFilterAndSort(boxCards, bar);
         };
       });
-      applyFilterVisibility(boxCards);
-    } else if (existingBar) {
-      existingBar.remove();
+      if (inp) {
+        inp.oninput = () => {
+          searchQuery = inp.value || '';
+          applyFilterAndSort(boxCards, bar);
+        };
+      }
+      if (elSel) {
+        elSel.onchange = () => {
+          elemFilter = elSel.value || 'all';
+          applyFilterAndSort(boxCards, bar);
+        };
+      }
+      if (sortSel) {
+        sortSel.onchange = () => {
+          sortMode = sortSel.value || 'default';
+          applyFilterAndSort(boxCards, bar);
+        };
+      }
+      if (clr) {
+        clr.onclick = () => resetAllFilters(bar, boxCards);
+      }
+
+      applyFilterAndSort(boxCards, bar);
+    } else {
+      isMutatingDom = true;
+      try {
+        if (existingBar) existingBar.remove();
+        const emptyEl = document.getElementById('p56-empty-msg');
+        if (emptyEl) emptyEl.remove();
+      } finally {
+        isMutatingDom = false;
+      }
     }
   }
 
   function scheduleDecorate() {
-    if (rafPending) return;
+    if (rafPending || isMutatingDom) return;
     rafPending = true;
     const run = () => {
       rafPending = false;
@@ -1779,15 +2078,25 @@
     else setTimeout(run, 16);
   }
 
+  function onTabOpen(tab) {
+    const prevTab = lastModalTab;
+    lastModalTab = tab || '';
+    if (lastModalTab === 'box' && prevTab !== 'box') {
+      activeFilter = 'all';
+      searchQuery = '';
+      elemFilter = 'all';
+      sortMode = 'default';
+    }
+    scheduleDecorate();
+  }
+
   function attachHooks() {
-    // 1. Register properly with (res, args) signature on TEAM_SKILL_MODAL_PIPELINE
+    // 1. Register with verified (tab, selectedPetUid, res) signature on TEAM_SKILL_MODAL_PIPELINE
     if (window.TEAM_SKILL_MODAL_PIPELINE && !window.__p56PipeHooked) {
       window.__p56PipeHooked = true;
       window.TEAM_SKILL_MODAL_PIPELINE.register('phase56_evo_badges_fix', {
-        after(res, args) {
-          lastModalTab = (args && args[0]) || '';
-          if (lastModalTab === 'box') activeFilter = 'all';
-          scheduleDecorate();
+        after(tab) {
+          onTabOpen(tab);
         }
       }, 200);
     }
@@ -1796,8 +2105,7 @@
       const _orig = window.openTeamSkillModal;
       const wrapped = function(tab) {
         const res = _orig.apply(this, arguments);
-        lastModalTab = tab || '';
-        scheduleDecorate();
+        onTabOpen(tab);
         setTimeout(scheduleDecorate, 50);
         return res;
       };
@@ -1819,7 +2127,7 @@
     const body = findModalBody();
     if (body && typeof MutationObserver !== 'undefined' && !body.__p56Obs) {
       body.__p56Obs = new MutationObserver(() => {
-        if (!rafPending) scheduleDecorate();
+        if (!rafPending && !isMutatingDom) scheduleDecorate();
       });
       body.__p56Obs.observe(body, { childList: true, subtree: false });
     }
@@ -1837,7 +2145,7 @@
   }
   setTimeout(attachHooks, 0);
 })();
-/* === END PHASE 56 (v108) === */
+/* === END PHASE 56+58 (v110) === */
 
 
 

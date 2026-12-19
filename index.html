@@ -19185,11 +19185,11 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
   }
   if (window.CALC_DAMAGE_PIPELINE) {
     window.CALC_DAMAGE_PIPELINE.register('v34_team_synergy_dmg', {
-      after(res, pipeCtx) {
+      after(res, args) {
         try {
           if (!res || typeof res.dmg !== 'number' || !B || !Array.isArray(B._teamSynergies) || !B._teamSynergies.length) return res;
-          const args = pipeCtx && pipeCtx.args ? pipeCtx.args : [];
-          const atkUnit = args[0], defUnit = args[1];
+          const a = Array.isArray(args) ? args : [];
+          const atkUnit = a[0], defUnit = a[1];
           let mult = 1.0;
           if (atkUnit && atkUnit.side === 'ally') {
             B._teamSynergies.forEach(s => {
@@ -19939,10 +19939,10 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
   // Also inject the 1-tap preset bar into the 'hero' tab via TEAM_SKILL_MODAL_PIPELINE
   if (window.TEAM_SKILL_MODAL_PIPELINE) {
     window.TEAM_SKILL_MODAL_PIPELINE.register('p19_hero_tab_presets', {
-      after(res, args) {
+      after(tab) {
         try {
-          const tab = (args && args[0]) || 'hero';
-          if (tab !== 'hero') return;
+          const curTab = tab || 'hero';
+          if (curTab !== 'hero') return;
           const bodyEl = document.querySelector('#modal-sheet .modal-body');
           if (!bodyEl || bodyEl.querySelector('[data-p19-presets="1"]')) return;
           const tabBar = bodyEl.querySelector('.tab-bar');
