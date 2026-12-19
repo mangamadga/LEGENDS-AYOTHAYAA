@@ -2390,3 +2390,216 @@
   }
 })();
 /* === END PHASE 34 (v79) === */
+/* === PHASE 35+36 (v82): 15/15 OVERWORLD SHAMAN NPCS (14 CITIES + HIMMAPAN) + HUD GEAR VS SHAMAN ROLE SEPARATION === */
+(function() {
+  if (window.__p36ShamanRoleInit) return;
+  window.__p36ShamanRoleInit = true;
+
+  const _shamanMapImgCache = {};
+  let _lastShamanHitbox = null;
+  window.__p36ModalMode = 'gear'; // 'gear' (HUD portable: bag/gear/sets) | 'shaman' (full NPC modal)
+
+  function getShamanMapImage(cityId) {
+    const src = (typeof window.getShamanPortrait === 'function') ? window.getShamanPortrait(cityId) : null;
+    if (!src) return null;
+    if (_shamanMapImgCache[cityId]) return _shamanMapImgCache[cityId];
+    const im = new Image();
+    im.src = src;
+    _shamanMapImgCache[cityId] = im;
+    return im;
+  }
+
+  function getShamanMapTarget() {
+    if (typeof G === 'undefined' || !G || !G.scene) return null;
+    if (G.scene === 'island_himmapan') {
+      return { cityId: 'himmapan', tx: 11.65, ty: 5.75 };
+    }
+    if (!String(G.scene).startsWith('town_')) return null;
+    const cityId = G.scene.replace('town_', '');
+    const pois = (typeof getTownPois === 'function')
+      ? getTownPois(cityId)
+      : ((typeof TOWN_POIS_BY_PORT !== 'undefined' && TOWN_POIS_BY_PORT[cityId]) || []);
+    const temple = pois && pois.find(p => p && (p.id === 'temple' || p.kind === 'temple'));
+    if (!temple) return null;
+    const baseTx = (typeof temple.tx === 'number') ? temple.tx : (temple.x + 0.5);
+    const baseTy = (typeof temple.ty === 'number') ? temple.ty : (temple.y + 0.5);
+    return { cityId, tx: baseTx + 1.08, ty: baseTy + 0.32 };
+  }
+
+  // 1. Render Overworld Shaman NPC standing in front of every City Temple (14) + Himmapan Island Hermit (1) = 15/15
+  if (window.DIORAMA_PIPELINE && !window.__p35ShamanMapHooked) {
+    window.__p35ShamanMapHooked = true;
+    window.DIORAMA_PIPELINE.register('phase35_city_shaman_npcs', {
+      after() {
+        _lastShamanHitbox = null;
+        if (typeof ctx === 'undefined' || !ctx || typeof canvas === 'undefined' || typeof getDioramaCam !== 'function') return;
+
+        const target = getShamanMapTarget();
+        if (!target) return;
+        const sh = (typeof P26_SHAMANS !== 'undefined' && P26_SHAMANS[target.cityId]) || null;
+        if (!sh) return;
+
+        const im = getShamanMapImage(target.cityId);
+        if (!im || !im.complete || !im.naturalWidth) return;
+
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        if (!cw || !ch) return;
+        const cam = getDioramaCam(cw, ch);
+        const px = cam.ox + target.tx * cam.tw;
+        const py = cam.oy + target.ty * cam.th;
+
+        if (px < -80 || px > cw + 80 || py < -80 || py > ch + 80) return;
+
+        const t = (typeof animT !== 'undefined' ? animT : (typeof performance !== 'undefined' ? performance.now() * 0.001 : 0));
+        const bob = Math.sin(t * 2.5 + 1.2) * 2.0;
+        const size = Math.round(Math.max(46, Math.min(70, cam.tw * 1.22)));
+
+        _lastShamanHitbox = { cityId: target.cityId, px, py, size };
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(28, 18, 8, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(px, py + 4, size * 0.30, size * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pulse = 1 + 0.09 * Math.sin(t * 2.9);
+        const aura = ctx.createRadialGradient(px, py - size * 0.42, 4, px, py - size * 0.42, size * 0.60 * pulse);
+        aura.addColorStop(0, 'rgba(253, 224, 71, 0.36)');
+        aura.addColorStop(0.55, 'rgba(245, 158, 11, 0.16)');
+        aura.addColorStop(1, 'rgba(180, 83, 9, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(px, py - size * 0.42, size * 0.60 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.drawImage(im, Math.round(px - size / 2), Math.round(py - size + 6 + bob), size, size);
+
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tagText = '🔮 ' + sh.name;
+        const tw = Math.min(140, Math.max(58, (ctx.measureText(tagText).width || 64) + 12));
+        const ty = Math.round(py - size - 4 + bob);
+        ctx.fillStyle = 'rgba(24, 15, 6, 0.82)';
+        ctx.strokeStyle = 'rgba(245, 194, 89, 0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(px - tw / 2, ty - 8, tw, 16, 7);
+        else ctx.rect(px - tw / 2, ty - 8, tw, 16);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(tagText, px, ty + 0.5);
+        ctx.restore();
+      }
+    }, 13);
+  }
+
+  // 2. Direct Tap on Overworld Shaman NPC opens full Shaman modal
+  function bindShamanTap() {
+    if (typeof canvas === 'undefined' || !canvas || canvas.__p35ShamanTapBound) return;
+    canvas.__p35ShamanTapBound = true;
+    canvas.addEventListener('pointerdown', function(e) {
+      if (!_lastShamanHitbox || typeof G === 'undefined' || !G) return;
+      if (typeof isOverlayOpen === 'function' && isOverlayOpen()) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const hb = _lastShamanHitbox;
+      if (Math.hypot(x - hb.px, y - (hb.py - hb.size * 0.45)) <= hb.size * 0.58) {
+        e.stopImmediatePropagation();
+        window.__p36ModalMode = 'shaman';
+        if (typeof window.p26Shaman === 'function') {
+          window.p26Shaman('ench');
+        }
+      }
+    }, true);
+  }
+
+  // 3. Role Separation: HUD button (#p26-open) -> '⚔️ ศัสตรา' (portable Gear/Bag/Sets only)
+  function upgradeHudGearButton() {
+    if (typeof document === 'undefined') return;
+    const btn = document.getElementById('p26-open');
+    if (btn) {
+      btn.textContent = '⚔️ ศัสตรา';
+      btn.onclick = function() {
+        window.__p36ModalMode = 'gear';
+        if (typeof window.p26Open === 'function') window.p26Open('gear');
+      };
+    }
+  }
+
+  if (typeof window.p26Install === 'function' && !window.__p36InstallWrapped) {
+    window.__p36InstallWrapped = true;
+    const _origInstall = window.p26Install;
+    window.p26Install = function() {
+      const r = _origInstall.apply(this, arguments);
+      upgradeHudGearButton();
+      return r;
+    };
+  }
+
+  // Wrap p26Open so both #p26-open AND bottom-menu act==='gear' open cleanly in portable 'gear' mode
+  if (typeof window.p26Open === 'function' && !window.__p36OpenWrapped) {
+    window.__p36OpenWrapped = true;
+    window.p26Open = function(forceTab) {
+      if (typeof G === 'undefined' || !G) return;
+      const bs = document.getElementById('battle-screen');
+      if (bs && bs.classList && bs.classList.contains('open')) return;
+      try { if (typeof closeModal === 'function') closeModal(); } catch (e) {}
+      try { if (typeof SFX !== 'undefined' && SFX.click) SFX.click(); } catch (e) {}
+      const targetTab = forceTab || 'gear';
+      window.__p36ModalMode = (targetTab === 'gear' || targetTab === 'bag') ? 'gear' : 'shaman';
+      if (typeof window.p26Shaman === 'function') return window.p26Shaman(targetTab);
+    };
+    p26Open = window.p26Open;
+  }
+
+  // Wrap p26Tabs to show portable tabs in 'gear' mode vs full tabs in 'shaman' mode
+  if (typeof window.p26Tabs === 'function' && !window.__p36TabsWrapped) {
+    window.__p36TabsWrapped = true;
+    const _origTabs = window.p26Tabs;
+    window.p26Tabs = function(cur) {
+      if (window.__p36ModalMode === 'gear') {
+        const T = [['gear', '🧍', 'สวมใส่'], ['bag', '🎒', 'คลังศัสตรา']];
+        return `<div class="p26-tabs">${T.map(([k, ic, n]) => `<button type="button" class="${k === cur ? 'on' : ''}" onclick="p26Shaman('${k}')"><span class="p26-ti">${ic}</span><span>${n}</span></button>`).join('')}<button type="button" class="p26-tab-sets" onclick="p26Close();if(typeof openSetAndCraftGuideModal==='function')openSetAndCraftGuideModal('sets')"><span class="p26-ti">📖</span><span>เซ็ต</span></button></div>`
+          + `<div style="font-size:11px;color:#d6c09a;background:rgba(48,32,14,0.65);border:1px dashed rgba(240,194,89,0.45);border-radius:8px;padding:6px 8px;margin-bottom:8px;">🔮 <b>หล่อหลอม / ลงอาคม / เควสหมออาคม</b>: แตะคุยกับ <b>NPC หมออาคมหน้าวัด</b> ในเมือง หรือ <b>พระฤๅษี</b> บนเกาะลับหิมพานต์</div>`;
+      }
+      return _origTabs.apply(this, arguments);
+    };
+    p26Tabs = window.p26Tabs;
+  }
+
+  // Wrap p26Shaman so shaman-only tabs automatically switch to 'shaman' mode and 'gear' mode shows compact gear header
+  if (typeof window.p26Shaman === 'function' && !window.__p36ShamanWrapped) {
+    window.__p36ShamanWrapped = true;
+    const _origP36 = window.p26Shaman;
+    window.p26Shaman = function(tab) {
+      if (tab === 'craft' || tab === 'transmute' || tab === 'ench' || tab === 'story') {
+        window.__p36ModalMode = 'shaman';
+      }
+      const res = _origP36.apply(this, arguments);
+      try {
+        if (window.__p36ModalMode === 'gear' && typeof document !== 'undefined') {
+          const modal = document.getElementById('p26-modal');
+          const hdr = modal && modal.querySelector('.p26-shaman');
+          if (hdr) {
+            hdr.innerHTML = `<div style="width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;border:1.5px solid rgba(240,194,89,0.75);background:radial-gradient(circle,#3d2d1b,#1d140c);flex-shrink:0;">⚔️</div><div><h2 style="margin:0;">คลังและสวมใส่ศัสตรา</h2><small>เปลี่ยนอาวุธ เกราะ เครื่องราง และดูโบนัสเซ็ตได้ทุกที่</small></div>`;
+          }
+        }
+      } catch (e) {}
+      return res;
+    };
+    p26Shaman = window.p26Shaman;
+  }
+
+  bindShamanTap();
+  upgradeHudGearButton();
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('DOMContentLoaded', function() {
+      bindShamanTap();
+      upgradeHudGearButton();
+    });
+  }
+})();
+/* === END PHASE 35+36 (v82) === */
