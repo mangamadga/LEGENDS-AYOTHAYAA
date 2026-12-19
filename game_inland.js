@@ -507,18 +507,18 @@ window.PHASE9_ASSETS = {"town_kanchanaburi": "data:image/webp;base64,UklGRsShBAB
       Object.keys(P32N_STRIPS).forEach(k => { const im = new Image(); im.src = P32N_STRIPS[k]; spriteImgs[k] = im; });
     }
     // Register signature dark-magic & frontier bandit skills into HERO_SKILLS so enemy AI can cast them cleanly
-    if (typeof HERO_SKILLS !== 'undefined' && HERO_SKILLS) {
-      if (!HERO_SKILLS.bandit_spear_thrust) {
-        HERO_SKILLS.bandit_spear_thrust = { id:'bandit_spear_thrust', name:'หอกซัดด่านเจดีย์', mp:10, mult:1.35, elem:'พสุธา', status:'bleed', statusChance:0.45, desc:'พุ่งหอกเหล็กแทงทะลุเกราะ ทำให้เลือดไหล' };
+    if (typeof ENEMY_SKILLS !== 'undefined' && ENEMY_SKILLS) {
+      if (!ENEMY_SKILLS.bandit_spear_thrust) {
+        ENEMY_SKILLS.bandit_spear_thrust = { id:'bandit_spear_thrust', cat:'ศัตรู', type:'dmg', mp:10, power:1.35, elem:'พสุธา', pierce:true, status:'bleed', chance:0.45, name:'หอกซัดด่านเจดีย์', desc:'พุ่งหอกเหล็กแทงทะลุเกราะ ทำให้เลือดไหล' };
       }
-      if (!HERO_SKILLS.bandit_poison_bolt) {
-        HERO_SKILLS.bandit_poison_bolt = { id:'bandit_poison_bolt', name:'หน้าไม้อาบพิษป่าสัก', mp:10, mult:1.30, elem:'วาโย', status:'slow', statusChance:0.50, desc:'ยิงลูกดอกอาบยางไม้พิษ ลดความเร็วเป้าหมาย' };
+      if (!ENEMY_SKILLS.bandit_poison_bolt) {
+        ENEMY_SKILLS.bandit_poison_bolt = { id:'bandit_poison_bolt', cat:'ศัตรู', type:'dmg', mp:10, power:1.30, elem:'วาโย', status:'slow', chance:0.50, name:'หน้าไม้อาบพิษป่าสัก', desc:'ยิงลูกดอกอาบยางไม้พิษ ลดความเร็วเป้าหมาย' };
       }
-      if (!HERO_SKILLS.bandit_curse_urn) {
-        HERO_SKILLS.bandit_curse_urn = { id:'bandit_curse_urn', name:'🔮 สาปหม้อผีอาคม', mp:14, mult:1.45, elem:'มนตรา', status:'burn', statusChance:0.55, desc:'ปลดปล่อยไอผีมนต์ดำจากหม้ออาคม เผาผลาญวิญญาณศัตรู' };
+      if (!ENEMY_SKILLS.bandit_curse_urn) {
+        ENEMY_SKILLS.bandit_curse_urn = { id:'bandit_curse_urn', cat:'ศัตรู', type:'dmg', mp:14, power:1.45, elem:'มนตรา', status:'burn', chance:0.55, name:'🔮 สาปหม้อผีอาคม', desc:'ปลดปล่อยไอผีมนต์ดำจากหม้ออาคม เผาผลาญวิญญาณศัตรู' };
       }
-      if (!HERO_SKILLS.bandit_yantra_fire) {
-        HERO_SKILLS.bandit_yantra_fire = { id:'bandit_yantra_fire', name:'🔥 ยันต์เพลิงอาคมขุนตาน', mp:16, mult:1.58, elem:'อัคคี', status:'burn', statusChance:0.60, desc:'ร่ายอักขระยันต์เพลิงล้านนาเผาผลาญเป้าหมายอย่างรุนแรง' };
+      if (!ENEMY_SKILLS.bandit_yantra_fire) {
+        ENEMY_SKILLS.bandit_yantra_fire = { id:'bandit_yantra_fire', cat:'ศัตรู', type:'dmg', mp:16, power:1.58, elem:'อัคคี', status:'burn', chance:0.60, name:'🔥 ยันต์เพลิงอาคมขุนตาน', desc:'ร่ายอักขระยันต์เพลิงล้านนาเผาผลาญเป้าหมายอย่างรุนแรง' };
       }
     }
   }

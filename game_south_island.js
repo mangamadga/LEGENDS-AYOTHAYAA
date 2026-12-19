@@ -2412,7 +2412,7 @@
   function getShamanMapTarget() {
     if (typeof G === 'undefined' || !G || !G.scene) return null;
     if (G.scene === 'island_himmapan') {
-      return { cityId: 'himmapan', tx: 11.65, ty: 5.75 };
+      return { cityId: 'himmapan', tx: 6.5, ty: 6.1 };
     }
     if (!String(G.scene).startsWith('town_')) return null;
     const cityId = G.scene.replace('town_', '');
@@ -2537,6 +2537,7 @@
       upgradeHudGearButton();
       return r;
     };
+    p26Install = window.p26Install;
   }
 
   // Wrap p26Open so both #p26-open AND bottom-menu act==='gear' open cleanly in portable 'gear' mode
@@ -2570,21 +2571,50 @@
     p26Tabs = window.p26Tabs;
   }
 
-  // Wrap p26Shaman so shaman-only tabs automatically switch to 'shaman' mode and 'gear' mode shows compact gear header
+  // Prevent Chrome scroll-anchoring drift when re-rendering #p26-modal (.p19-reopen-btn insertion after scrollTop)
+  if (typeof document !== 'undefined' && !document.getElementById('p36-scroll-lock-style')) {
+    const st = document.createElement('style');
+    st.id = 'p36-scroll-lock-style';
+    st.textContent = '#p26-modal .p26-panel { overflow-anchor: none !important; scroll-behavior: auto !important; }';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // Wrap p26Shaman so shaman-only tabs automatically switch to 'shaman' mode, 'gear' mode shows compact gear header,
+  // and scrollTop is locked rock-solid after all inner wrappers (.p19-reopen-btn, portraits) finish mutating the DOM.
   if (typeof window.p26Shaman === 'function' && !window.__p36ShamanWrapped) {
     window.__p36ShamanWrapped = true;
     const _origP36 = window.p26Shaman;
     window.p26Shaman = function(tab) {
+      let savedScroll = 0;
+      const prevTab = (typeof p26Tab !== 'undefined') ? p26Tab : null;
+      try {
+        if (typeof document !== 'undefined') {
+          const prevModal = document.getElementById('p26-modal');
+          const prevPanel = prevModal && prevModal.querySelector('.p26-panel');
+          if (prevPanel) savedScroll = prevPanel.scrollTop || 0;
+        }
+      } catch (e) {}
       if (tab === 'craft' || tab === 'transmute' || tab === 'ench' || tab === 'story') {
         window.__p36ModalMode = 'shaman';
       }
       const res = _origP36.apply(this, arguments);
       try {
-        if (window.__p36ModalMode === 'gear' && typeof document !== 'undefined') {
+        if (typeof document !== 'undefined') {
           const modal = document.getElementById('p26-modal');
-          const hdr = modal && modal.querySelector('.p26-shaman');
-          if (hdr) {
-            hdr.innerHTML = `<div style="width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;border:1.5px solid rgba(240,194,89,0.75);background:radial-gradient(circle,#3d2d1b,#1d140c);flex-shrink:0;">⚔️</div><div><h2 style="margin:0;">คลังและสวมใส่ศัสตรา</h2><small>เปลี่ยนอาวุธ เกราะ เครื่องราง และดูโบนัสเซ็ตได้ทุกที่</small></div>`;
+          if (window.__p36ModalMode === 'gear') {
+            const hdr = modal && modal.querySelector('.p26-shaman');
+            if (hdr) {
+              hdr.innerHTML = `<div style="width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;border:1.5px solid rgba(240,194,89,0.75);background:radial-gradient(circle,#3d2d1b,#1d140c);flex-shrink:0;">⚔️</div><div><h2 style="margin:0;">คลังและสวมใส่ศัสตรา</h2><small>เปลี่ยนอาวุธ เกราะ เครื่องราง และดูโบนัสเซ็ตได้ทุกที่</small></div>`;
+            }
+          }
+          const nextTab = tab || (typeof p26Tab !== 'undefined' ? p26Tab : prevTab);
+          const targetScroll = (prevTab && nextTab && prevTab !== nextTab) ? 0 : savedScroll;
+          const np = modal && modal.querySelector('.p26-panel');
+          if (np) {
+            np.scrollTop = targetScroll;
+            if (typeof requestAnimationFrame === 'function') {
+              requestAnimationFrame(() => { if (np) np.scrollTop = targetScroll; });
+            }
           }
         }
       } catch (e) {}
@@ -2603,3 +2633,1552 @@
   }
 })();
 /* === END PHASE 35+36 (v82) === */
+/* === PHASE 37 (v85): GEAR TIER FILTER + HIGHEST-LEVEL-FIRST AUTO-SORT (BAG & ENCHANT) === */
+(function() {
+  if (window.__p37GearFilterInit) return;
+  window.__p37GearFilterInit = true;
+
+  window.__p37TierFilter = { bag: 'all', ench: 'all' };
+  const TIER_ORDER = ['ตำนาน', 'ลับพิเศษ', 'วิเศษ', 'เอก', 'ประณีต', 'สามัญ'];
+
+  if (typeof document !== 'undefined' && !document.getElementById('p37-filter-style')) {
+    const st = document.createElement('style');
+    st.id = 'p37-filter-style';
+    st.textContent = `
+      .p37-filter-wrap {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+        margin: 6px 0 9px; padding: 6px 7px;
+        background: rgba(20, 13, 8, 0.72);
+        border: 1px solid rgba(240, 194, 89, 0.30);
+        border-radius: 10px;
+      }
+      .p37-filter-chip {
+        display: inline-flex; align-items: center; gap: 3px;
+        padding: 4px 8px !important; margin: 0 !important;
+        border-radius: 999px !important;
+        font-size: 11px !important; font-weight: 700 !important;
+        line-height: 1.2 !important;
+        border: 1px solid rgba(255,255,255,0.18) !important;
+        background: rgba(42, 29, 17, 0.85) !important;
+        color: #e6d5b8 !important;
+        cursor: pointer;
+      }
+      .p37-filter-chip.active {
+        background: linear-gradient(180deg, #b98225 0%, #7d4f10 100%) !important;
+        border-color: #ffe48d !important;
+        color: #fff9e6 !important;
+        box-shadow: 0 0 8px rgba(240, 194, 89, 0.45);
+      }
+      .p37-filter-chip.empty { opacity: 0.48; }
+      .p37-sort-note {
+        width: 100%; font-size: 10.5px; color: #cbb692;
+        margin-top: 2px; display: flex; justify-content: space-between; align-items: center;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function getReqLv(g, id) {
+    if (typeof window.p26GetReqLv === 'function') {
+      try { return Number(window.p26GetReqLv(g, id)) || 1; } catch (e) {}
+    }
+    return (g && typeof g.reqLv === 'number') ? g.reqLv : 1;
+  }
+
+  function getTierRank(tier) {
+    if (typeof P26_TIERS !== 'undefined' && P26_TIERS[tier] && typeof P26_TIERS[tier].v === 'number') {
+      return P26_TIERS[tier].v;
+    }
+    const idx = TIER_ORDER.indexOf(tier);
+    return idx >= 0 ? (TIER_ORDER.length - idx) : 0;
+  }
+
+  function getTierColor(tier) {
+    return (typeof P26_TIERS !== 'undefined' && P26_TIERS[tier] && P26_TIERS[tier].c) || '#e6d5b8';
+  }
+
+  function sortItemsDesc(arr, getIt) {
+    return arr.slice().sort((a, b) => {
+      const itA = getIt(a), itB = getIt(b);
+      const gA = P26_GEAR[itA.id] || {}, gB = P26_GEAR[itB.id] || {};
+      const lvDiff = getReqLv(gB, itB.id) - getReqLv(gA, itA.id);
+      if (lvDiff !== 0) return lvDiff;
+      const tierDiff = getTierRank(gB.tier) - getTierRank(gA.tier);
+      if (tierDiff !== 0) return tierDiff;
+      const enchDiff = (itB.level || 0) - (itA.level || 0);
+      if (enchDiff !== 0) return enchDiff;
+      return (gB.cost || 0) - (gA.cost || 0);
+    });
+  }
+
+  function renderFilterBar(tabKey, allItems, getIt) {
+    const cur = (window.__p37TierFilter && window.__p37TierFilter[tabKey]) || 'all';
+    const counts = { all: allItems.length };
+    TIER_ORDER.forEach(t => { counts[t] = 0; });
+    allItems.forEach(x => {
+      const it = getIt(x);
+      const g = it && P26_GEAR[it.id];
+      const t = g && g.tier;
+      if (t) counts[t] = (counts[t] || 0) + 1;
+    });
+
+    const chips = [
+      `<button type="button" class="p37-filter-chip${cur === 'all' ? ' active' : ''}" onclick="p37SetGearTier('${tabKey}','all')">ทั้งหมด (${counts.all})</button>`
+    ];
+    TIER_ORDER.forEach(t => {
+      const c = counts[t] || 0;
+      const col = getTierColor(t);
+      const isAct = cur === t;
+      const style = isAct ? '' : ` style="border-color:${col}88 !important; color:${col} !important;"`;
+      chips.push(`<button type="button" class="p37-filter-chip${isAct ? ' active' : ''}${c === 0 ? ' empty' : ''}"${style} onclick="p37SetGearTier('${tabKey}','${t}')">${t} (${c})</button>`);
+    });
+    const shownCount = cur === 'all' ? counts.all : (counts[cur] || 0);
+    return `<div class="p37-filter-wrap">${chips.join('')}<div class="p37-sort-note"><span>⬇️ เรียงจากเลเวลสูงสุด (Lv.) ขึ้นหน้าสุด</span><span>แสดง ${shownCount}/${counts.all} ชิ้น</span></div></div>`;
+  }
+
+  window.p37SetGearTier = function(tabKey, tier) {
+    window.__p37TierFilter = window.__p37TierFilter || { bag: 'all', ench: 'all' };
+    window.__p37TierFilter[tabKey] = tier || 'all';
+    try {
+      const modal = document.getElementById('p26-modal');
+      const panel = modal && modal.querySelector('.p26-panel');
+      if (panel && tabKey === 'bag') panel.scrollTop = 0;
+    } catch (e) {}
+    if (typeof window.p26Shaman === 'function') window.p26Shaman(tabKey);
+  };
+
+  function installBagFilter() {
+    if (typeof window.p26TabBag !== 'function' || window.p26TabBag.__p37Filtered) return;
+    window.p26TabBag = function() {
+      const targets = [['hero', 'ตัวละคร'], ...(G.party || []).map(p => [p.uid, p26Name(p)])];
+      const rawList = (G.gearInventory || []).filter(it => it && P26_GEAR[it.id]);
+      const sortedAll = sortItemsDesc(rawList, it => it);
+      const activeTier = (window.__p37TierFilter && window.__p37TierFilter.bag) || 'all';
+      const filtered = activeTier === 'all'
+        ? sortedAll
+        : sortedAll.filter(it => P26_GEAR[it.id] && P26_GEAR[it.id].tier === activeTier);
+
+      const filterBar = renderFilterBar('bag', sortedAll, it => it);
+      const inv = filtered.map(it => {
+        const g = P26_GEAR[it.id];
+        const req = getReqLv(g, it.id);
+        const btns = targets.filter(([k]) => p26CanEquip(g, k)).map(([k, n]) => {
+          const t = p26Target(k);
+          const curLv = (t && typeof t.lv === 'number') ? t.lv : 1;
+          const lvOk = curLv >= req;
+          return lvOk
+            ? `<button onclick="p26Equip('${it.uid}','${k}')">สวม: ${n}</button>`
+            : `<button class="p26-off" style="opacity:0.72;" onclick="p26Equip('${it.uid}','${k}')">🔒 ${n} (Lv.${req}+)</button>`;
+        }).join('');
+        const isMythic = g.tier === 'ตำนาน';
+        const v = Math.floor((g.cost || 0) * 0.4);
+        const sellBtn = isMythic
+          ? `<button class="p26-off" onclick="p26Sell('${it.uid}')">🔒 ตำนาน</button>`
+          : `<button class="p26-danger" onclick="p26Sell('${it.uid}')">${p26SellPending === it.uid ? 'ยืนยันขาย' : 'ขาย'} (${v.toLocaleString()})</button>`;
+        return p26Card(it, `<div>${btns}${sellBtn}</div>`);
+      }).join('') || (activeTier === 'all'
+        ? '<p>ยังไม่มีเครื่องศัสตราหรือเครื่องราง — ชนะศึกหรือหล่อหลอมที่หมออาคมในเมือง</p>'
+        : `<p>ยังไม่มีศัสตราวุธระดับ <b>${activeTier}</b> ในคลัง</p>`);
+
+      const mats = Object.entries(G.gearMaterials || {}).filter(x => x[1] > 0).map(([id, n]) => `<div class="p26-mat">${p27MatIcon(id)}<b>${(P26_MATS[id] && P26_MATS[id].name) || id} ×${n}</b><br><small>${(P26_MATS[id] && P26_MATS[id].desc) || 'วัตถุดิบหายาก'}</small></div>`).join('') || '<p>ยังไม่มีวัตถุดิบ — ชนะศึกเพื่อสะสม</p>';
+      return `<h3>เครื่องศัสตราในคลัง <small style="font-weight:normal;color:#d6c29d;">(ต้องมีเลเวลถึงกำหนดจึงจะสวมใส่ได้ • ตัวเอกใส่ได้ทุกช่อง • สัตว์เลี้ยงใส่ได้เฉพาะเครื่องราง)</small></h3>${filterBar}${inv}<h3>วัตถุดิบหล่อหลอม</h3>${p27WardLine()}${mats}`;
+    };
+    window.p26TabBag.__p37Filtered = true;
+    p26TabBag = window.p26TabBag;
+  }
+
+  function installEnchFilter() {
+    if (typeof window.p26TabEnch !== 'function' || window.p26TabEnch.__p37Filtered) return;
+    const _origTabEnch = window.p26TabEnch;
+    window.p26TabEnch = function() {
+      const origInv = G && Array.isArray(G.gearInventory) ? G.gearInventory : null;
+      const origHeroGear = G && G.hero && G.hero.gear ? G.hero.gear : null;
+      const origParty = G && Array.isArray(G.party) ? G.party : [];
+      const savedPartyGears = origParty.map(p => (p && p.gear) ? p.gear : null);
+
+      const allOwned = [];
+      if (origInv) origInv.forEach(it => { if (it && P26_GEAR[it.id]) allOwned.push({ it }); });
+      if (origHeroGear) Object.values(origHeroGear).forEach(it => { if (it && P26_GEAR[it.id]) allOwned.push({ it }); });
+      origParty.forEach(p => { if (p && p.gear) Object.values(p.gear).forEach(it => { if (it && P26_GEAR[it.id]) allOwned.push({ it }); }); });
+
+      const activeTier = (window.__p37TierFilter && window.__p37TierFilter.ench) || 'all';
+      const matchTier = it => activeTier === 'all' || (it && P26_GEAR[it.id] && P26_GEAR[it.id].tier === activeTier);
+
+      // Temporarily sort & filter G.gearInventory and equipped gear copies so _origTabEnch renders highest-Lv first
+      let html = '';
+      try {
+        if (origInv) {
+          G.gearInventory = sortItemsDesc(origInv.filter(it => it && P26_GEAR[it.id] && matchTier(it)), it => it);
+        }
+        if (origHeroGear) {
+          const entries = Object.entries(origHeroGear).filter(([, it]) => it && P26_GEAR[it.id] && matchTier(it));
+          const sortedEntries = sortItemsDesc(entries, e => e[1]);
+          G.hero.gear = Object.fromEntries(sortedEntries);
+        }
+        origParty.forEach((p, idx) => {
+          if (p && savedPartyGears[idx]) {
+            const entries = Object.entries(savedPartyGears[idx]).filter(([, it]) => it && P26_GEAR[it.id] && matchTier(it));
+            const sortedEntries = sortItemsDesc(entries, e => e[1]);
+            p.gear = Object.fromEntries(sortedEntries);
+          }
+        });
+        html = _origTabEnch.apply(this, arguments);
+      } finally {
+        if (origInv) G.gearInventory = origInv;
+        if (origHeroGear) G.hero.gear = origHeroGear;
+        origParty.forEach((p, idx) => { if (p && savedPartyGears[idx]) p.gear = savedPartyGears[idx]; });
+      }
+
+      const filterBar = renderFilterBar('ench', allOwned, x => x.it);
+      const anchor = '<h3>เลือกศัสตราวุธที่จะลงอาคม</h3>';
+      if (html.includes(anchor)) {
+        html = html.replace(anchor, anchor + filterBar);
+      } else {
+        html = filterBar + html;
+      }
+      return html;
+    };
+    window.p26TabEnch.__p37Filtered = true;
+    p26TabEnch = window.p26TabEnch;
+  }
+
+  installBagFilter();
+  installEnchFilter();
+
+  // Re-ensure wrappers stay active even after lazy-loaded game_phase10.js runs
+  if (typeof window.p26Shaman === 'function' && !window.__p37ShamanHooked) {
+    window.__p37ShamanHooked = true;
+    const _prevShaman = window.p26Shaman;
+    window.p26Shaman = function() {
+      installBagFilter();
+      installEnchFilter();
+      return _prevShaman.apply(this, arguments);
+    };
+    p26Shaman = window.p26Shaman;
+  }
+})();
+/* === END PHASE 37 (v85) === */
+/* === PHASE 38 (v86): AUDIT BUGFIXES & BALANCE POLISH (TIER FIX, MONEY FORMAT, BLESSING COST, CEREMONY UX) === */
+(function() {
+  if (window.__p38AuditFixInit) return;
+  window.__p38AuditFixInit = true;
+
+  // 1. Fix invalid tier 'หายาก' on sea_fisher_charm -> 'วิเศษ' (matches P26_TIERS, reqLv 44, score 46, and v85 tier filters)
+  function fixGearData() {
+    if (typeof P26_GEAR !== 'undefined' && P26_GEAR.sea_fisher_charm && !P26_TIERS[P26_GEAR.sea_fisher_charm.tier]) {
+      P26_GEAR.sea_fisher_charm.tier = 'วิเศษ';
+      P26_GEAR.sea_fisher_charm.name = '[วิเศษ] เครื่องรางคุ้มครองชาวประมง';
+    }
+  }
+
+  // 2. Rebalance 3 power-creeping regional blessings so older cities remain cost-competitive
+  function rebalanceBlessings() {
+    if (!window.P26_CITY_SCHOOLS) return;
+    if (window.P26_CITY_SCHOOLS.phitsanulok && window.P26_CITY_SCHOOLS.phitsanulok.blessing) {
+      window.P26_CITY_SCHOOLS.phitsanulok.blessing.cost = 1050;
+    }
+    if (window.P26_CITY_SCHOOLS.sukhothai && window.P26_CITY_SCHOOLS.sukhothai.blessing) {
+      window.P26_CITY_SCHOOLS.sukhothai.blessing.cost = 1100;
+    }
+    if (window.P26_CITY_SCHOOLS.chiangmai && window.P26_CITY_SCHOOLS.chiangmai.blessing) {
+      window.P26_CITY_SCHOOLS.chiangmai.blessing.cost = 1150;
+    }
+  }
+
+  // 3. Ensure .p27-cer enchant ceremony never blocks rapid taps & reads cleanly
+  if (typeof document !== 'undefined' && !document.getElementById('p38-polish-style')) {
+    const st = document.createElement('style');
+    st.id = 'p38-polish-style';
+    st.textContent = '.p27-cer { pointer-events: none !important; z-index: 9999 !important; } .p27-cer .p27-txt { text-shadow: 0 2px 8px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.85) !important; }';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // 4. Format .p26-money with commas (e.g. '258,158 พดด้วง' instead of '258158 พดด้วง')
+  if (typeof window.p26Shaman === 'function' && !window.__p38ShamanHooked) {
+    window.__p38ShamanHooked = true;
+    const _prevP38 = window.p26Shaman;
+    window.p26Shaman = function() {
+      fixGearData();
+      rebalanceBlessings();
+      const res = _prevP38.apply(this, arguments);
+      try {
+        if (typeof document !== 'undefined' && typeof G !== 'undefined' && G) {
+          const modal = document.getElementById('p26-modal');
+          const moneyEl = modal && modal.querySelector('.p26-money');
+          if (moneyEl) moneyEl.textContent = `🪙 ${(G.silver || 0).toLocaleString()} พดด้วง`;
+        }
+      } catch (e) {}
+      return res;
+    };
+    p26Shaman = window.p26Shaman;
+  }
+
+  fixGearData();
+  rebalanceBlessings();
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', function() {
+      fixGearData();
+      rebalanceBlessings();
+    });
+  }
+})();
+/* === END PHASE 38 (v86) === */
+/* === PHASE 39 (v87): MASTER REBALANCE (102 GEAR CURVE, HERO+PET SKILLS, ENDGAME SILVER SINKS) === */
+(function() {
+  if (window.__p39RebalanceInit) return;
+  window.__p39RebalanceInit = true;
+
+  // 1. GEAR REBALANCE: Clean non-inverted reqLv bands & minimum power floors per tier
+  const TIER_BANDS = {
+    'สามัญ':    { minLv: 1,  maxLv: 4,  minScore: 8,  minCost: 180 },
+    'ประณีต':   { minLv: 5,  maxLv: 10, minScore: 16, minCost: 550 },
+    'เอก':      { minLv: 12, maxLv: 22, minScore: 26, minCost: 1800 },
+    'วิเศษ':    { minLv: 24, maxLv: 36, minScore: 40, minCost: 4800 },
+    'ลับพิเศษ': { minLv: 32, maxLv: 48, minScore: 52, minCost: 7500 },
+    'ตำนาน':    { minLv: 38, maxLv: 60, minScore: 66, minCost: 12500 }
+  };
+  const _p39ReqLvMap = {};
+
+  function calcGearScore(b) {
+    if (!b) return 0;
+    const hp = b.maxHp || b.hp || 0;
+    const mp = b.maxMp || b.mp || 0;
+    return (b.atk || 0) * 2.2 + (b.def || 0) * 2.0 + (b.spd || 0) * 2.0 + hp * 0.45 + mp * 0.6;
+  }
+
+  let _p39GearCount = 0;
+  function applyGearRebalance() {
+    if (typeof P26_GEAR === 'undefined' || !P26_GEAR) return;
+    const keys = Object.keys(P26_GEAR);
+    if (_p39GearCount === keys.length) return;
+    if (P26_GEAR.sea_fisher_charm && !P26_TIERS[P26_GEAR.sea_fisher_charm.tier]) {
+      P26_GEAR.sea_fisher_charm.tier = 'วิเศษ';
+      P26_GEAR.sea_fisher_charm.name = '[วิเศษ] เครื่องรางคุ้มครองชาวประมง';
+    }
+    const origGetReq = window.p26GetReqLv;
+    Object.entries(P26_GEAR).forEach(([id, g]) => {
+      if (!g || !g.tier || _p39ReqLvMap[id]) return;
+      const band = TIER_BANDS[g.tier];
+      if (!band) return;
+
+      // Determine normalized reqLv from original reqLv mapped strictly inside tier band
+      let oldReq = 1;
+      if (typeof origGetReq === 'function' && !origGetReq.__p39) {
+        try { oldReq = Number(origGetReq(g, id)) || 1; } catch (e) {}
+      } else if (typeof g.reqLv === 'number') {
+        oldReq = g.reqLv;
+      }
+      // Map [1..60] smoothly into [band.minLv..band.maxLv]
+      const tNorm = Math.max(0, Math.min(1, (oldReq - 1) / 55));
+      const newReq = Math.round(band.minLv + tNorm * (band.maxLv - band.minLv));
+      g.reqLv = newReq;
+      _p39ReqLvMap[id] = newReq;
+
+      // Ensure cost & stat score meet tier floor (no nerfs — only lift underpowered outliers)
+      if ((g.cost || 0) < band.minCost) g.cost = band.minCost;
+      const sc = calcGearScore(g.bonus);
+      if (sc > 0 && sc < band.minScore) {
+        const ratio = band.minScore / sc;
+        const nb = {};
+        for (const [k, v] of Object.entries(g.bonus || {})) {
+          nb[k] = Math.max(1, Math.round(v * ratio));
+        }
+        g.bonus = nb;
+      }
+    });
+
+    _p39GearCount = keys.length;
+    // Override p26GetReqLv to return the balanced non-inverted table
+    if (!window.p26GetReqLv || !window.p26GetReqLv.__p39) {
+      const fn = function(g, id) {
+        const key = id || (g && g.id);
+        if (key && _p39ReqLvMap[key]) return _p39ReqLvMap[key];
+        if (g && typeof g.reqLv === 'number') return g.reqLv;
+        const b = g && g.tier && TIER_BANDS[g.tier];
+        return b ? b.minLv : 1;
+      };
+      fn.__p39 = true;
+      window.p26GetReqLv = fn;
+    }
+  }
+
+  // 2. SKILL REBALANCE: Smooth starter vs endgame MP efficiency for both HERO_SKILLS and PET_SKILLS
+  function applySkillRebalance() {
+    if (typeof HERO_SKILLS !== 'undefined' && HERO_SKILLS) {
+      const hTune = {
+        slash_diag:         { mp: 8,  power: 1.25 },
+        armor_break:        { mp: 13, power: 1.65 },
+        flame_blade:        { mp: 18, power: 1.95 },
+        lanna_tempest:      { mp: 22, power: 1.78 },
+        solar_mandala:      { mp: 23, power: 1.95 },
+        himmapan_cut:       { mp: 24, power: 2.00 },
+        kailash_breaker:    { mp: 26, power: 2.65 },
+        ayothaya_sovereign: { mp: 28, power: 2.95 }
+      };
+      for (const [id, patch] of Object.entries(hTune)) {
+        if (HERO_SKILLS[id]) Object.assign(HERO_SKILLS[id], patch);
+      }
+    }
+    if (typeof PET_SKILLS !== 'undefined' && PET_SKILLS) {
+      const pTune = {
+        water_jet:        { mp: 8,  power: 1.18 },
+        ram:              { mp: 8,  power: 1.16 },
+        peck:             { mp: 8,  power: 1.16 },
+        breeze_peck:      { mp: 9,  power: 1.22 },
+        earth_fang:       { mp: 9,  power: 1.28 },
+        pounce:           { mp: 9,  power: 1.28 },
+        lion_flame:       { mp: 17, power: 1.45 },
+        monsoon:          { mp: 18, power: 1.48 },
+        sp_garuda_dive:   { mp: 17, power: 2.00 },
+        sp_solar_nova:    { mp: 18, power: 2.15 },
+        sp_himmapan_seal: { mp: 18, power: 2.08 },
+        sp_kailash_quake: { mp: 19, power: 1.62 }
+      };
+      for (const [id, patch] of Object.entries(pTune)) {
+        if (PET_SKILLS[id]) Object.assign(PET_SKILLS[id], patch);
+      }
+    }
+  }
+
+  // 3. ENDGAME SILVER SINKS (ยันต์กันลดระดับ, ขัดเกลาอาคมการันตี +1, สังเวยเสริมปราณทีมถาวร 5 ขั้น)
+  const SHRINE_COSTS = [25000, 45000, 75000, 110000, 150000];
+  window.p39BuyWard = function(qty) {
+    if (!G) return;
+    qty = qty === 5 ? 5 : 1;
+    const cost = qty === 5 ? 20000 : 4500;
+    if ((G.silver || 0) < cost) return showToast(`พดด้วงไม่พอ (ต้องใช้ ${cost.toLocaleString()} 🪙)`);
+    G.silver -= cost;
+    G.gearWards = (G.gearWards || 0) + qty;
+    try { if (typeof SFX !== 'undefined' && SFX.buy) SFX.buy(); } catch (e) {}
+    try { saveGame(true); updateHUD(); } catch (e) {}
+    showToast(`🛡️ ได้รับยันต์กันลดระดับอาคม ×${qty} (รวม ${G.gearWards} ผืน)`);
+    if (typeof window.p26Shaman === 'function') window.p26Shaman(typeof p26Tab !== 'undefined' ? p26Tab : 'ench');
+  };
+
+  window.p39BuyShrineTier = function() {
+    if (!G) return;
+    const cur = G.p39ShrineLv || 0;
+    if (cur >= SHRINE_COSTS.length) return showToast('🪷 ปราณสังเวยทีมถึงระดับสูงสุด (ขั้น 5) แล้ว');
+    const cost = SHRINE_COSTS[cur];
+    if ((G.silver || 0) < cost) return showToast(`พดด้วงไม่พอ (ต้องใช้ ${cost.toLocaleString()} 🪙)`);
+    G.silver -= cost;
+    G.p39ShrineLv = cur + 1;
+    // Apply immediate permanent buff to Hero + Party & sync stats
+    const units = [G.hero, ...(G.party || [])].filter(Boolean);
+    units.forEach(u => {
+      u.atk = Math.round((u.atk || 20) * 1.04);
+      u.def = Math.round((u.def || 15) * 1.04);
+      u.maxHp = Math.round((u.maxHp || 100) * 1.05);
+      u.hp = Math.min(u.maxHp, (u.hp || u.maxHp) + Math.round(u.maxHp * 0.05));
+    });
+    try { if (typeof SFX !== 'undefined' && SFX.win) SFX.win(); } catch (e) {}
+    try { saveGame(true); updateHUD(); } catch (e) {}
+    showToast(`🪷 บูชายันต์เสริมปราณขั้น ${G.p39ShrineLv}/5 สำเร็จ! (+4% โจมตี/ป้องกัน, +5% HP ถาวร)`);
+    if (typeof window.p26Shaman === 'function') window.p26Shaman('ench');
+  };
+
+  window.p39GuaranteedUpgrade = function() {
+    if (!G) return;
+    const cost = 18000;
+    if ((G.silver || 0) < cost) return showToast(`พดด้วงไม่พอ (ต้องใช้ ${cost.toLocaleString()} 🪙)`);
+    // Find the highest-reqLv enchanted item below +5 (prioritizing Hero equipped -> Party equipped -> Bag)
+    const pool = [];
+    if (G.hero && G.hero.gear) Object.values(G.hero.gear).forEach(it => { if (it && it.enchant && (it.level || 0) < 5) pool.push({ it, owner: 'hero' }); });
+    (G.party || []).forEach(p => { if (p && p.gear) Object.values(p.gear).forEach(it => { if (it && it.enchant && (it.level || 0) < 5) pool.push({ it, owner: p.uid }); }); });
+    (G.gearInventory || []).forEach(it => { if (it && it.enchant && (it.level || 0) < 5) pool.push({ it, owner: null }); });
+    if (!pool.length) return showToast('ยังไม่มีศัสตราที่มีอาคมต่ำกว่า +5 ให้ขัดเกลา');
+    pool.sort((a, b) => (window.p26GetReqLv(P26_GEAR[b.it.id], b.it.id) || 1) - (window.p26GetReqLv(P26_GEAR[a.it.id], a.it.id) || 1));
+    const pick = pool[0];
+    G.silver -= cost;
+    pick.it.level = Math.min(5, (pick.it.level || 0) + 1);
+    if (pick.owner && typeof p26Sync === 'function') { try { p26Sync(pick.owner); } catch (e) {} }
+    try { if (typeof SFX !== 'undefined' && SFX.win) SFX.win(); } catch (e) {}
+    try { saveGame(true); updateHUD(); } catch (e) {}
+    const gName = (P26_GEAR[pick.it.id] && P26_GEAR[pick.it.id].name) || pick.it.id;
+    showToast(`👑 ขัดเกลาสำเร็จ 100%! ${gName} → +${pick.it.level}`);
+    if (typeof window.p26Shaman === 'function') window.p26Shaman('ench');
+  };
+
+  function renderSilverSinkCard() {
+    if (typeof G === 'undefined' || !G) return '';
+    const wards = G.gearWards || 0;
+    const sLv = G.p39ShrineLv || 0;
+    const nextCost = sLv < SHRINE_COSTS.length ? SHRINE_COSTS[sLv] : 0;
+    return `
+      <div class="card" style="border-color:rgba(240,194,89,0.72);background:linear-gradient(180deg,rgba(48,30,14,0.92),rgba(24,15,8,0.95));margin-bottom:9px;padding:9px 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <b style="color:#ffe48d;font-size:12.5px;">💎 พิธีเสริมศัสตรา &amp; ปราณชั้นสูง</b>
+          <span style="font-size:11px;color:#d6c09a;">ยันต์: ${wards} • ปราณ: ${sLv}/5</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          <button type="button" onclick="p39BuyWard(1)" style="font-size:11px;padding:5px 8px;">🛡️ ยันต์ ×1 (4,500)</button>
+          <button type="button" onclick="p39BuyWard(5)" style="font-size:11px;padding:5px 8px;">🛡️ ยันต์ ×5 (20,000)</button>
+          <button type="button" onclick="p39GuaranteedUpgrade()" style="font-size:11px;padding:5px 8px;border-color:#ffd76a;color:#fff4c2;">👑 อาคมการันตี +1 (18,000)</button>
+          ${sLv < 5
+            ? `<button type="button" onclick="p39BuyShrineTier()" style="font-size:11px;padding:5px 8px;border-color:#f472b6;color:#ffe4f2;">🪷 ปราณทีม ขั้น ${sLv + 1} (${nextCost.toLocaleString()})</button>`
+            : `<button type="button" class="p26-off" style="font-size:11px;padding:5px 8px;">🪷 ปราณทีม สูงสุด (5/5)</button>`}
+        </div>
+      </div>
+    `;
+  }
+
+  // Inject Silver Sink card at the top of p26TabEnch (keeps layout compact & non-intrusive)
+  if (typeof window.p26TabEnch === 'function' && !window.__p39EnchWrapped) {
+    window.__p39EnchWrapped = true;
+    const _prevTabEnch = window.p26TabEnch;
+    window.p26TabEnch = function() {
+      applyGearRebalance();
+      const html = _prevTabEnch.apply(this, arguments);
+      return renderSilverSinkCard() + html;
+    };
+    window.p26TabEnch.__p37Filtered = true;
+    p26TabEnch = window.p26TabEnch;
+  }
+
+  // Hook p26Shaman so gear & skill rebalances stay guaranteed active even after lazy-loaded game_phase10.js
+  if (typeof window.p26Shaman === 'function' && !window.__p39ShamanHooked) {
+    window.__p39ShamanHooked = true;
+    const _prevP39 = window.p26Shaman;
+    window.p26Shaman = function() {
+      applyGearRebalance();
+      applySkillRebalance();
+      return _prevP39.apply(this, arguments);
+    };
+    p26Shaman = window.p26Shaman;
+  }
+
+  applyGearRebalance();
+  applySkillRebalance();
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', function() {
+      applyGearRebalance();
+      applySkillRebalance();
+    });
+  }
+})();
+/* === END PHASE 39 (v87) === */
+/* === PHASE 40 (v88): TRUE SKILL-LINK RANDOM COMBO (20 MP, 2-TURN COOLDOWN, ANY 2 ALIVE ALLIES) === */
+(function() {
+  if (window.__p40SkillLinkInit) return;
+  window.__p40SkillLinkInit = true;
+
+  const COMBO_MP = 20;
+  const COMBO_CD = 2;
+
+  function getPartnerDamageSkills(unit) {
+    if (!unit) return [];
+    const tbl = unit.isHero ? (typeof HERO_SKILLS !== 'undefined' ? HERO_SKILLS : {}) : (typeof PET_SKILLS !== 'undefined' ? PET_SKILLS : {});
+    const ids = unit.isHero
+      ? (Array.isArray(unit.equippedSkills) ? unit.equippedSkills : (G && G.hero && Array.isArray(G.hero.equippedSkills) ? G.hero.equippedSkills : []))
+      : (Array.isArray(unit.skills) ? unit.skills : []);
+    return ids.map(id => tbl[id]).filter(s => s && (s.type === 'dmg' || s.type === 'dmg_all'));
+  }
+
+  // Decrement combo cooldown cleanly on each new player turn
+  if (typeof window.renderBattleCommands === 'function' && !window.__p40CmdWrapped) {
+    window.__p40CmdWrapped = true;
+    const _origRenderCmd = window.renderBattleCommands;
+    window.renderBattleCommands = function() {
+      const r = _origRenderCmd.apply(this, arguments);
+      try {
+        if (typeof B === 'undefined' || !B || !Array.isArray(B.allies)) return r;
+        const panel = document.getElementById('battle-cmd-panel') || document.querySelector('.cmd-grid')?.parentNode;
+        const btn = panel && panel.querySelector('button[onclick*="executeComboBurst"]');
+        if (!btn) return r;
+        const actor = (typeof allUnits === 'function') ? allUnits().find(u => u && u.id === B.actingId) : null;
+        const aliveCount = B.allies.filter(u => u && u.hp > 0).length;
+        const cd = B.p40ComboCd || 0;
+        const ready = !!actor && aliveCount >= 2 && (actor.mp || 0) >= COMBO_MP && cd <= 0;
+        btn.disabled = !ready;
+        btn.innerHTML = cd > 0
+          ? `🔗 ผสานสกิล<span class="sub">รอ ${cd} เทิร์น</span>`
+          : `🔗 ผสานสกิล<span class="sub">${COMBO_MP} MP (สุ่มลิงก์)</span>`;
+      } catch (e) {}
+      return r;
+    };
+    renderBattleCommands = window.renderBattleCommands;
+  }
+
+  // Decrement cooldown at start of each turn
+  if (window.TURN_PIPELINE && !window.__p40TurnHooked) {
+    window.__p40TurnHooked = true;
+    window.TURN_PIPELINE.register('p40_combo_cd_tick', {
+      before() {
+        if (typeof B !== 'undefined' && B && B.p40ComboCd > 0) {
+          B.p40ComboCd--;
+        }
+      }
+    }, 5);
+  }
+
+  // Replace executeComboBurst with true 2-unit Skill-Link Random Attack
+  window.executeComboBurst = function() {
+    if (typeof B === 'undefined' || !B || B.busy) return;
+    B.busy = true;
+    const actor = (typeof allUnits === 'function') ? allUnits().find(u => u && u.id === B.actingId) : null;
+    const target = (typeof getLivingEnemyTarget === 'function') ? getLivingEnemyTarget() : null;
+    const partners = (B.allies || []).filter(u => u && u.hp > 0 && (!actor || u.id !== actor.id));
+    if (!actor || !target || !partners.length || (actor.mp || 0) < COMBO_MP || (B.p40ComboCd || 0) > 0) {
+      B.busy = false;
+      if (typeof showToast === 'function') showToast('ยังไม่พร้อมใช้ผสานสกิล (ต้องมีทีมรอด ≥2 ตัว, MP ≥20, และไม่มีคูลดาวน์)');
+      if (typeof renderBattleCommands === 'function') renderBattleCommands();
+      return;
+    }
+
+    actor.mp -= COMBO_MP;
+    B.p40ComboCd = COMBO_CD;
+    try { if (typeof SFX !== 'undefined' && SFX.combo) SFX.combo(); } catch (e) {}
+
+    // Hit 1: Actor primary strike (1.0x, actor's element)
+    const primaryElem = actor.elem || 'กายภาพ';
+    dealHit(actor, target, 1.0, primaryElem, false, null, 0);
+
+    // Hit 2: Random alive partner chains one of their real equipped offensive skills at 70% power
+    const partner = partners[Math.floor(Math.random() * partners.length)];
+    const pSkills = getPartnerDamageSkills(partner);
+    const chosen = pSkills.length ? pSkills[Math.floor(Math.random() * pSkills.length)] : null;
+    const livingEnemies = (B.enemies || []).filter(e => e && e.hp > 0);
+
+    if (chosen && livingEnemies.length) {
+      const linkPow = Math.max(0.65, +((chosen.power || 1.2) * 0.70).toFixed(2));
+      const linkElem = chosen.elem || partner.elem || 'กายภาพ';
+      const linkPierce = !!chosen.pierce;
+      const linkStatus = chosen.status || null;
+      const linkChance = chosen.chance || 0;
+
+      if (chosen.type === 'dmg_all') {
+        livingEnemies.forEach(en => {
+          if (en && en.hp > 0) dealHit(partner, en, linkPow, linkElem, linkPierce, linkStatus, linkChance);
+        });
+      } else {
+        const t2 = target.hp > 0 ? target : livingEnemies[0];
+        if (t2) dealHit(partner, t2, linkPow, linkElem, linkPierce, linkStatus, linkChance);
+      }
+      setBattleLog(`🔗 ผสานสกิล! ${actor.name} → ${partner.name} ร่าย [${chosen.name}] (${Math.round(linkPow * 100)}%)!`);
+    } else if (livingEnemies.length) {
+      const t2 = target.hp > 0 ? target : livingEnemies[0];
+      dealHit(partner, t2, 0.85, partner.elem || 'กายภาพ', false, null, 0);
+      setBattleLog(`🔗 ผสานสกิล! ${actor.name} → ${partner.name} พุ่งโจมตีเสริม!`);
+    }
+
+    try { if (typeof syncAllyRefs === 'function') syncAllyRefs(); } catch (e) {}
+    try { if (typeof renderBattle === 'function') renderBattle(); } catch (e) {}
+    if (typeof scheduleBattleTimer === 'function' && typeof processNextTurn === 'function') {
+      scheduleBattleTimer(processNextTurn, (typeof delayMs === 'function') ? delayMs(700) : 700);
+    } else {
+      B.busy = false;
+    }
+  };
+  executeComboBurst = window.executeComboBurst;
+})();
+/* === END PHASE 40 (v88) === */
+/* === PHASE 41 (v89): HUD Blessing Badge + Responsive Shaman Tabs & Squad Presets UX === */
+(function installPhase41UX() {
+  if (window.__p41Installed) return;
+  window.__p41Installed = true;
+
+  // 1) Inject CSS for HUD blessing pill, scrollable Shaman 7-tab strip, and easier Squad Presets on small phones / large-font mode
+  function injectP41Style() {
+    if (document.getElementById('p41-ux-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p41-ux-style';
+    st.textContent = `
+      /* HUD Active Shaman Blessing Pill */
+      #hud-top .hud-row2 {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+      }
+      #p41-bless-hud {
+        display: none;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: nowrap;
+        cursor: pointer;
+        border: 1px solid rgba(255, 198, 92, 0.72);
+        background: linear-gradient(180deg, rgba(120, 52, 16, 0.92), rgba(74, 28, 10, 0.95));
+        color: #ffefc2;
+        box-shadow: 0 0 8px rgba(255, 158, 56, 0.35);
+      }
+      #p41-bless-hud.is-low {
+        border-color: rgba(255, 122, 102, 0.85);
+        background: linear-gradient(180deg, rgba(128, 30, 26, 0.92), rgba(78, 18, 16, 0.95));
+        color: #ffd9d2;
+      }
+      body.large-font-mode #p41-bless-hud {
+        font-size: 12px;
+        padding: 3px 9px;
+      }
+
+      /* Shaman 7-tab strip: smooth horizontal scroll on mobile so buttons never crush */
+      #p26-modal .p26-tabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x proximity;
+        gap: 5px !important;
+        padding: 6px 3px 8px !important;
+        scrollbar-width: none;
+      }
+      #p26-modal .p26-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      #p26-modal .p26-tabs > button {
+        flex: 0 0 auto !important;
+        min-width: 58px !important;
+        padding: 6px 8px !important;
+        font-size: 10.5px !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+        scroll-snap-align: center;
+      }
+      #p26-modal .p26-tabs > button .p26-ti {
+        font-size: 15px !important;
+      }
+      /* Gear mode only has 3 tabs — fill row cleanly */
+      #p26-modal .p26-tabs.p41-tabs-gear {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        overflow-x: visible !important;
+      }
+      #p26-modal .p26-tabs.p41-tabs-gear > button {
+        min-width: 0 !important;
+      }
+      body.large-font-mode #p26-modal .p26-tabs > button {
+        min-width: 68px !important;
+        padding: 7px 10px !important;
+        font-size: 12px !important;
+      }
+      body.large-font-mode #p26-modal .p26-tabs > button .p26-ti {
+        font-size: 16.5px !important;
+      }
+
+      /* Squad Presets bar polish for small phones & large-font mode */
+      .squad-presets-card .squad-slot-btns button {
+        min-height: 28px;
+        font-size: 10.5px;
+        padding: 4px 4px;
+      }
+      .squad-presets-card .squad-slot-title {
+        font-size: 11px;
+      }
+      .squad-presets-card .squad-slot-pets {
+        font-size: 10px;
+      }
+      @media (max-width: 420px) {
+        .squad-presets-card .squad-presets-grid {
+          display: flex !important;
+          flex-wrap: nowrap !important;
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch;
+          gap: 6px !important;
+          padding-bottom: 2px;
+          scrollbar-width: none;
+        }
+        .squad-presets-card .squad-presets-grid::-webkit-scrollbar {
+          display: none;
+        }
+        .squad-presets-card .squad-slot {
+          flex: 0 0 138px !important;
+          min-width: 138px !important;
+        }
+      }
+      body.large-font-mode .squad-presets-card .squad-presets-grid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 7px !important;
+        padding-bottom: 3px;
+      }
+      body.large-font-mode .squad-presets-card .squad-slot {
+        flex: 0 0 156px !important;
+        min-width: 156px !important;
+      }
+      body.large-font-mode .squad-presets-card .squad-slot-title {
+        font-size: 12px;
+      }
+      body.large-font-mode .squad-presets-card .squad-slot-pets {
+        font-size: 11px;
+      }
+      body.large-font-mode .squad-presets-card .squad-slot-btns button {
+        min-height: 32px;
+        font-size: 11.5px;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function extractLeadingEmoji(str) {
+    if (!str) return '🔮';
+    const trimmed = String(str).trim();
+    const parts = trimmed.split(/\s+/);
+    if (parts.length && parts[0].length <= 4 && !/^[A-Za-z0-9\u0E00-\u0E7F]+$/.test(parts[0])) {
+      return parts[0];
+    }
+    return '🔮';
+  }
+
+  // 2) Live HUD Blessing Pill updater
+  window.p41RefreshBlessingHUD = function() {
+    try {
+      injectP41Style();
+      const row2 = document.querySelector('#hud-top .hud-row2');
+      if (!row2) return;
+      let pill = document.getElementById('p41-bless-hud');
+      if (!pill) {
+        pill = document.createElement('button');
+        pill.type = 'button';
+        pill.id = 'p41-bless-hud';
+        pill.onclick = function() {
+          const bl = (typeof G !== 'undefined' && G && G.shamanBlessing && G.shamanBlessing.left > 0) ? G.shamanBlessing : null;
+          if (!bl) return;
+          const total = bl.battles || bl.left;
+          const msg = `${bl.name || 'พรหมออาคม'} (เหลือ ${bl.left}/${total} ศึก)${bl.desc ? ' • ' + bl.desc : ''}`;
+          if (typeof showToast === 'function') showToast(msg);
+        };
+        const rankEl = document.getElementById('hud-rank');
+        if (rankEl && rankEl.nextSibling) {
+          row2.insertBefore(pill, rankEl.nextSibling);
+        } else {
+          row2.appendChild(pill);
+        }
+      }
+      const bl = (typeof G !== 'undefined' && G && G.shamanBlessing && G.shamanBlessing.left > 0) ? G.shamanBlessing : null;
+      if (!bl) {
+        pill.style.display = 'none';
+        pill.textContent = '';
+        return;
+      }
+      const total = bl.battles || bl.left;
+      const ic = extractLeadingEmoji(bl.name);
+      pill.textContent = `${ic} พร ${bl.left}/${total}`;
+      pill.setAttribute('title', `${bl.name || 'พรหมออาคม'} — ${bl.desc || ''}`);
+      pill.classList.toggle('is-low', bl.left <= 1);
+      pill.style.display = 'inline-flex';
+    } catch (e) {}
+  };
+
+  // Mark 3-tab gear mode so it fills full width evenly, and scroll active tab into view
+  function tagAndCenterP26Tabs() {
+    try {
+      const tabs = document.querySelector('#p26-modal .p26-tabs');
+      if (!tabs) return;
+      const isGear = window.__p36ModalMode === 'gear' || tabs.querySelectorAll(':scope > button').length <= 3;
+      tabs.classList.toggle('p41-tabs-gear', isGear);
+      if (!isGear) {
+        const activeBtn = tabs.querySelector('button.on');
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          activeBtn.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Hook updateHUD
+  if (typeof window.updateHUD === 'function' && !window.__p41HudWrapped) {
+    window.__p41HudWrapped = true;
+    const _origUpdateHUD = window.updateHUD;
+    window.updateHUD = function() {
+      const r = _origUpdateHUD.apply(this, arguments);
+      try { window.p41RefreshBlessingHUD(); } catch (e) {}
+      return r;
+    };
+    try { updateHUD = window.updateHUD; } catch (e) {}
+  }
+
+  // Hook buyShamanBlessing
+  if (typeof window.buyShamanBlessing === 'function' && !window.__p41BlessWrapped) {
+    window.__p41BlessWrapped = true;
+    const _origBuyBless = window.buyShamanBlessing;
+    window.buyShamanBlessing = function() {
+      const r = _origBuyBless.apply(this, arguments);
+      try { window.p41RefreshBlessingHUD(); } catch (e) {}
+      return r;
+    };
+    try { buyShamanBlessing = window.buyShamanBlessing; } catch (e) {}
+  }
+
+  // Hook p26Shaman to tag/center tabs and refresh HUD badge after shaman actions
+  if (typeof window.p26Shaman === 'function' && !window.__p41ShamanWrapped) {
+    window.__p41ShamanWrapped = true;
+    const _origP26Shaman = window.p26Shaman;
+    window.p26Shaman = function() {
+      const r = _origP26Shaman.apply(this, arguments);
+      try { injectP41Style(); tagAndCenterP26Tabs(); window.p41RefreshBlessingHUD(); } catch (e) {}
+      return r;
+    };
+    try { p26Shaman = window.p26Shaman; } catch (e) {}
+  }
+
+  // Hook p26Tabs to add p41-tabs-gear class inline in HTML as well
+  if (typeof window.p26Tabs === 'function' && !window.__p41TabsWrapped) {
+    window.__p41TabsWrapped = true;
+    const _origP26Tabs = window.p26Tabs;
+    window.p26Tabs = function(cur) {
+      let html = _origP26Tabs.apply(this, arguments);
+      if (window.__p36ModalMode === 'gear' && typeof html === 'string') {
+        html = html.replace('class="p26-tabs"', 'class="p26-tabs p41-tabs-gear"');
+      }
+      return html;
+    };
+    try { p26Tabs = window.p26Tabs; } catch (e) {}
+  }
+
+  // Initial sync
+  injectP41Style();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      injectP41Style();
+      window.p41RefreshBlessingHUD();
+    });
+  } else {
+    window.p41RefreshBlessingHUD();
+  }
+})();
+/* === END PHASE 41 (v89) === */
+/* === PHASE 42 (v91): Gear Compare + Lock + Quick-Sell + Battle Log + Capture Pity + Daily Bounty (Audited & Fixed) === */
+(function installPhase42Features() {
+  if (window.__p42Installed) return;
+  window.__p42Installed = true;
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // ---------- Styles ----------
+  function injectP42Style() {
+    if (document.getElementById('p42-features-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p42-features-style';
+    st.textContent = `
+      .p42-diff {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 4px 0 6px;
+        font-size: 10.5px;
+        width: 100%;
+      }
+      .p42-diff-chip {
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(24, 18, 12, 0.82);
+        border: 1px solid rgba(255,255,255,0.14);
+        color: #dfd2bc;
+        font-weight: 700;
+      }
+      .p42-diff-chip.up { color: #8dffb0; border-color: rgba(110, 235, 150, 0.45); }
+      .p42-diff-chip.dn { color: #ff9c94; border-color: rgba(255, 120, 110, 0.45); }
+      .p42-lock-btn {
+        background: rgba(46, 36, 22, 0.9) !important;
+        border: 1px solid rgba(215, 175, 95, 0.45) !important;
+        color: #f3dfb5 !important;
+      }
+      .p42-lock-btn.is-locked {
+        background: linear-gradient(180deg, #5d4716, #3b2c0d) !important;
+        border-color: #ffd86b !important;
+        color: #fff2be !important;
+      }
+      .p42-quicksell-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        margin: 0 0 8px;
+        border-radius: 9px;
+        background: rgba(48, 28, 18, 0.72);
+        border: 1px solid rgba(235, 150, 110, 0.35);
+        font-size: 11px;
+        color: #f0d7bf;
+      }
+      .p42-quicksell-bar button {
+        white-space: nowrap;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 7px;
+        cursor: pointer;
+        border: 1px solid rgba(255, 145, 110, 0.65);
+        background: linear-gradient(180deg, #7d3222, #521f14);
+        color: #ffe6dc;
+      }
+      .p42-quicksell-bar button:disabled { opacity: 0.42; cursor: not-allowed; }
+      #p42-log-drawer {
+        display: none;
+        position: absolute;
+        top: 42px;
+        left: 8px;
+        right: 8px;
+        max-height: 210px;
+        overflow-y: auto;
+        z-index: 60;
+        background: rgba(20, 14, 10, 0.96);
+        border: 1.5px solid rgba(240, 194, 89, 0.65);
+        border-radius: 11px;
+        padding: 8px 10px;
+        box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+      }
+      #p42-log-drawer.open { display: block; }
+      .p42-log-item {
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: #f1e3c8;
+        padding: 4px 0;
+        border-bottom: 1px dashed rgba(240,194,89,0.2);
+      }
+      .p42-log-item:last-child { border-bottom: none; }
+      #p42-daily-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9500;
+        background: rgba(0, 0, 0, 0.72);
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+      }
+      #p42-daily-modal.open { display: flex; }
+      .p42-daily-panel {
+        width: 100%;
+        max-width: 390px;
+        max-height: 85vh;
+        overflow-y: auto;
+        border-radius: 16px;
+        padding: 14px;
+        background: linear-gradient(180deg, #2d2015, #18110b);
+        border: 1.5px solid rgba(240, 194, 89, 0.75);
+        color: #f5e6ca;
+        box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+      }
+      .p42-bounty-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 10px;
+        margin-bottom: 8px;
+        border-radius: 10px;
+        background: rgba(16, 11, 7, 0.78);
+        border: 1px solid rgba(215, 175, 95, 0.35);
+      }
+      .p42-bounty-row button {
+        white-space: nowrap;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid #ffe08a;
+        background: linear-gradient(180deg, #c98f28, #8c5c12);
+        color: #fffaf0;
+        cursor: pointer;
+      }
+      .p42-bounty-row button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        border-color: rgba(255,255,255,0.2);
+        background: #33271d;
+      }
+      #btn-p42-daily.has-ready {
+        box-shadow: 0 0 10px rgba(255, 210, 90, 0.65);
+        border-color: #ffd86b !important;
+        color: #fff4c2 !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // ---------- 1) GEAR LOCK & QUICK-SELL OLD ----------
+  function ensureLocks() {
+    if (!G) return {};
+    if (!G.p42LockedGear || typeof G.p42LockedGear !== 'object') G.p42LockedGear = {};
+    return G.p42LockedGear;
+  }
+
+  window.p42IsLocked = function(uid) {
+    return !!(G && G.p42LockedGear && G.p42LockedGear[uid]);
+  };
+
+  window.p42ToggleLock = function(uid) {
+    if (!uid || !G) return;
+    const locks = ensureLocks();
+    if (locks[uid]) {
+      delete locks[uid];
+      if (typeof showToast === 'function') showToast('🔓 ปลดล็อกศัสตราแล้ว');
+    } else {
+      locks[uid] = true;
+      if (typeof showToast === 'function') showToast('🔒 ล็อกศัสตรากันเผลอขายเรียบร้อย');
+    }
+    try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+    try { if (typeof window.p26Shaman === 'function') window.p26Shaman('bag'); } catch (e) {}
+  };
+
+  // Block selling locked items
+  if (typeof window.p26Sell === 'function' && !window.__p42SellWrapped) {
+    window.__p42SellWrapped = true;
+    const _origP26Sell = window.p26Sell;
+    window.p26Sell = function(uid) {
+      if (window.p42IsLocked(uid)) {
+        if (typeof showToast === 'function') showToast('🔒 ศัสตรานี้ถูกล็อกไว้ — ปลดล็อกก่อนขาย');
+        return;
+      }
+      return _origP26Sell.apply(this, arguments);
+    };
+    try { p26Sell = window.p26Sell; } catch (e) {}
+  }
+
+  function getQuickSellCandidates() {
+    if (!G || !Array.isArray(G.gearInventory) || typeof P26_GEAR === 'undefined') return [];
+    const locks = ensureLocks();
+    return G.gearInventory.filter(it => {
+      if (!it || !it.uid || locks[it.uid]) return false;
+      if (it.level && it.level > 0) return false;
+      const g = P26_GEAR[it.id];
+      if (!g) return false;
+      return g.tier === 'สามัญ' || g.tier === 'ประณีต';
+    });
+  }
+
+  let p42QuickSellPending = false;
+  window.p42ResetQuickSell = function() {
+    p42QuickSellPending = false;
+  };
+
+  window.p42QuickSellOld = function() {
+    const cands = getQuickSellCandidates();
+    if (!cands.length) {
+      p42QuickSellPending = false;
+      if (typeof showToast === 'function') showToast('ไม่มีศัสตราระดับสามัญ–ประณีตที่ขายได้');
+      return;
+    }
+    const total = cands.reduce((s, it) => s + Math.floor(((P26_GEAR[it.id] && P26_GEAR[it.id].cost) || 0) * 0.4), 0);
+    if (!p42QuickSellPending) {
+      p42QuickSellPending = true;
+      if (typeof showToast === 'function') showToast(`แตะอีกครั้งเพื่อยืนยันขาย ${cands.length} ชิ้น (ได้ ${total.toLocaleString()} 🪙)`);
+      try { if (typeof window.p26Shaman === 'function') window.p26Shaman('bag'); } catch (e) {}
+      return;
+    }
+    p42QuickSellPending = false;
+    const dropSet = new Set(cands.map(it => it.uid));
+    G.gearInventory = G.gearInventory.filter(it => it && !dropSet.has(it.uid));
+    G.silver = (G.silver || 0) + total;
+    try { if (typeof SFX !== 'undefined' && SFX.buy) SFX.buy(); } catch (e) {}
+    try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+    try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+    if (typeof showToast === 'function') showToast(`🧹 ขายด่วน ${cands.length} ชิ้น ได้รับ ${total.toLocaleString()} พดด้วง!`);
+    try { if (typeof window.p26Shaman === 'function') window.p26Shaman('bag'); } catch (e) {}
+  };
+
+  // ---------- 2) GEAR STAT COMPARISON (▲+ / ▼-) ----------
+  const STAT_LABELS = [
+    ['atk', 'โจมตี'],
+    ['def', 'ป้องกัน'],
+    ['spd', 'ว่องไว'],
+    ['hp', 'ชีวิต'],
+    ['mp', 'เวท']
+  ];
+
+  window.p42RenderStatDiff = function(it) {
+    try {
+      if (!it || typeof P26_GEAR === 'undefined' || typeof p26GearBonus !== 'function') return '';
+      const g = P26_GEAR[it.id];
+      if (!g || !G || !G.hero) return '';
+      const eq = G.hero.gear && G.hero.gear[g.slot];
+      if (!eq) {
+        return `<div class="p42-diff"><span class="p42-diff-chip up">✨ ตัวเอกยังว่างช่องนี้</span></div>`;
+      }
+      const bNew = p26GearBonus(it) || {};
+      const bCur = p26GearBonus(eq) || {};
+      const chips = [];
+      STAT_LABELS.forEach(([k, label]) => {
+        const diff = (bNew[k] || 0) - (bCur[k] || 0);
+        if (diff > 0) chips.push(`<span class="p42-diff-chip up">${label} ▲+${diff}</span>`);
+        else if (diff < 0) chips.push(`<span class="p42-diff-chip dn">${label} ▼${diff}</span>`);
+      });
+      if (!chips.length) {
+        return `<div class="p42-diff"><span class="p42-diff-chip">⚖️ พลังเท่ากับที่สวมอยู่</span></div>`;
+      }
+      return `<div class="p42-diff">${chips.join('')}</div>`;
+    } catch (e) {
+      return '';
+    }
+  };
+
+  // Wrap p26TabBag: inject Stat Diff + Lock (skipping redundant lock on Mythic!) + Quick-Sell bar
+  function wrapP26TabBag() {
+    if (typeof window.p26TabBag !== 'function' || window.p26TabBag.__p42Wrapped) return;
+    const _origBag = window.p26TabBag;
+    window.p26TabBag = function() {
+      injectP42Style();
+      const rawHtml = _origBag.apply(this, arguments);
+      if (typeof rawHtml !== 'string') return rawHtml;
+      try {
+        const cands = getQuickSellCandidates();
+        const total = cands.reduce((s, it) => s + Math.floor(((P26_GEAR[it.id] && P26_GEAR[it.id].cost) || 0) * 0.4), 0);
+        const qsBar = `<div class="p42-quicksell-bar">
+          <span>🧹 ของเก่าสามัญ–ประณีตที่ไม่ได้ล็อก: <b>${cands.length}</b> ชิ้น (${total.toLocaleString()} 🪙)</span>
+          <button type="button" ${cands.length ? '' : 'disabled'} onclick="p42QuickSellOld()">${p42QuickSellPending ? 'ยืนยันขายทั้งหมด' : 'ขายด่วน'}</button>
+        </div>`;
+
+        let out = rawHtml;
+        const inv = (G && Array.isArray(G.gearInventory)) ? G.gearInventory : [];
+        const byUid = new Map(inv.filter(Boolean).map(it => [it.uid, it]));
+        out = out.replace(/<button class="(?:p26-danger|p26-off)" onclick="p26Sell\('([^']+)'\)">([\s\S]*?)<\/button>/g, (full, uid, inner) => {
+          const it = byUid.get(uid);
+          const diffHtml = it ? window.p42RenderStatDiff(it) : '';
+          const isMythicBtn = String(inner || '').includes('ตำนาน') || (it && P26_GEAR[it.id] && P26_GEAR[it.id].tier === 'ตำนาน');
+          if (isMythicBtn) {
+            return `${diffHtml}${full}`;
+          }
+          const locked = window.p42IsLocked(uid);
+          const lockBtn = `<button type="button" class="p42-lock-btn${locked ? ' is-locked' : ''}" onclick="p42ToggleLock('${uid}')">${locked ? '🔒 ล็อกอยู่' : '🔓 ล็อก'}</button>`;
+          const sellHtml = locked ? `<button type="button" class="p26-off" onclick="p26Sell('${uid}')">🔒 ห้ามขาย</button>` : full;
+          return `${diffHtml}${lockBtn}${sellHtml}`;
+        });
+
+        if (out.includes('class="p37-filter-wrap"')) {
+          const idx = out.indexOf('</div>', out.indexOf('class="p37-filter-wrap"'));
+          if (idx !== -1) return out.slice(0, idx + 6) + qsBar + out.slice(idx + 6);
+        }
+        return qsBar + out;
+      } catch (e) {
+        return rawHtml;
+      }
+    };
+    window.p26TabBag.__p42Wrapped = true;
+    try { p26TabBag = window.p26TabBag; } catch (e) {}
+  }
+
+  // Reset quick-sell pending state when switching tabs or closing modal
+  if (typeof window.p26Shaman === 'function' && !window.__p42ShamanResetWrapped) {
+    window.__p42ShamanResetWrapped = true;
+    const _origShaman = window.p26Shaman;
+    window.p26Shaman = function(tab) {
+      if (tab && tab !== 'bag') p42QuickSellPending = false;
+      return _origShaman.apply(this, arguments);
+    };
+    try { p26Shaman = window.p26Shaman; } catch (e) {}
+  }
+  if (typeof window.p26Close === 'function' && !window.__p42CloseWrapped) {
+    window.__p42CloseWrapped = true;
+    const _origClose = window.p26Close;
+    window.p26Close = function() {
+      p42QuickSellPending = false;
+      return _origClose.apply(this, arguments);
+    };
+    try { p26Close = window.p26Close; } catch (e) {}
+  }
+
+  // ---------- 3) BATTLE LOG HISTORY (LAST 10, XSS-SAFE) ----------
+  window.__p42BattleLog = [];
+  window.p42ToggleBattleLog = function() {
+    injectP42Style();
+    let dr = document.getElementById('p42-log-drawer');
+    if (!dr) {
+      const scr = document.getElementById('battle-screen') || document.body;
+      dr = document.createElement('div');
+      dr.id = 'p42-log-drawer';
+      scr.appendChild(dr);
+    }
+    const open = dr.classList.toggle('open');
+    if (open) renderBattleLogDrawer();
+  };
+
+  function renderBattleLogDrawer() {
+    const dr = document.getElementById('p42-log-drawer');
+    if (!dr) return;
+    const list = window.__p42BattleLog || [];
+    if (!list.length) {
+      dr.innerHTML = '<div class="p42-log-item">ยังไม่มีบันทึกการต่อสู้ในศึกนี้</div>';
+      return;
+    }
+    dr.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+      <b style="font-size:12px;color:#ffd86b;">📜 ประวัติการต่อสู้ (${list.length}/10)</b>
+      <button type="button" onclick="p42ToggleBattleLog()" style="font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px solid rgba(240,194,89,0.5);background:#2a1d12;color:#f5e6ca;cursor:pointer;">ปิด</button>
+    </div>` + list.slice().reverse().map((txt, i) => `<div class="p42-log-item">${i === 0 ? '▸ ' : ''}${escHtml(txt)}</div>`).join('');
+  }
+
+  function ensureBattleLogButton() {
+    try {
+      const topbar = document.querySelector('#battle-screen .battle-topbar') || document.querySelector('.battle-topbar');
+      if (!topbar || document.getElementById('btn-p42-log')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-p42-log';
+      btn.className = 'mini-btn';
+      btn.style.cssText = 'border-color:#f0c259;color:#ffeab5;white-space:nowrap;';
+      btn.textContent = '📜 บันทึก';
+      btn.onclick = window.p42ToggleBattleLog;
+      topbar.appendChild(btn);
+    } catch (e) {}
+  }
+
+  // ---------- 4) CAPTURE PITY COUNTER ----------
+  function ensurePityMap() {
+    if (!G) return {};
+    if (!G.p42CatchPity || typeof G.p42CatchPity !== 'object') G.p42CatchPity = {};
+    return G.p42CatchPity;
+  }
+
+  window.p42GetCatchPity = function(targetUnit) {
+    const sp = (targetUnit && (targetUnit.species || targetUnit.id || targetUnit.name)) || 'default';
+    const map = ensurePityMap();
+    return Math.min(5, map[sp] || 0);
+  };
+
+  if (typeof window.getShamanCaptureBonus === 'function' && !window.__p42CatchWrapped) {
+    window.__p42CatchWrapped = true;
+    const _origCatchBonus = window.getShamanCaptureBonus;
+    window.getShamanCaptureBonus = function(targetUnit) {
+      const sp = (targetUnit && (targetUnit.species || targetUnit.id || targetUnit.name)) || 'default';
+      window.__p42LastCatchSpecies = sp;
+      const base = _origCatchBonus.apply(this, arguments) || 0;
+      const pityCount = Math.min(5, ensurePityMap()[sp] || 0);
+      return base + (pityCount * 0.05);
+    };
+    try { getShamanCaptureBonus = window.getShamanCaptureBonus; } catch (e) {}
+  }
+
+  // ---------- 5) DAILY BOUNTY (3 ROTATING QUESTS) ----------
+  function todayKey() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+
+  function ensureDaily() {
+    if (!G) return null;
+    const key = todayKey();
+    if (!G.p42Daily || G.p42Daily.date !== key) {
+      G.p42Daily = {
+        date: key,
+        progress: { win: 0, capture: 0, enchant: 0 },
+        claimed: { win: false, capture: false, enchant: false }
+      };
+    }
+    return G.p42Daily;
+  }
+
+  const DAILY_DEFS = [
+    { id: 'win', title: 'ชนะศึกในหิมพานต์', goal: 3, rewardText: '1,800 🪙', claim: () => { G.silver = (G.silver || 0) + 1800; } },
+    { id: 'capture', title: 'จับสัตว์หิมพานต์สำเร็จ', goal: 1, rewardText: '2,200 🪙', claim: () => { G.silver = (G.silver || 0) + 2200; } },
+    { id: 'enchant', title: 'ลงอาคมหรือปลุกเสก', goal: 1, rewardText: 'ยันต์กันลดระดับ ×1', claim: () => { G.gearWards = (G.gearWards || 0) + 1; } }
+  ];
+
+  window.p42AddDaily = function(id, delta) {
+    const d = ensureDaily();
+    if (!d || d.claimed[id]) return;
+    d.progress[id] = (d.progress[id] || 0) + (delta || 1);
+    refreshDailyButton();
+  };
+
+  window.p42ClaimDaily = function(id) {
+    const d = ensureDaily();
+    const def = DAILY_DEFS.find(x => x.id === id);
+    if (!d || !def || d.claimed[id] || (d.progress[id] || 0) < def.goal) return;
+    d.claimed[id] = true;
+    def.claim();
+    try { if (typeof SFX !== 'undefined' && SFX.win) SFX.win(); } catch (e) {}
+    try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+    try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+    if (typeof showToast === 'function') showToast(`🎁 รับรางวัลรายวันสำเร็จ: ${def.rewardText}`);
+    renderDailyModal();
+    refreshDailyButton();
+  };
+
+  function hasReadyDaily() {
+    const d = ensureDaily();
+    if (!d) return false;
+    return DAILY_DEFS.some(def => !d.claimed[def.id] && (d.progress[def.id] || 0) >= def.goal);
+  }
+
+  function refreshDailyButton() {
+    try {
+      injectP42Style();
+      const wrap = document.querySelector('#hud-top .hud-quick-btns');
+      if (!wrap) return;
+      let btn = document.getElementById('btn-p42-daily');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'btn-p42-daily';
+        btn.className = 'mini-btn';
+        btn.style.cssText = 'border-color:#f0c259;color:#ffe6a3;';
+        btn.onclick = window.p42OpenDailyModal;
+        wrap.appendChild(btn);
+      }
+      const ready = hasReadyDaily();
+      btn.textContent = ready ? '🎯 รายวัน!' : '🎯 รายวัน';
+      btn.classList.toggle('has-ready', ready);
+    } catch (e) {}
+  }
+
+  function renderDailyModal() {
+    const m = document.getElementById('p42-daily-modal');
+    if (!m) return;
+    const d = ensureDaily();
+    const rows = DAILY_DEFS.map(def => {
+      const cur = Math.min(def.goal, (d && d.progress[def.id]) || 0);
+      const done = cur >= def.goal;
+      const claimed = d && d.claimed[def.id];
+      const btnText = claimed ? 'รับแล้ว' : (done ? 'รับรางวัล' : `${cur}/${def.goal}`);
+      return `<div class="p42-bounty-row">
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:#ffe6a3;">${def.title}</div>
+          <div style="font-size:11px;color:#d6c3a3;">ความคืบหน้า: ${cur}/${def.goal} • รางวัล: <b>${def.rewardText}</b></div>
+        </div>
+        <button type="button" ${(!done || claimed) ? 'disabled' : ''} onclick="p42ClaimDaily('${def.id}')">${btnText}</button>
+      </div>`;
+    }).join('');
+    m.innerHTML = `<div class="p42-daily-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <b style="font-size:15px;color:#ffd86b;">🎯 ภารกิจรายวัน (${d ? d.date : ''})</b>
+        <button type="button" onclick="p42CloseDailyModal()" style="padding:3px 9px;border-radius:7px;border:1px solid rgba(240,194,89,0.5);background:#2c1e12;color:#f5e6ca;cursor:pointer;">ปิด ✕</button>
+      </div>
+      ${rows}
+      <div style="font-size:10.5px;color:#bfb095;margin-top:4px;">รีเซ็ตอัตโนมัติทุกวันตามวันที่ในเครื่อง</div>
+    </div>`;
+  }
+
+  window.p42OpenDailyModal = function() {
+    injectP42Style();
+    let m = document.getElementById('p42-daily-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'p42-daily-modal';
+      m.onclick = (e) => { if (e.target === m) window.p42CloseDailyModal(); };
+      document.body.appendChild(m);
+    }
+    renderDailyModal();
+    m.classList.add('open');
+  };
+
+  window.p42CloseDailyModal = function() {
+    const m = document.getElementById('p42-daily-modal');
+    if (m) m.classList.remove('open');
+  };
+
+  // ---------- Hook setBattleLog (Battle Log History + Capture Pity + Daily Capture) ----------
+  if (typeof window.setBattleLog === 'function' && !window.__p42LogWrapped) {
+    window.__p42LogWrapped = true;
+    const _origSetLog = window.setBattleLog;
+    window.setBattleLog = function(msg) {
+      ensureBattleLogButton();
+      let finalMsg = msg;
+      if (typeof msg === 'string' && msg) {
+        if (msg.includes('ดิ้นหลุด!')) {
+          const sp = window.__p42LastCatchSpecies || 'default';
+          const map = ensurePityMap();
+          const nextPity = Math.min(5, (map[sp] || 0) + 1);
+          map[sp] = nextPity;
+          finalMsg = `${msg} [🧿 การันตีจับ +${nextPity * 5}% ในครั้งถัดไป]`;
+          try { if (typeof showToast === 'function') showToast(`🧿 การันตีจับ +${nextPity * 5}%`); } catch (e) {}
+        } else if (msg.includes('จับ ') && msg.includes('สำเร็จ!')) {
+          const sp = window.__p42LastCatchSpecies || 'default';
+          if (G && G.p42CatchPity && G.p42CatchPity[sp]) delete G.p42CatchPity[sp];
+          window.p42AddDaily('capture', 1);
+        }
+        const buf = window.__p42BattleLog;
+        if (buf[buf.length - 1] !== finalMsg) {
+          buf.push(finalMsg);
+          if (buf.length > 10) buf.shift();
+        }
+        const dr = document.getElementById('p42-log-drawer');
+        if (dr && dr.classList.contains('open')) renderBattleLogDrawer();
+      }
+      return _origSetLog.call(this, finalMsg);
+    };
+    try { setBattleLog = window.setBattleLog; } catch (e) {}
+  }
+
+  // ---------- Hook endBattle (Daily Win + refresh blessing HUD) ----------
+  if (typeof window.endBattle === 'function' && !window.__p42EndBattleWrapped) {
+    window.__p42EndBattleWrapped = true;
+    const _origEndBattle = window.endBattle;
+    window.endBattle = function(won) {
+      if (won) window.p42AddDaily('win', 1);
+      window.__p42BattleLog = [];
+      const dr = document.getElementById('p42-log-drawer');
+      if (dr) dr.classList.remove('open');
+      const r = _origEndBattle.apply(this, arguments);
+      try { if (typeof window.p41RefreshBlessingHUD === 'function') window.p41RefreshBlessingHUD(); } catch (e) {}
+      return r;
+    };
+    try { endBattle = window.endBattle; } catch (e) {}
+  }
+
+  // ---------- Hook p26Enchant (FIXED: only credit Daily Bounty when silver was actually spent / enchant changed!) ----------
+  if (typeof window.p26Enchant === 'function' && !window.__p42EnchantWrapped) {
+    window.__p42EnchantWrapped = true;
+    const _origEnchant = window.p26Enchant;
+    window.p26Enchant = function(uid, key) {
+      const prevSilver = (G && typeof G.silver === 'number') ? G.silver : 0;
+      const foundBefore = (typeof p26Find === 'function') ? p26Find(uid) : null;
+      const prevEnch = foundBefore && foundBefore.it ? foundBefore.it.enchant : null;
+      const prevLv = foundBefore && foundBefore.it ? (foundBefore.it.level || 0) : 0;
+      const r = _origEnchant.apply(this, arguments);
+      try {
+        const afterSilver = (G && typeof G.silver === 'number') ? G.silver : 0;
+        const foundAfter = (typeof p26Find === 'function') ? p26Find(uid) : null;
+        const afterEnch = foundAfter && foundAfter.it ? foundAfter.it.enchant : null;
+        const afterLv = foundAfter && foundAfter.it ? (foundAfter.it.level || 0) : 0;
+        if (afterSilver < prevSilver || afterEnch !== prevEnch || afterLv !== prevLv) {
+          window.p42AddDaily('enchant', 1);
+        }
+      } catch (e) {}
+      return r;
+    };
+    try { p26Enchant = window.p26Enchant; } catch (e) {}
+  }
+
+  // ---------- Hook buyShamanBlessing (FIXED: also credit Daily Bounty "ลงอาคมหรือปลุกเสก" when silver spent!) ----------
+  if (typeof window.buyShamanBlessing === 'function' && !window.__p42BlessDailyWrapped) {
+    window.__p42BlessDailyWrapped = true;
+    const _origBuyBless = window.buyShamanBlessing;
+    window.buyShamanBlessing = function() {
+      const prevSilver = (G && typeof G.silver === 'number') ? G.silver : 0;
+      const r = _origBuyBless.apply(this, arguments);
+      try {
+        const afterSilver = (G && typeof G.silver === 'number') ? G.silver : 0;
+        if (afterSilver < prevSilver) window.p42AddDaily('enchant', 1);
+        if (typeof window.p41RefreshBlessingHUD === 'function') window.p41RefreshBlessingHUD();
+      } catch (e) {}
+      return r;
+    };
+    try { buyShamanBlessing = window.buyShamanBlessing; } catch (e) {}
+  }
+
+  // ---------- Hook updateHUD ----------
+  if (typeof window.updateHUD === 'function' && !window.__p42HudWrapped) {
+    window.__p42HudWrapped = true;
+    const _origHud = window.updateHUD;
+    window.updateHUD = function() {
+      const r = _origHud.apply(this, arguments);
+      try { wrapP26TabBag(); refreshDailyButton(); } catch (e) {}
+      return r;
+    };
+    try { updateHUD = window.updateHUD; } catch (e) {}
+  }
+
+  // Init
+  injectP42Style();
+  wrapP26TabBag();
+  refreshDailyButton();
+  ensureBattleLogButton();
+})();
+/* === END PHASE 42 (v91) === */
+
+
