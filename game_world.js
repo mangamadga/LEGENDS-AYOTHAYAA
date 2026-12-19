@@ -510,7 +510,7 @@ window.p28BootV5 = function() {
                   rewardSilver: 260 + lv * 28
                 });
               } else {
-                const pool = ['shark', 'ray', 'pet_tao_thale', 'pet_muek_yak', 'croc', 'pet_matchanu', 'pet_paksa_sawan', 'waree', 'karavek', 'pet_ma_nam', 'pet_maeng_kaphrun', 'pet_loma_phueak'].filter(id => SPECIES[id]);
+                const pool = ['shark', 'ray', 'pet_tao_thale', 'pet_muek_yak', 'pet_matchanu', 'pet_pla_dab', 'pet_ma_nam', 'pet_maeng_kaphrun', 'pet_loma_phueak', 'pet_chalam_wan'].filter(id => SPECIES[id]);
                 const midRare = ['hera', 'suphanna'].filter(id => SPECIES[id]);
                 const isMidRare = Math.random() < 0.07 && midRare.length;
                 const sp = isMidRare ? midRare[Math.floor(Math.random() * midRare.length)] : pool[Math.floor(Math.random() * pool.length)];
@@ -562,7 +562,7 @@ window.p28BootV5 = function() {
                   });
                 }
               } else {
-                const pool = ['pet_muek_yak', 'pet_tao_thale', 'pet_chalam_wan', 'hera', 'suphanna', 'pet_matchanu', 'pet_naga_noi', 'pet_akki_wihok', 'pet_maeng_kaphrun', 'pet_loma_phueak', 'pet_wan_asura'].filter(id => SPECIES[id]);
+                const pool = ['pet_muek_yak', 'pet_tao_thale', 'pet_chalam_wan', 'hera', 'suphanna', 'pet_matchanu', 'pet_maeng_kaphrun', 'pet_loma_phueak', 'pet_wan_asura'].filter(id => SPECIES[id]);
                 const legSea = ['pet_naga_morakot', 'pet_makara_samut', 'pet_maninmangkorn'].filter(id => SPECIES[id]);
                 const sp = (Math.random() < 0.12 && legSea.length) ? legSea[Math.floor(Math.random() * legSea.length)] : pool[Math.floor(Math.random() * pool.length)];
                 startBattle({

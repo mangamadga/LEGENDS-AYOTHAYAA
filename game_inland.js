@@ -177,7 +177,7 @@ window.PHASE9_ASSETS = {"town_kanchanaburi": "data:image/webp;base64,UklGRsShBAB
         id: 'forest_11', name: '🌿 ด่านป่าไผ่แควน้อย (อโยธยา ↔ กาญจนบุรี)',
         imgKey: 'maps__forest_11_kanchanaburi',
         westPort: 'kanchanaburi', eastPort: 'ayothaya',
-        westSpawn: { x: 1, y: 8 }, eastSpawn: { x: 2, y: 10 },
+        westSpawn: { x: 10, y: 1 }, eastSpawn: { x: 1, y: 11 },
         shaman: { x: 7.0, y: 6.0 }, hermit: { x: 4.0, y: 3.5 },
         lvMin: 46, lvMax: 54,
         pool: ['pet_chang_sido', 'tiger', 'pet_sua_dam', 'pet_liangpha', 'pet_chang_phlai', 'cobra'],
@@ -376,10 +376,10 @@ window.PHASE9_ASSETS = {"town_kanchanaburi": "data:image/webp;base64,UklGRsShBAB
       { id:'sc_phit_1',  scene:'town_phitsanulok',  x: 3, y: 8, kind:'spot',  name:'จุดสำรวจลับ: คลังหอกสองแคว',  rewardText:'3,200 🪙 + แก่นอาคม ×3',          grant:()=>{ G.silver+=3200; G.gearMats.arcane_core=(G.gearMats.arcane_core||0)+3; } },
       { id:'sc_sukho_1', scene:'town_sukhothai',    x: 3, y: 8, kind:'chest', name:'หีบเครื่องสังคโลกหลวง',       rewardText:'3,800 🪙 + บ่วงนาคบาศทองคำ ×1',   grant:()=>{ G.silver+=3800; G.items.rope_gold=(G.items.rope_gold||0)+1; } },
       { id:'sc_cm_1',    scene:'town_chiangmai',    x: 18, y: 5, kind:'spot',  name:'จุดสำรวจลับ: ศาลาหมอกล้านนา', rewardText:'4,800 🪙 + ผลึกอโนดาต ×1',        grant:()=>{ G.silver+=4800; G.items.anodat_crystal=(G.items.anodat_crystal||0)+1; } },
-      { id:'sc_f11_1',   scene:'forest_11',         x: 3, y: 4, kind:'chest', name:'หีบคาราวานป่าไผ่แควน้อย',     rewardText:'2,400 🪙 + บ่วงอาคมเงิน ×2',      grant:()=>{ G.silver+=2400; G.items.rope_silver=(G.items.rope_silver||0)+2; } },
+      { id:'sc_f11_1',   scene:'forest_11',         x: 2, y: 7, kind:'chest', name:'หีบคาราวานป่าไผ่แควน้อย',     rewardText:'2,400 🪙 + บ่วงอาคมเงิน ×2',      grant:()=>{ G.silver+=2400; G.items.rope_silver=(G.items.rope_silver||0)+2; } },
       { id:'sc_f12_1',   scene:'forest_12',         x: 6, y: 5, kind:'spot',  name:'จุดสำรวจลับ: โพรงไม้สักทอง',  rewardText:'3,000 🪙 + ยันต์กันแตก ×2',       grant:()=>{ G.silver+=3000; G.gearWards=(G.gearWards||0)+2; } },
-      { id:'sc_f13_1',   scene:'forest_13',         x: 6, y: 6, kind:'chest', name:'หีบศิลาแลงถนนพระร่วง',        rewardText:'3,600 🪙 + หินธาตุหิมพานต์ ×1',   grant:()=>{ G.silver+=3600; G.items.elem_stone=(G.items.elem_stone||0)+1; } },
-      { id:'sc_f14_1',   scene:'forest_14',         x: 5, y: 4, kind:'spot',  name:'จุดสำรวจลับ: ลานพญาเสือโคร่ง', rewardText:'4,600 🪙 + ผลึกอโนดาต ×1',       grant:()=>{ G.silver+=4600; G.items.anodat_crystal=(G.items.anodat_crystal||0)+1; } },
+      { id:'sc_f13_1',   scene:'forest_13',         x: 3, y: 3, kind:'chest', name:'หีบศิลาแลงถนนพระร่วง',        rewardText:'3,600 🪙 + หินธาตุหิมพานต์ ×1',   grant:()=>{ G.silver+=3600; G.items.elem_stone=(G.items.elem_stone||0)+1; } },
+      { id:'sc_f14_1',   scene:'forest_14',         x: 9, y: 7, kind:'spot',  name:'จุดสำรวจลับ: ลานพญาเสือโคร่ง', rewardText:'4,600 🪙 + ผลึกอโนดาต ×1',       grant:()=>{ G.silver+=4600; G.items.anodat_crystal=(G.items.anodat_crystal||0)+1; } },
     ].forEach(s => { if (!existingIds.has(s.id)) window.WORLD_SECRETS.push(s); });
   }
 
