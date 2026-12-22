@@ -856,265 +856,7 @@
 })();
 /* === END PHASE 49 (v99) === */
 
-/* === PHASE 50 (v100): CLEAR EVOLUTION ICON BADGES IN BOX (คอกหิมพานต์) & PARTY (ทีมหลัก) === */
-(function() {
-  'use strict';
-
-  function injectP50Styles() {
-    if (typeof document === 'undefined' || document.getElementById('p50-evo-badge-style')) return;
-    const st = document.createElement('style');
-    st.id = 'p50-evo-badge-style';
-    st.textContent = `
-      .p50-avatar-wrap {
-        position: relative !important;
-        width: 46px !important;
-        height: 46px !important;
-        flex-shrink: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-      }
-      .p50-evo-corner {
-        position: absolute;
-        top: -5px;
-        right: -5px;
-        min-width: 19px;
-        height: 19px;
-        padding: 0 3px;
-        border-radius: 999px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 11px;
-        line-height: 1;
-        font-weight: 800;
-        pointer-events: none;
-        z-index: 4;
-        box-shadow: 0 1px 5px rgba(0,0,0,0.75);
-      }
-      .p50-evo-corner.is-ready {
-        background: linear-gradient(135deg, #ffe27a, #d98a16);
-        border: 1.5px solid #fff6c9;
-        color: #241300;
-        animation: p50Pulse 1.4s ease-in-out infinite;
-      }
-      .p50-evo-corner.is-future {
-        background: linear-gradient(135deg, #2563eb, #0ea5e9);
-        border: 1.5px solid #bae6fd;
-        color: #f0f9ff;
-      }
-      .p50-card-ready {
-        border-color: rgba(240, 194, 89, 0.92) !important;
-        box-shadow: 0 0 10px rgba(240, 194, 89, 0.25), inset 0 0 0 1px rgba(255, 230, 130, 0.25) !important;
-      }
-      .p50-card-future {
-        border-color: rgba(96, 165, 250, 0.55) !important;
-      }
-      .p50-evo-summary {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin: 0 0 7px;
-        padding: 5px 9px;
-        border-radius: 8px;
-        font-size: 11px;
-        font-weight: 600;
-        background: rgba(34, 24, 14, 0.85);
-        border: 1px solid rgba(240, 194, 89, 0.38);
-        color: #f6e2b3;
-      }
-      .p50-evo-pill {
-        display: inline-block;
-        padding: 1px 6px;
-        border-radius: 999px;
-        font-size: 9.5px;
-        font-weight: 700;
-        margin-left: 4px;
-        vertical-align: middle;
-      }
-      .p50-evo-pill.is-ready {
-        background: rgba(217, 138, 22, 0.38);
-        border: 1px solid #f5c956;
-        color: #ffe999;
-      }
-      .p50-evo-pill.is-future {
-        background: rgba(37, 99, 235, 0.28);
-        border: 1px solid #60a5fa;
-        color: #bfdbfe;
-      }
-      @keyframes p50Pulse {
-        0%, 100% { transform: scale(1); box-shadow: 0 0 4px rgba(255, 214, 89, 0.7); }
-        50% { transform: scale(1.14); box-shadow: 0 0 11px rgba(255, 226, 122, 1); }
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
-  function getEvoInfo(p) {
-    if (!p || typeof SPECIES === 'undefined' || !SPECIES) return null;
-    const sp = SPECIES[p.species];
-    if (!sp) return null;
-    const canEvo = !!(sp.evoNormal || sp.evoRelic || sp.evolvesTo);
-    if (!canEvo) return null;
-    const reqLv = sp.evoLv || 15;
-    const ready = (p.lv || 1) >= reqLv;
-    return { sp, canEvo, reqLv, ready };
-  }
-  window.__p50GetEvoInfo = getEvoInfo;
-
-  function applyBadgeToCard(card, p) {
-    if (!card || !p) return;
-    const info = getEvoInfo(p);
-    if (!info) return;
-    card.classList.remove('p50-card-ready', 'p50-card-future');
-    card.classList.add(info.ready ? 'p50-card-ready' : 'p50-card-future');
-
-    // Wrap portrait img with floating corner badge
-    const img = card.querySelector('img');
-    if (img && img.parentElement && !img.parentElement.classList.contains('p50-avatar-wrap')) {
-      const wrap = document.createElement('div');
-      wrap.className = 'p50-avatar-wrap';
-      img.parentNode.insertBefore(wrap, img);
-      wrap.appendChild(img);
-      const badge = document.createElement('span');
-      badge.className = 'p50-evo-corner ' + (info.ready ? 'is-ready' : 'is-future');
-      badge.textContent = info.ready ? '🌟' : '🌱';
-      badge.title = info.ready
-        ? `พร้อมวิวัฒนาการแล้ว! (Lv.${info.reqLv}+)`
-        : `วิวัฒนาการได้เมื่อถึง Lv.${info.reqLv}`;
-      wrap.appendChild(badge);
-    }
-
-    // Ensure clear inline pill next to name if missing
-    if (!card.querySelector('.p50-evo-pill')) {
-      const titleEl = card.querySelector('strong') || card.querySelector('div[style*="font-weight:700"]');
-      if (titleEl && !/พร้อมวิวัฒน์|วิวัฒน์ Lv\./.test(card.textContent || '')) {
-        const pill = document.createElement('span');
-        pill.className = 'p50-evo-pill ' + (info.ready ? 'is-ready' : 'is-future');
-        pill.textContent = info.ready ? '🌟 พร้อมวิวัฒน์!' : `🌱 วิวัฒน์ Lv.${info.reqLv}`;
-        titleEl.appendChild(pill);
-      }
-    }
-  }
-
-  function decorateBoxList() {
-    if (typeof document === 'undefined' || typeof G === 'undefined' || !G) return;
-    injectP50Styles();
-    const listEl = document.getElementById('box-pet-list');
-    if (!listEl) return;
-
-    const allBox = G.box || [];
-    let readyCnt = 0, futureCnt = 0;
-    const byUid = {};
-    allBox.forEach(p => {
-      if (!p) return;
-      if (p.uid) byUid[p.uid] = p;
-      const info = getEvoInfo(p);
-      if (info) {
-        if (info.ready) readyCnt++;
-        else futureCnt++;
-      }
-    });
-
-    // Update summary bar right above #box-pet-list
-    let sumEl = document.getElementById('p50-box-evo-summary');
-    if (readyCnt + futureCnt > 0) {
-      if (!sumEl && listEl.parentNode) {
-        sumEl = document.createElement('div');
-        sumEl.id = 'p50-box-evo-summary';
-        sumEl.className = 'p50-evo-summary';
-        listEl.parentNode.insertBefore(sumEl, listEl);
-      }
-      if (sumEl) {
-        sumEl.innerHTML = `<span>🌟 พร้อมวิวัฒน์: <b style="color:#ffe27a;">${readyCnt}</b> ตัว &nbsp;•&nbsp; 🌱 รอเลเวลวิวัฒน์: <b style="color:#93c5fd;">${futureCnt}</b> ตัว</span><span style="font-size:10px;opacity:0.85;">ดูไอคอนมุมขวาบน</span>`;
-      }
-    } else if (sumEl) {
-      sumEl.remove();
-    }
-
-    // Update filter button count if present
-    const btnCanEvo = document.getElementById('box-canevo-btn');
-    if (btnCanEvo) {
-      btnCanEvo.textContent = `🌱 วิวัฒน์ได้ (${readyCnt + futureCnt})`;
-    }
-
-    // Match each card in #box-pet-list to its pet via moveFromBox('uid') or openRenamePetModal('uid')
-    const cards = listEl.querySelectorAll('.card');
-    cards.forEach((card, idx) => {
-      const html = card.innerHTML || '';
-      const m = html.match(/(?:moveFromBox|openRenamePetModal)\('([^']+)'/);
-      const p = (m && byUid[m[1]]) ? byUid[m[1]] : allBox[idx];
-      if (p) applyBadgeToCard(card, p);
-    });
-  }
-
-  function decoratePartyList() {
-    if (typeof document === 'undefined' || typeof G === 'undefined' || !G) return;
-    injectP50Styles();
-    const body = document.getElementById('modal-body');
-    if (!body) return;
-    const party = G.party || [];
-    const byUid = {};
-    party.forEach(p => { if (p && p.uid) byUid[p.uid] = p; });
-
-    body.querySelectorAll('.card').forEach(card => {
-      const html = card.innerHTML || '';
-      const m = html.match(/(?:evolvePet|moveToBox|setLeadPet|openRenamePetModal|openPetSkillsModal|openPetSkillManage)\('([^']+)'/);
-      if (m && byUid[m[1]]) {
-        applyBadgeToCard(card, byUid[m[1]]);
-      }
-    });
-  }
-
-  function wrapRenderBox() {
-    if (typeof window.renderBoxPetList === 'function' && !window.renderBoxPetList.__p50Wrapped) {
-      const _orig = window.renderBoxPetList;
-      const wrapped = function() {
-        const res = _orig.apply(this, arguments);
-        try { decorateBoxList(); } catch (e) {}
-        return res;
-      };
-      wrapped.__p50Wrapped = true;
-      window.renderBoxPetList = wrapped;
-    }
-  }
-
-  function registerPipeline() {
-    if (window.TEAM_SKILL_MODAL_PIPELINE && !window.__p50ModalHooked) {
-      window.__p50ModalHooked = true;
-      window.TEAM_SKILL_MODAL_PIPELINE.register('phase50_evo_badges', {
-        after(tab) {
-          wrapRenderBox();
-          if (tab === 'box') {
-            decorateBoxList();
-            setTimeout(decorateBoxList, 40);
-          } else if (tab === 'pets' || !tab) {
-            decoratePartyList();
-            setTimeout(decoratePartyList, 40);
-          }
-        }
-      }, 100);
-    }
-  }
-
-  window.__p50DecorateBox = decorateBoxList;
-  window.__p50DecorateParty = decoratePartyList;
-  window.__p50Init = function() {
-    injectP50Styles();
-    wrapRenderBox();
-    registerPipeline();
-  };
-  window.__p50Init();
-  if (typeof document !== 'undefined' && document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', window.__p50Init);
-  }
-  if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('load', window.__p50Init);
-  }
-  setTimeout(window.__p50Init, 0);
-})();
-/* === END PHASE 50 (v100) === */
+/* Phase 50 removed in v113 (superseded by Phase 56+58) */
 
 /* === PHASE 52 (v102): KEEP PHASE 47 HD SPRITES AT FULL 400x400 RESOLUTION (NO 96x96 STRIP DOWNSCALE) === */
 (function() {
@@ -1364,21 +1106,21 @@
       try {
         if (typeof window !== 'undefined' && window.ASSETS) {
           window.ASSETS[k] = uri;
-          if (pk in window.ASSETS) window.ASSETS[pk] = uri;
+          window.ASSETS[pk] = uri;
           delete window.ASSETS[stripKey];
         }
       } catch (e) {}
       try {
         if (typeof P28_ASSETS !== 'undefined' && P28_ASSETS) {
           P28_ASSETS[k] = uri;
-          if (pk in P28_ASSETS) P28_ASSETS[pk] = uri;
+          P28_ASSETS[pk] = uri;
           delete P28_ASSETS[stripKey];
         }
       } catch (e) {}
       try {
         if (typeof window !== 'undefined' && window.P28_ASSETS) {
           window.P28_ASSETS[k] = uri;
-          if (pk in window.P28_ASSETS) window.P28_ASSETS[pk] = uri;
+          window.P28_ASSETS[pk] = uri;
           delete window.P28_ASSETS[stripKey];
         }
       } catch (e) {}
@@ -2146,6 +1888,1337 @@
   setTimeout(attachHooks, 0);
 })();
 /* === END PHASE 56+58 (v110) === */
+
+/* === PHASE 59 (v111): VISUAL POLISH PACK — HD COMBAT VFX, CRISP RPG SVG ICONS, THAI KRANOK UI FRAMES & MAP TEXTURES === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p59InitDone) return;
+  window.__p59InitDone = true;
+
+  // -------------------------------------------------------------------------
+  // 1. CRISP VECTOR RPG ICON LIBRARY (100% OFFLINE SVG, GOLD & ELEMENT STYLED)
+  // -------------------------------------------------------------------------
+  let _svgGid = 0;
+  function mkSvg(body, bg1, bg2, stroke) {
+    const gid = 'p59g_' + (++_svgGid);
+    const s = stroke || '#f5d27a';
+    const b1 = bg1 || '#2a1d0d';
+    const b2 = bg2 || '#140e07';
+    return `<svg class="p59-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${b1}"/><stop offset="100%" stop-color="${b2}"/></linearGradient></defs><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="5.5" fill="url(#${gid})" stroke="${s}" stroke-width="1.35"/>${body}</svg>`;
+  }
+
+  const ICONS = {
+    sword: mkSvg('<path d="M17.5 5.5L9.2 13.8l-1.8-.4-.9.9 2.2 1.2 1.2 2.2.9-.9-.4-1.8 8.3-8.3.6-2.4-1.8 1.2z" fill="#ffe28a" stroke="#7c4a08" stroke-width="0.6"/><path d="M6.2 17.8l2-2" stroke="#f5c956" stroke-width="1.6" stroke-linecap="round"/>', '#3b2410', '#1a1007', '#f0c259'),
+    skill: mkSvg('<path d="M12 4.5l2.1 4.6 5 .6-3.7 3.4.9 5-4.3-2.4-4.3 2.4.9-5-3.7-3.4 5-.6z" fill="#ffdf73" stroke="#92400e" stroke-width="0.6"/>', '#311a44', '#160b24', '#d8a6ff'),
+    combo: mkSvg('<circle cx="9.2" cy="12" r="4.2" fill="none" stroke="#ffd86b" stroke-width="1.7"/><circle cx="14.8" cy="12" r="4.2" fill="none" stroke="#7dd3fc" stroke-width="1.7"/><circle cx="12" cy="12" r="1.8" fill="#fff7cc"/>', '#3a220b', '#18142b', '#ffd86b'),
+    shield: mkSvg('<path d="M12 4.5l6.5 2.4v4.7c0 4-2.7 6.8-6.5 8-3.8-1.2-6.5-4-6.5-8V6.9L12 4.5z" fill="#60a5fa" fill-opacity="0.32" stroke="#93c5fd" stroke-width="1.5"/><path d="M12 7v9.5M8.5 10.5h7" stroke="#e0f2fe" stroke-width="1.2" stroke-linecap="round"/>', '#15253c', '#0b1322', '#60a5fa'),
+    bag: mkSvg('<path d="M9 6.5h6l.8 2.2c2.1 1 3.2 2.9 3.2 5.3 0 3.1-2.5 5-7 5s-7-1.9-7-5c0-2.4 1.1-4.3 3.2-5.3L9 6.5z" fill="#d97706" fill-opacity="0.45" stroke="#fcd34d" stroke-width="1.3"/><path d="M9.5 6.5c0-1.4 1.1-2.3 2.5-2.3s2.5.9 2.5 2.3" fill="none" stroke="#fde68a" stroke-width="1.3"/><circle cx="12" cy="13.2" r="1.5" fill="#fef08a"/>', '#34220f', '#191007', '#f5c956'),
+    swap: mkSvg('<path d="M6.5 9.2h9.8l-2.3-2.3M17.5 14.8H7.7l2.3 2.3" fill="none" stroke="#6ee7b7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>', '#102d25', '#081814', '#34d399'),
+    flee: mkSvg('<path d="M5.5 14.5c2.2-1.8 4.4-2.1 6.8-.9 1.6.8 3.2.5 5.2-1.3M6.5 10c2.2-1.6 4.4-1.7 6.5-.5 1.3.7 2.7.5 4.2-.8" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/><path d="M15.2 6.8l3.2 1.2-1.2 3.2" fill="none" stroke="#f8fafc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>', '#232936', '#10131b', '#94a3b8'),
+    potion: mkSvg('<path d="M10 5h4v2.3l3.6 5.4A3.8 3.8 0 0114.4 19H9.6a3.8 3.8 0 01-3.2-6.3L10 7.3V5z" fill="#22c55e" fill-opacity="0.45" stroke="#86efac" stroke-width="1.35"/><path d="M8.5 14.2h7" stroke="#dcfce7" stroke-width="1.2" stroke-linecap="round"/>', '#0f2d1c', '#07170e', '#4ade80'),
+    elixir: mkSvg('<path d="M12 4.8c2.8 4 5.4 7.1 5.4 10a5.4 5.4 0 11-10.8 0c0-2.9 2.6-6 5.4-10z" fill="#38bdf8" fill-opacity="0.5" stroke="#bae6fd" stroke-width="1.35"/><circle cx="10.5" cy="14.5" r="1.2" fill="#ffffff"/>', '#0e283b', '#071420', '#38bdf8'),
+    salve: mkSvg('<rect x="6.8" y="9" width="10.4" height="9" rx="2.5" fill="#f59e0b" fill-opacity="0.4" stroke="#fde68a" stroke-width="1.3"/><path d="M8.5 9V7.2c0-.9.8-1.5 1.8-1.5h3.4c1 0 1.8.6 1.8 1.5V9M12 11.3v4.4M9.8 13.5h4.4" stroke="#fef08a" stroke-width="1.4" stroke-linecap="round"/>', '#33240d', '#191206', '#fbbf24'),
+    nectar: mkSvg('<path d="M9.5 5.2h5l-.9 2.6c2.2 1 3.4 3.1 3.4 5.4 0 3-2.2 5.4-5 5.4s-5-2.4-5-5.4c0-2.3 1.2-4.4 3.4-5.4l-.9-2.6z" fill="#a855f7" fill-opacity="0.42" stroke="#e9d5ff" stroke-width="1.3"/><path d="M9.5 13.2h5" stroke="#fde047" stroke-width="1.4" stroke-linecap="round"/>', '#2b143b', '#14091e', '#c084fc'),
+    vajra: mkSvg('<path d="M13.6 4.2L7.4 12.6h4.2l-1.2 7.2 6.2-8.4h-4.2l1.2-7.2z" fill="#fde047" stroke="#a16207" stroke-width="0.7"/>', '#352a09', '#181304', '#facc15'),
+    rope: mkSvg('<circle cx="12" cy="11.5" r="5" fill="none" stroke="#d6a25e" stroke-width="2" stroke-dasharray="3 1.5"/><path d="M15.5 15l3 3.5" stroke="#e5b878" stroke-width="1.8" stroke-linecap="round"/>', '#2d2011', '#160f08', '#d6a25e'),
+    rope_silver: mkSvg('<circle cx="12" cy="11.5" r="5" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="12" cy="11.5" r="2.2" fill="none" stroke="#93c5fd" stroke-width="1.2"/><path d="M15.6 15.1l3 3.4" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"/>', '#1d2633', '#0e131a', '#cbd5e1'),
+    rope_gold: mkSvg('<circle cx="12" cy="11.5" r="5.2" fill="none" stroke="#ffd75e" stroke-width="2.1"/><path d="M12 5l1.2 2.2L15.5 8l-2 1.3M15.6 15.1l3 3.4" fill="none" stroke="#fff3b0" stroke-width="1.5" stroke-linecap="round"/>', '#3c2a09', '#1b1203', '#ffd75e'),
+    fire: mkSvg('<path d="M12.6 4.5c.8 2.8-1.1 4.4-1.1 6.2 0 1 .7 1.7 1.6 1.7 1.3 0 2.1-1.3 2.1-2.8 1.9 1.6 2.8 3.6 2.8 5.6a6 6 0 11-12 0c0-3.7 2.8-6.8 6.6-10.7z" fill="#fb923c" stroke="#fef08a" stroke-width="1"/>', '#3d150c', '#1c0905', '#fb923c'),
+    water: mkSvg('<path d="M12 4.6c3 4.2 5.6 7.4 5.6 10.2a5.6 5.6 0 11-11.2 0c0-2.8 2.6-6 5.6-10.2z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>', '#0d293d', '#06131f', '#38bdf8'),
+    wind: mkSvg('<path d="M5 10h9.5a2.3 2.3 0 10-2.2-3M5 14h12a2.1 2.1 0 11-2 2.8M6.5 17.5h5.5" fill="none" stroke="#6ee7b7" stroke-width="1.7" stroke-linecap="round"/>', '#0e2d29', '#071715', '#5eead4'),
+    earth: mkSvg('<path d="M12 5.2l6.2 4.2-2.2 8.2H8L5.8 9.4 12 5.2z" fill="#d97706" fill-opacity="0.55" stroke="#fcd34d" stroke-width="1.3"/><path d="M12 5.2v12.4M5.8 9.4l6.2 3.2 6.2-3.2" stroke="#fde68a" stroke-width="0.9"/>', '#32200e', '#170e06', '#f59e0b'),
+    flora: mkSvg('<path d="M18.2 5.8C11 6 6.8 10 6.5 17.5c7.5-.3 11.5-4.5 11.7-11.7z" fill="#4ade80" fill-opacity="0.55" stroke="#bbf7d0" stroke-width="1.25"/><path d="M6.5 17.5l6.8-6.8" stroke="#ecfccb" stroke-width="1.3" stroke-linecap="round"/>', '#102d18', '#07170b', '#4ade80'),
+    arcane: mkSvg('<polygon points="12,4.5 14.3,9.7 19.5,12 14.3,14.3 12,19.5 9.7,14.3 4.5,12 9.7,9.7" fill="#c084fc" fill-opacity="0.6" stroke="#f5d0fe" stroke-width="1.2"/><circle cx="12" cy="12" r="2" fill="#fff7cc"/>', '#2b1240', '#13071f', '#c084fc'),
+    heal: mkSvg('<path d="M12 5.5c2.2 2.4 3.4 4.8 3.4 7.2A3.4 3.4 0 0112 16a3.4 3.4 0 01-3.4-3.3c0-2.4 1.2-4.8 3.4-7.2z" fill="#4ade80" fill-opacity="0.55" stroke="#fef08a" stroke-width="1.15"/><path d="M12 16c-3 0-5.4-1.5-6.2-3.8 2.4-.5 4.4.4 6.2 2.4 1.8-2 3.8-2.9 6.2-2.4-.8 2.3-3.2 3.8-6.2 3.8z" fill="#86efac" fill-opacity="0.45" stroke="#dcfce7" stroke-width="1"/>', '#0f2d22', '#061610', '#4ade80'),
+    ult: mkSvg('<circle cx="12" cy="12" r="6.8" fill="none" stroke="#ffd86b" stroke-width="1.3" stroke-dasharray="2.5 1.5"/><polygon points="12,5 13.8,10.2 19,12 13.8,13.8 12,19 10.2,13.8 5,12 10.2,10.2" fill="#ffe27a" stroke="#b45309" stroke-width="0.6"/>', '#422308', '#1f0d04', '#ffd86b')
+  };
+  window.P59_RPG_ICONS = ICONS;
+
+  function elemToIconKey(elem) {
+    const e = String(elem || '');
+    if (/อัคคี|ไฟ|fire/i.test(e)) return 'fire';
+    if (/วารี|น้ำ|water/i.test(e)) return 'water';
+    if (/เวหา|ลม|สายฟ้า|wind|air/i.test(e)) return 'wind';
+    if (/พสุธา|ดิน|หิน|earth/i.test(e)) return 'earth';
+    if (/พฤกษา|ไม้|พิษ|flora|plant/i.test(e)) return 'flora';
+    if (/มนตรา|อาคม|ศักดิ์สิทธิ์|arcane|magic/i.test(e)) return 'arcane';
+    if (/รักษา|heal|ฟื้น/i.test(e)) return 'heal';
+    if (/ultimate|อัลติ|ไม้ตาย/i.test(e)) return 'ult';
+    return 'sword';
+  }
+
+  // -------------------------------------------------------------------------
+  // 2. THAI KRANOK UI FRAMES + POLISHED BUTTON/MODAL/VFX CSS
+  // -------------------------------------------------------------------------
+  function injectP59Styles() {
+    if (typeof document === 'undefined' || document.getElementById('p59-polish-style')) return;
+    const kranokCorner = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M2 34V8C2 4.7 4.7 2 8 2h26' fill='none' stroke='%23f5c956' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M7 24c0-9.5 7.5-17 17-17-3.5 2.4-5.5 5.4-6 9 3.6-.5 6.6-2.5 9-6-4 5.5-9.5 10.5-15 11.5-2 .4-3.6 1.2-5 2.5z' fill='%23f5c956' fill-opacity='0.72'/%3E%3Ccircle cx='8.5' cy='8.5' r='2.1' fill='%23fff3c4'/%3E%3C/svg%3E";
+    const st = document.createElement('style');
+    st.id = 'p59-polish-style';
+    st.textContent = `
+      /* Crisp inline RPG SVG icons */
+      .p59-ico {
+        display: inline-block;
+        vertical-align: -4px;
+        margin-right: 5px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 1px 2px rgba(0,0,0,0.75));
+      }
+      .p59-ico-sm {
+        width: 14px;
+        height: 14px;
+        vertical-align: -2.5px;
+        margin-right: 3px;
+      }
+
+      /* Thai Kranok gilded frames on modal-sheet, HUD, battle panel, and cards */
+      #modal-sheet {
+        border: 1.5px solid rgba(245, 201, 86, 0.72) !important;
+        box-shadow:
+          0 16px 44px rgba(0, 0, 0, 0.85),
+          inset 0 1px 0 rgba(255, 240, 185, 0.32),
+          inset 0 0 0 3px rgba(245, 201, 86, 0.08) !important;
+        background-image:
+          url("${kranokCorner}"),
+          radial-gradient(ellipse at top, rgba(245, 201, 86, 0.11), transparent 55%) !important;
+        background-repeat: no-repeat, no-repeat !important;
+        background-position: 6px 6px, top center !important;
+        background-size: 26px 26px, 100% 100% !important;
+      }
+      #hud-top {
+        border-bottom: 1.5px solid rgba(245, 201, 86, 0.55) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 238, 173, 0.2) !important;
+      }
+      #battle-panel {
+        border-top: 1.5px solid rgba(245, 201, 86, 0.6) !important;
+        box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 238, 173, 0.22) !important;
+      }
+      #modal-body .card {
+        box-shadow: inset 0 1px 0 rgba(255, 236, 170, 0.12), 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+      #battle-panel .cmd-btn,
+      #battle-panel .skill-btn {
+        box-shadow: inset 0 1px 0 rgba(255, 236, 170, 0.16), 0 2px 6px rgba(0, 0, 0, 0.35);
+        transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      #battle-panel .cmd-btn:active,
+      #battle-panel .skill-btn:active {
+        transform: scale(0.97);
+      }
+      .tab-bar .tab-btn.active {
+        box-shadow: inset 0 1px 0 rgba(255, 244, 196, 0.45), 0 0 12px rgba(245, 201, 86, 0.28) !important;
+      }
+
+      /* HD Battle VFX overlay & Thai Sacred Mandala */
+      #p59-vfx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 42;
+      }
+      .p59-vfx-ring {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 41;
+        transform: translate(-50%, -50%) scale(0.25);
+        animation: p59RingBurst 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .p59-vfx-mandala {
+        position: absolute;
+        width: 108px;
+        height: 108px;
+        pointer-events: none;
+        z-index: 41;
+        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+        animation: p59MandalaSpin 0.62s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+      }
+      .p59-vfx-slash {
+        position: absolute;
+        width: 112px;
+        height: 112px;
+        pointer-events: none;
+        z-index: 43;
+        transform: translate(-50%, -50%) scale(0.65) rotate(-14deg);
+        animation: p59SlashCut 0.36s cubic-bezier(0.12, 0.9, 0.25, 1) forwards;
+      }
+      @keyframes p59RingBurst {
+        0%   { opacity: 0.95; transform: translate(-50%, -50%) scale(0.25); }
+        65%  { opacity: 0.72; }
+        100% { opacity: 0;    transform: translate(-50%, -50%) scale(1.65); }
+      }
+      @keyframes p59MandalaSpin {
+        0%   { opacity: 0;    transform: translate(-50%, -50%) scale(0.35) rotate(-35deg); }
+        25%  { opacity: 0.95; }
+        100% { opacity: 0;    transform: translate(-50%, -50%) scale(1.38) rotate(80deg); }
+      }
+      @keyframes p59SlashCut {
+        0%   { opacity: 0;    transform: translate(-50%, -50%) scale(0.5) rotate(-28deg); }
+        25%  { opacity: 1; }
+        100% { opacity: 0;    transform: translate(-50%, -50%) scale(1.22) rotate(12deg); }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. HD COMBAT VFX ENGINE (CANVAS PARTICLES + SACRED MANDALA + SLASH ARCS)
+  // -------------------------------------------------------------------------
+  const VFX_PALETTES = {
+    fire:    { main: '#ff7b29', glow: '#fde047', accent: '#ef4444', ring: 'rgba(255,123,41,0.85)' },
+    water:   { main: '#38bdf8', glow: '#e0f2fe', accent: '#0284c7', ring: 'rgba(56,189,248,0.85)' },
+    wind:    { main: '#34d399', glow: '#d1fae5', accent: '#10b981', ring: 'rgba(52,211,153,0.85)' },
+    earth:   { main: '#f59e0b', glow: '#fef3c7', accent: '#b45309', ring: 'rgba(245,158,11,0.85)' },
+    flora:   { main: '#4ade80', glow: '#fef08a', accent: '#16a34a', ring: 'rgba(74,222,128,0.85)' },
+    arcane:  { main: '#c084fc', glow: '#fdf4ff', accent: '#7e22ce', ring: 'rgba(192,132,252,0.88)' },
+    heal:    { main: '#4ade80', glow: '#fef08a', accent: '#34d399', ring: 'rgba(134,239,172,0.9)' },
+    ult:     { main: '#ffd75e', glow: '#ffffff', accent: '#f59e0b', ring: 'rgba(255,215,94,0.95)' },
+    sword:   { main: '#ffe28a', glow: '#ffffff', accent: '#f59e0b', ring: 'rgba(255,226,138,0.88)' }
+  };
+
+  let vfxParticles = [];
+  let vfxRaf = 0;
+  let vfxCanvas = null;
+  let vfxCtx = null;
+
+  function ensureVfxCanvas(arena) {
+    if (!arena) return null;
+    if (vfxCanvas && vfxCanvas.parentNode === arena) return vfxCanvas;
+    vfxCanvas = arena.querySelector('#p59-vfx-canvas');
+    if (!vfxCanvas) {
+      vfxCanvas = document.createElement('canvas');
+      vfxCanvas.id = 'p59-vfx-canvas';
+      arena.appendChild(vfxCanvas);
+    }
+    vfxCtx = vfxCanvas.getContext('2d');
+    return vfxCanvas;
+  }
+
+  function stepVfxParticles() {
+    vfxRaf = 0;
+    if (!vfxCanvas || !vfxCtx || !vfxParticles.length) return;
+    if (typeof document !== 'undefined' && document.hidden) {
+      vfxParticles.length = 0;
+      vfxCtx.clearRect(0, 0, vfxCanvas.width, vfxCanvas.height);
+      return;
+    }
+    const w = vfxCanvas.width, h = vfxCanvas.height;
+    vfxCtx.clearRect(0, 0, w, h);
+    vfxCtx.save();
+    vfxCtx.globalCompositeOperation = 'lighter';
+
+    for (let i = vfxParticles.length - 1; i >= 0; i--) {
+      const p = vfxParticles[i];
+      p.life -= 0.032;
+      if (p.life <= 0) { vfxParticles.splice(i, 1); continue; }
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.g;
+      p.vx *= 0.96;
+      const alpha = Math.max(0, Math.min(1, p.life));
+      vfxCtx.globalAlpha = alpha;
+      vfxCtx.fillStyle = p.color;
+      vfxCtx.beginPath();
+      vfxCtx.arc(p.x, p.y, Math.max(1, p.r * alpha), 0, Math.PI * 2);
+      vfxCtx.fill();
+    }
+    vfxCtx.restore();
+
+    if (vfxParticles.length > 0 && typeof requestAnimationFrame === 'function') {
+      vfxRaf = requestAnimationFrame(stepVfxParticles);
+    }
+  }
+
+  function spawnP59BattleVfx(unitId, elem, isCrit) {
+    if (typeof document === 'undefined' || document.hidden) return;
+    if (typeof getArenaCenterForUnit !== 'function') return;
+    const pos = getArenaCenterForUnit(unitId);
+    if (!pos || !pos.arena) return;
+    const arena = pos.arena;
+    injectP59Styles();
+
+    const key = elemToIconKey(elem);
+    const pal = VFX_PALETTES[key] || VFX_PALETTES.sword;
+    const x = pos.x, y = pos.y;
+
+    // 1. Expanding luminous shockwave ring
+    const ring = document.createElement('div');
+    ring.className = 'p59-vfx-ring';
+    const sz = (isCrit || key === 'ult') ? 96 : 74;
+    ring.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;border:2.5px solid ${pal.ring};box-shadow:0 0 18px ${pal.main}, inset 0 0 14px ${pal.glow};`;
+    arena.appendChild(ring);
+    setTimeout(() => ring.remove(), 540);
+
+    // 2. Thai Sacred Mandala for Arcane / Ultimate / Heal / Crit
+    if (key === 'arcane' || key === 'ult' || key === 'heal' || isCrit) {
+      const m = document.createElement('div');
+      m.className = 'p59-vfx-mandala';
+      m.style.left = x + 'px';
+      m.style.top = y + 'px';
+      m.innerHTML = `<svg viewBox="0 0 100 100" width="108" height="108"><circle cx="50" cy="50" r="42" fill="none" stroke="${pal.main}" stroke-width="2" stroke-dasharray="6 4"/><circle cx="50" cy="50" r="30" fill="none" stroke="${pal.glow}" stroke-width="1.4"/><polygon points="50,8 59,36 88,50 59,64 50,92 41,64 12,50 41,36" fill="${pal.main}" fill-opacity="0.16" stroke="${pal.glow}" stroke-width="1.5"/></svg>`;
+      arena.appendChild(m);
+      setTimeout(() => m.remove(), 640);
+    }
+
+    // 3. Crisp luminous sword-slash arc for Physical / Wind / Fire / Crit
+    if (key === 'sword' || key === 'wind' || key === 'fire' || isCrit) {
+      const sl = document.createElement('div');
+      sl.className = 'p59-vfx-slash';
+      sl.style.left = x + 'px';
+      sl.style.top = y + 'px';
+      sl.innerHTML = `<svg viewBox="0 0 100 100" width="112" height="112"><path d="M14 78 Q46 18 88 22 Q56 38 24 84 Z" fill="${pal.glow}" stroke="${pal.main}" stroke-width="2"/><path d="M22 86 Q56 42 90 34" fill="none" stroke="${pal.main}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+      arena.appendChild(sl);
+      setTimeout(() => sl.remove(), 380);
+    }
+
+    // 4. Canvas additive particle burst
+    const cvs = ensureVfxCanvas(arena);
+    if (cvs && vfxCtx) {
+      const aw = arena.clientWidth || 360;
+      const ah = arena.clientHeight || 240;
+      if (cvs.width !== aw || cvs.height !== ah) { cvs.width = aw; cvs.height = ah; }
+      const count = (isCrit || key === 'ult') ? 26 : 16;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const spd = (key === 'heal' ? 1.4 : 2.2) + Math.random() * 3.4;
+        vfxParticles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: (key === 'heal' || key === 'fire') ? -Math.abs(Math.sin(ang) * spd) - 0.8 : Math.sin(ang) * spd,
+          g: key === 'earth' ? 0.16 : (key === 'heal' || key === 'fire' ? -0.04 : 0.05),
+          r: 2.2 + Math.random() * 3.2,
+          life: 0.75 + Math.random() * 0.35,
+          color: i % 3 === 0 ? pal.glow : (i % 2 === 0 ? pal.main : pal.accent)
+        });
+      }
+      if (!vfxRaf && typeof requestAnimationFrame === 'function') {
+        vfxRaf = requestAnimationFrame(stepVfxParticles);
+      }
+    }
+  }
+  window.__p59SpawnVfx = spawnP59BattleVfx;
+
+  // -------------------------------------------------------------------------
+  // 4. ICON ENHANCER FOR BATTLE COMMANDS, ITEMS, SKILLS & ELEMENT TAGS
+  // -------------------------------------------------------------------------
+  function stripLeadingEmoji(str) {
+    return String(str || '').replace(/^[\s\uFE0F\u200D]*(?:[\u2600-\u27BF]|[\uD83C-\uDBFF][\uDC00-\uDFFF])+[\s\uFE0F]*/u, '');
+  }
+
+  function enhanceBattleCommandIcons() {
+    if (typeof document === 'undefined') return;
+    const panel = document.getElementById('battle-panel');
+    if (!panel) return;
+    injectP59Styles();
+
+    // Main 6 battle commands
+    panel.querySelectorAll('.cmd-btn').forEach(btn => {
+      if (btn.dataset.p59Iconized) return;
+      const oc = btn.getAttribute('onclick') || '';
+      let key = null;
+      if (/executeBasicAttack/.test(oc)) key = 'sword';
+      else if (/subMenu\s*=\s*['"]skills['"]/.test(oc)) key = 'skill';
+      else if (/executeCombo|combo/i.test(oc)) key = 'combo';
+      else if (/subMenu\s*=\s*['"]items['"]/.test(oc)) key = 'bag';
+      else if (/subMenu\s*=\s*['"]switch['"]/.test(oc)) key = 'swap';
+      else if (/executeDefend|defend/i.test(oc)) key = 'shield';
+      else if (/attemptFlee|flee/i.test(oc)) key = 'flee';
+      if (!key || !ICONS[key]) return;
+      btn.dataset.p59Iconized = '1';
+      const firstNode = btn.firstChild;
+      if (firstNode && firstNode.nodeType === 3) {
+        firstNode.nodeValue = stripLeadingEmoji(firstNode.nodeValue);
+      }
+      btn.insertAdjacentHTML('afterbegin', ICONS[key]);
+    });
+
+    // Item & Skill subpanel buttons
+    panel.querySelectorAll('.skill-btn').forEach(btn => {
+      if (btn.dataset.p59Iconized) return;
+      const oc = btn.getAttribute('onclick') || '';
+      const topSpan = btn.querySelector('.sk-top > span');
+      if (!topSpan) return;
+
+      let key = null;
+      const itemM = oc.match(/useBattleItem\(\s*['"]([^'"]+)['"]/);
+      if (itemM) {
+        const iid = itemM[1];
+        const map = {
+          potion: 'potion', elixir: 'elixir', celestial_salve: 'salve',
+          anodat_nectar: 'nectar', vajra_talisman: 'vajra',
+          rope: 'rope', rope_silver: 'rope_silver', rope_gold: 'rope_gold'
+        };
+        key = map[iid] || 'bag';
+      } else {
+        const skM = oc.match(/executeAllySkill\(\s*['"]([^'"]+)['"]/);
+        if (skM) {
+          const sid = skM[1];
+          const sk = (typeof HERO_SKILLS !== 'undefined' && HERO_SKILLS[sid]) ||
+                     (typeof PET_SKILLS !== 'undefined' && PET_SKILLS[sid]) || null;
+          if (sk) {
+            if (sk.cat === 'รักษา' || sk.heal || /heal|ฟื้น|รักษา/i.test((sk.name || '') + ' ' + (sk.desc || ''))) key = 'heal';
+            else if (sk.elem) key = elemToIconKey(sk.elem);
+            else if (sk.cat === 'อาคม') key = 'arcane';
+            else key = 'sword';
+          }
+        } else if (btn.classList.contains('ult-btn') || /ult/i.test(oc)) {
+          key = 'ult';
+        }
+      }
+      if (!key || !ICONS[key]) return;
+      btn.dataset.p59Iconized = '1';
+      if (topSpan.firstChild && topSpan.firstChild.nodeType === 3) {
+        topSpan.firstChild.nodeValue = stripLeadingEmoji(topSpan.firstChild.nodeValue);
+      }
+      topSpan.insertAdjacentHTML('afterbegin', ICONS[key]);
+    });
+  }
+  window.__p59EnhanceBattleIcons = enhanceBattleCommandIcons;
+
+  function enhanceElementTags() {
+    if (typeof document === 'undefined') return;
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    body.querySelectorAll('.tag-elem').forEach(tag => {
+      if (tag.dataset.p59Iconized) return;
+      const key = elemToIconKey(tag.textContent || '');
+      if (!ICONS[key]) return;
+      tag.dataset.p59Iconized = '1';
+      const sm = ICONS[key].replace('class="p59-ico"', 'class="p59-ico p59-ico-sm"');
+      tag.insertAdjacentHTML('afterbegin', sm);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 5. SEAMLESS PROCEDURAL MAP SURFACE TEXTURES & ATMOSPHERIC DEPTH (DIORAMA)
+  // -------------------------------------------------------------------------
+  const texPatterns = {};
+
+  function buildSeamlessTexture(kind, ctxRef) {
+    if (texPatterns[kind]) return texPatterns[kind];
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    if (!g) return null;
+
+    if (kind === 'water') {
+      // Soft translucent wave crests & caustic glints
+      g.strokeStyle = 'rgba(215, 245, 255, 0.14)';
+      g.lineWidth = 1.4;
+      for (let y = 12; y < 128; y += 22) {
+        g.beginPath();
+        for (let x = 0; x <= 128; x += 16) {
+          const wy = y + Math.sin((x / 128) * Math.PI * 4 + y) * 3;
+          if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
+        }
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(255, 250, 220, 0.12)';
+      for (let i = 0; i < 18; i++) {
+        const px = (i * 37) % 128, py = (i * 53) % 128;
+        g.beginPath(); g.ellipse(px, py, 5, 1.3, 0.1, 0, Math.PI * 2); g.fill();
+      }
+    } else if (kind === 'forest') {
+      // Sun-dappled canopy light & soft leaf texture
+      for (let i = 0; i < 20; i++) {
+        const px = (i * 41 + 13) % 128, py = (i * 67 + 7) % 128;
+        const r = 10 + (i % 4) * 5;
+        const grad = g.createRadialGradient(px, py, 1, px, py, r);
+        grad.addColorStop(0, 'rgba(255, 243, 184, 0.11)');
+        grad.addColorStop(1, 'rgba(255, 243, 184, 0)');
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+      }
+    } else {
+      // Warm weathered temple stone / parchment grain for cities & ports
+      g.fillStyle = 'rgba(255, 232, 175, 0.05)';
+      for (let i = 0; i < 64; i++) {
+        const px = (i * 29) % 128, py = (i * 47) % 128;
+        g.fillRect(px, py, 2 + (i % 3), 2);
+      }
+      g.strokeStyle = 'rgba(255, 224, 150, 0.06)';
+      g.lineWidth = 1;
+      for (let y = 0; y < 128; y += 32) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke();
+      }
+    }
+    const pat = ctxRef.createPattern(c, 'repeat');
+    texPatterns[kind] = pat;
+    return pat;
+  }
+
+  function renderP59MapPolish() {
+    if (typeof canvas === 'undefined' || typeof ctx === 'undefined' || !canvas || !ctx || typeof G === 'undefined' || !G) return;
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (!cw || !ch) return;
+
+    const sc = String(G.scene || '');
+    const isWater = /sea|ocean|island|river|coast|anodat|naga|water/i.test(sc);
+    const isForest = /forest|jungle|wild|himmapan|mountain|cave|kailash/i.test(sc);
+    const kind = isWater ? 'water' : (isForest ? 'forest' : 'city');
+    const pat = buildSeamlessTexture(kind, ctx);
+
+    ctx.save();
+    if (pat) {
+      const t = (typeof animT === 'number') ? animT : 0;
+      const dx = isWater ? (t * 14) % 128 : (isForest ? Math.sin(t * 0.4) * 6 : 0);
+      const dy = isWater ? (t * 6) % 128 : 0;
+      ctx.translate(dx, dy);
+      ctx.fillStyle = pat;
+      ctx.fillRect(-dx, -dy, cw, ch);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    // Cached cinematic edge vignette (avoids per-frame gradient allocation)
+    if (!texPatterns._vig || texPatterns._vigW !== cw || texPatterns._vigH !== ch) {
+      const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.5, Math.min(cw, ch) * 0.34, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.74);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(10, 6, 2, 0.24)');
+      texPatterns._vig = vig; texPatterns._vigW = cw; texPatterns._vigH = ch;
+    }
+    ctx.fillStyle = texPatterns._vig;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // 6. REGISTER ALL HOOKS SAFELY ON EXISTING PIPELINES
+  // -------------------------------------------------------------------------
+  function attachP59() {
+    injectP59Styles();
+    if (window.VFX_PIPELINE && !window.__p59VfxHooked) {
+      window.__p59VfxHooked = true;
+      window.VFX_PIPELINE.register('phase59_hd_vfx', {
+        after(res, args) {
+          try {
+            const a = Array.isArray(args) ? args : [];
+            spawnP59BattleVfx(a[0], a[1], !!a[2]);
+          } catch (e) {}
+        }
+      }, 65);
+    }
+    if (window.BATTLE_CMD_PIPELINE && !window.__p59CmdHooked) {
+      window.__p59CmdHooked = true;
+      window.BATTLE_CMD_PIPELINE.register('phase59_rpg_icons', {
+        after() {
+          try { enhanceBattleCommandIcons(); } catch (e) {}
+        }
+      }, 95);
+    }
+    if (window.TEAM_SKILL_MODAL_PIPELINE && !window.__p59ModalHooked) {
+      window.__p59ModalHooked = true;
+      window.TEAM_SKILL_MODAL_PIPELINE.register('phase59_elem_icons', {
+        after() {
+          try { enhanceElementTags(); } catch (e) {}
+        }
+      }, 180);
+    }
+    if (window.DIORAMA_PIPELINE && !window.__p59DioramaHooked) {
+      window.__p59DioramaHooked = true;
+      window.DIORAMA_PIPELINE.register('phase59_map_textures', {
+        after() {
+          try { renderP59MapPolish(); } catch (e) {}
+        }
+      }, 92);
+    }
+  }
+
+  window.__p59Attach = attachP59;
+  attachP59();
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachP59);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', attachP59);
+  }
+  setTimeout(attachP59, 0);
+})();
+/* === END PHASE 59 (v111) === */
+
+/* === PHASE 60 (v112): HYBRID 2.5D TILEMAP OVERLAY (ALL TOWNS & FORESTS) + SMOOTH CAMERA, PATH PREVIEW & CORNER-GLIDE === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p60InitDone) return;
+  window.__p60InitDone = true;
+
+  // -------------------------------------------------------------------------
+  // 1. SMOOTH DAMPED CAMERA WRAPPER (SUB-PIXEL GLIDE WITHOUT SCENE-SWITCH SLIDE)
+  // -------------------------------------------------------------------------
+  let camScene = '';
+  let smoothOx = null;
+  let smoothOy = null;
+  let lastCamTs = 0;
+
+  function wrapSmoothCamera() {
+    if (typeof window.getDioramaCam !== 'function' || window.getDioramaCam.__p60Wrapped) return;
+    const _origCam = window.getDioramaCam;
+    const wrapped = function(cw, ch) {
+      const target = _origCam.apply(this, arguments);
+      if (!target || typeof G === 'undefined' || !G) return target;
+      const sc = String(G.scene || '');
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (sc !== camScene || smoothOx === null || smoothOy === null || (now - lastCamTs) > 450) {
+        camScene = sc;
+        smoothOx = target.ox;
+        smoothOy = target.oy;
+        lastCamTs = now;
+        return target;
+      }
+      const dt = Math.min(0.06, Math.max(0.008, (now - lastCamTs) / 1000));
+      lastCamTs = now;
+      const k = 1 - Math.exp(-14 * dt);
+      smoothOx += (target.ox - smoothOx) * k;
+      smoothOy += (target.oy - smoothOy) * k;
+      if (Math.abs(target.ox - smoothOx) < 0.25) smoothOx = target.ox;
+      if (Math.abs(target.oy - smoothOy) < 0.25) smoothOy = target.oy;
+      return { tw: target.tw, th: target.th, ox: smoothOx, oy: smoothOy };
+    };
+    wrapped.__p60Wrapped = true;
+    window.getDioramaCam = wrapped;
+  }
+
+  // -------------------------------------------------------------------------
+  // 2. CACHED 1-TO-1 WALKABLE TILEMAP OVERLAY (TOWNS & FORESTS)
+  // -------------------------------------------------------------------------
+  const tileOverlayCache = {};
+
+  function getSceneLayoutMeta(scene) {
+    if (typeof getSceneDims !== 'function') return null;
+    const dims = getSceneDims();
+    if (!dims || !dims.w || !dims.h) return null;
+    let layout = null;
+    if (scene === 'forest_training' && typeof FOR_LAYOUT !== 'undefined') layout = FOR_LAYOUT;
+    else if (scene === 'island_himmapan' && typeof ISL_LAYOUT !== 'undefined') layout = ISL_LAYOUT;
+    else if (scene.startsWith('town_') && typeof TOWN_LAYOUT_BY_PORT !== 'undefined') {
+      const portId = scene.slice(5);
+      layout = TOWN_LAYOUT_BY_PORT[portId] || null;
+    }
+    return { w: dims.w, h: dims.h, layout };
+  }
+
+  function buildTileOverlay(scene, tw, th, meta) {
+    const key = scene + '|' + tw + 'x' + th + '|' + meta.w + 'x' + meta.h;
+    if (tileOverlayCache[key]) return tileOverlayCache[key];
+    if (typeof document === 'undefined') return null;
+
+    const c = document.createElement('canvas');
+    c.width = meta.w * tw;
+    c.height = meta.h * th;
+    const g = c.getContext('2d');
+    if (!g) return null;
+
+    const isTown = scene.startsWith('town_');
+    const isForest = scene.startsWith('forest_') || scene.startsWith('island_');
+    const walkFn = typeof isWalkable === 'function' ? isWalkable : null;
+
+    for (let y = 0; y < meta.h; y++) {
+      for (let x = 0; x < meta.w; x++) {
+        const px = x * tw, py = y * th;
+        const cell = (meta.layout && meta.layout[y]) ? meta.layout[y][x] : null;
+        const walkable = walkFn ? !!walkFn(x, y) : (cell === 1 || cell === 2 || cell === 4);
+
+        if (isTown) {
+          if (walkable) {
+            // Subtle warm sandstone paving joints + clean curb edge aligned 1-to-1 with walkable road
+            g.fillStyle = 'rgba(255, 232, 178, 0.055)';
+            g.fillRect(px + 2, py + 2, tw - 4, th - 4);
+            g.strokeStyle = 'rgba(245, 204, 108, 0.14)';
+            g.lineWidth = 1;
+            g.strokeRect(px + 2.5, py + 2.5, tw - 5, th - 5);
+            // Soft curb indicator where adjacent tile is blocked
+            const nUp = y > 0 && walkFn ? walkFn(x, y - 1) : true;
+            const nDn = y < meta.h - 1 && walkFn ? walkFn(x, y + 1) : true;
+            const nLt = x > 0 && walkFn ? walkFn(x - 1, y) : true;
+            const nRt = x < meta.w - 1 && walkFn ? walkFn(x + 1, y) : true;
+            g.strokeStyle = 'rgba(255, 224, 145, 0.24)';
+            g.lineWidth = 1.6;
+            if (!nUp) { g.beginPath(); g.moveTo(px + 2, py + 1.5); g.lineTo(px + tw - 2, py + 1.5); g.stroke(); }
+            if (!nDn) { g.beginPath(); g.moveTo(px + 2, py + th - 1.5); g.lineTo(px + tw - 2, py + th - 1.5); g.stroke(); }
+            if (!nLt) { g.beginPath(); g.moveTo(px + 1.5, py + 2); g.lineTo(px + 1.5, py + th - 2); g.stroke(); }
+            if (!nRt) { g.beginPath(); g.moveTo(px + tw - 1.5, py + 2); g.lineTo(px + tw - 1.5, py + th - 2); g.stroke(); }
+          } else if (cell === 3) {
+            // Waterfront edge depth line
+            g.fillStyle = 'rgba(56, 189, 248, 0.08)';
+            g.fillRect(px, py, tw, th);
+          }
+        } else if (isForest) {
+          if (walkable) {
+            // Natural packed-earth / stepping-stone trail hint so walkable lanes read clearly
+            g.fillStyle = 'rgba(255, 240, 195, 0.045)';
+            g.beginPath();
+            g.roundRect ? g.roundRect(px + 4, py + 4, tw - 8, th - 8, 8) : g.rect(px + 4, py + 4, tw - 8, th - 8);
+            g.fill();
+            // Small natural pebble dots
+            if (((x * 17 + y * 31) % 5) === 0) {
+              g.fillStyle = 'rgba(240, 214, 158, 0.22)';
+              g.beginPath();
+              g.ellipse(px + tw * 0.35, py + th * 0.62, 3.2, 1.8, 0.2, 0, Math.PI * 2);
+              g.fill();
+            }
+          } else {
+            // Soft canopy shade on non-walkable forest border tiles for 2.5D depth
+            g.fillStyle = 'rgba(6, 20, 10, 0.14)';
+            g.fillRect(px, py, tw, th);
+          }
+        }
+      }
+    }
+    const cacheKeys = Object.keys(tileOverlayCache);
+    if (cacheKeys.length >= 6) delete tileOverlayCache[cacheKeys[0]];
+    tileOverlayCache[key] = c;
+    return c;
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. LIVE ANIMATED 2.5D ENVIRONMENT ACCENTS + GOLDEN TAP-TO-WALK PATH PREVIEW
+  // -------------------------------------------------------------------------
+  const stepRipples = [];
+  const fireflies = Array.from({ length: 14 }, (_, i) => ({
+    sx: ((i * 73 + 19) % 100) / 100,
+    sy: ((i * 41 + 11) % 100) / 100,
+    sp: 0.55 + (i % 5) * 0.22,
+    ph: i * 1.13,
+    r: 1.4 + (i % 3) * 0.7
+  }));
+
+  function spawnStepRipple(x, y, isWater) {
+    if (stepRipples.length > 10) stepRipples.shift();
+    stepRipples.push({ x, y, life: 1.0, isWater: !!isWater });
+  }
+
+  function renderP60TileAndPathLayer() {
+    if (typeof canvas === 'undefined' || typeof ctx === 'undefined' || !canvas || !ctx || typeof G === 'undefined' || !G) return;
+    const sc = String(G.scene || '');
+    if (!sc || sc === 'sea' || sc.startsWith('sea_')) return;
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (!cw || !ch || typeof getDioramaCam !== 'function') return;
+
+    const cam = getDioramaCam(cw, ch);
+    const meta = getSceneLayoutMeta(sc);
+    const t = (typeof animT === 'number') ? animT : 0;
+
+    ctx.save();
+
+    // A. Draw cached 1-to-1 walkable tilemap overlay
+    if (meta) {
+      const ov = buildTileOverlay(sc, cam.tw, cam.th, meta);
+      if (ov) ctx.drawImage(ov, cam.ox, cam.oy);
+
+      // B. Animated 3D swaying tall grass tufts on wild encounter tiles
+      if ((sc === 'forest_training' || sc === 'island_himmapan') && meta.layout) {
+        const encVal = sc === 'island_himmapan' ? 2 : 4;
+        const isMystic = sc === 'island_himmapan';
+        const bladeCol1 = isMystic ? 'rgba(134, 239, 172, 0.72)' : 'rgba(118, 214, 92, 0.72)';
+        const bladeCol2 = isMystic ? 'rgba(253, 224, 71, 0.62)' : 'rgba(174, 240, 128, 0.62)';
+        for (let y = 0; y < meta.h; y++) {
+          const row = meta.layout[y];
+          if (!row) continue;
+          for (let x = 0; x < meta.w; x++) {
+            if (row[x] !== encVal) continue;
+            const px = cam.ox + x * cam.tw, py = cam.oy + y * cam.th;
+            if (px + cam.tw < 0 || py + cam.th < 0 || px > cw || py > ch) continue;
+            const sway = Math.sin(t * 2.1 + x * 0.9 + y * 0.6) * 2.6;
+            ctx.lineWidth = 1.8;
+            ctx.lineCap = 'round';
+            for (let b = 0; b < 3; b++) {
+              const bx = px + cam.tw * (0.24 + b * 0.26);
+              const by = py + cam.th * 0.84;
+              ctx.strokeStyle = b === 1 ? bladeCol2 : bladeCol1;
+              ctx.beginPath();
+              ctx.moveTo(bx, by);
+              ctx.quadraticCurveTo(bx + sway * 0.5, by - 7, bx + sway, by - 13);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    }
+
+    // C. Footstep ripple rings
+    for (let i = stepRipples.length - 1; i >= 0; i--) {
+      const rp = stepRipples[i];
+      rp.life -= 0.045;
+      if (rp.life <= 0) { stepRipples.splice(i, 1); continue; }
+      const rx = cam.ox + (rp.x + 0.5) * cam.tw;
+      const ry = cam.oy + (rp.y + 0.78) * cam.th;
+      const rad = (1 - rp.life) * 14 + 4;
+      ctx.strokeStyle = rp.isWater
+        ? `rgba(125, 211, 252, ${(rp.life * 0.55).toFixed(2)})`
+        : `rgba(245, 212, 130, ${(rp.life * 0.42).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, rad, rad * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // D. Smooth golden tap-to-walk footpath trail + pulsing destination lotus ring
+    if (typeof moveQueue !== 'undefined' && Array.isArray(moveQueue) && moveQueue.length > 0 && G.pos) {
+      let cx = G.pos.x, cy = G.pos.y;
+      const pts = [];
+      if (typeof vis !== 'undefined' && vis) {
+        pts.push({ x: cam.ox + (vis.hx + 0.5) * cam.tw, y: cam.oy + (vis.hy + 0.75) * cam.th });
+      }
+      for (let i = 0; i < moveQueue.length; i++) {
+        cx += moveQueue[i].dx || 0;
+        cy += moveQueue[i].dy || 0;
+        pts.push({ x: cam.ox + (cx + 0.5) * cam.tw, y: cam.oy + (cy + 0.75) * cam.th });
+      }
+      if (pts.length >= 2) {
+        ctx.strokeStyle = 'rgba(255, 224, 128, 0.72)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([5, 5]);
+        ctx.lineDashOffset = -t * 28;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const last = pts[pts.length - 1];
+        const pulseR = 9 + Math.sin(t * 5) * 2.5;
+        ctx.strokeStyle = 'rgba(255, 232, 145, 0.92)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(last.x, last.y, pulseR, pulseR * 0.52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 232, 145, 0.25)';
+        ctx.fill();
+      }
+    }
+
+    // E. Ambient floating fireflies / warm temple embers (lightweight 2.5D atmosphere)
+    const isForestScene = sc.startsWith('forest_') || sc.startsWith('island_');
+    for (let i = 0; i < fireflies.length; i++) {
+      const f = fireflies[i];
+      const fx = ((f.sx * cw) + Math.sin(t * f.sp + f.ph) * 22 + cw) % cw;
+      const fy = ((f.sy * ch) + Math.cos(t * f.sp * 0.8 + f.ph) * 16 + ch) % ch;
+      const alpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.6 + f.ph));
+      ctx.fillStyle = isForestScene
+        ? `rgba(190, 255, 160, ${alpha.toFixed(2)})`
+        : `rgba(255, 225, 138, ${(alpha * 0.85).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+  window.__p60RenderOverlay = renderP60TileAndPathLayer;
+
+  // -------------------------------------------------------------------------
+  // 4. UNIVERSAL CORNER-GLIDE FOR ALL FOREST & ISLAND MAPS (MOVE_STEP_PIPELINE)
+  // -------------------------------------------------------------------------
+  function attachP60() {
+    wrapSmoothCamera();
+    if (window.MOVE_STEP_PIPELINE && !window.__p60MoveHooked) {
+      window.__p60MoveHooked = true;
+      window.MOVE_STEP_PIPELINE.register('phase60_universal_corner_glide', {
+        before(args) {
+          try {
+            if (!Array.isArray(args) || typeof G === 'undefined' || !G || !G.pos || typeof isWalkable !== 'function') return;
+            const sc = String(G.scene || '');
+            // Extend corner-sliding to all forest_* and island_* scenes not covered by core
+            if (!(sc.startsWith('forest_') || sc.startsWith('island_'))) return;
+            if (sc === 'forest_training' || sc === 'island_himmapan') return;
+            const dx = args[0] || 0, dy = args[1] || 0;
+            if (!dx && !dy) return;
+            const nx = G.pos.x + dx, ny = G.pos.y + dy;
+            if (isWalkable(nx, ny)) return;
+            const perps = [[-dy, dx], [dy, -dx]];
+            for (let i = 0; i < perps.length; i++) {
+              const px = perps[i][0], py = perps[i][1];
+              const sx = G.pos.x + px, sy = G.pos.y + py;
+              if (isWalkable(sx, sy) && isWalkable(sx + dx, sy + dy)) {
+                args[0] = px;
+                args[1] = py;
+                break;
+              }
+            }
+          } catch (e) {}
+        },
+        after() {
+          try {
+            if (typeof G !== 'undefined' && G && G.pos) {
+              const sc = String(G.scene || '');
+              spawnStepRipple(G.pos.x, G.pos.y, /sea|water|river|anodat/.test(sc));
+            }
+          } catch (e) {}
+        }
+      }, 25);
+    }
+    if (window.DIORAMA_PIPELINE && !window.__p60DioramaHooked) {
+      window.__p60DioramaHooked = true;
+      window.DIORAMA_PIPELINE.register('phase60_tilemap_and_path', {
+        after() {
+          try { renderP60TileAndPathLayer(); } catch (e) {}
+        }
+      }, 95);
+    }
+  }
+
+  window.__p60Attach = attachP60;
+  attachP60();
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachP60);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', attachP60);
+  }
+  setTimeout(attachP60, 0);
+})();
+/* === END PHASE 60 (v112) === */
+
+/* === PHASE 62 (v114): DIRECT BOX EVOLUTION, 2.5D CANOPY/ROOF OCCLUSION & GLOBAL UI RPG SVG ICONS === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p62InitDone) return;
+  window.__p62InitDone = true;
+
+  // -------------------------------------------------------------------------
+  // 1. DIRECT EVOLUTION FROM คอก (BOX) — NO NEED TO MOVE TO PARTY FIRST
+  // -------------------------------------------------------------------------
+  function injectP62Styles() {
+    if (typeof document === 'undefined' || document.getElementById('p62-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p62-style';
+    st.textContent = `
+      .p62-evo-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid #fff0b3;
+        background: linear-gradient(135deg, #f5c956, #c87b12);
+        color: #241300;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(245, 201, 86, 0.32);
+        transition: transform 0.1s ease, filter 0.15s ease;
+      }
+      .p62-evo-btn:active { transform: scale(0.95); }
+      .p62-evo-btn:hover { filter: brightness(1.06); }
+      .p62-evo-drawer {
+        margin-top: 6px;
+        padding: 7px 8px;
+        border-radius: 9px;
+        background: rgba(20, 14, 8, 0.92);
+        border: 1px solid rgba(245, 201, 86, 0.55);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+      }
+      .p62-evo-opt {
+        appearance: none;
+        padding: 4px 9px;
+        border-radius: 7px;
+        border: 1px solid rgba(245, 201, 86, 0.55);
+        background: rgba(245, 201, 86, 0.16);
+        color: #ffecaa;
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .p62-evo-opt:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+      }
+      .p62-evo-opt.is-relic {
+        border-color: rgba(192, 132, 252, 0.65);
+        background: rgba(168, 85, 247, 0.18);
+        color: #f3e8ff;
+      }
+      .p62-evo-opt.is-close {
+        border-color: rgba(148, 163, 184, 0.4);
+        background: rgba(255, 255, 255, 0.06);
+        color: #cbd5e1;
+      }
+      .p62-ico {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        vertical-align: -3px;
+        margin-right: 4px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.7));
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function evolvePetInBox(uid, mode) {
+    if (typeof G === 'undefined' || !G || !Array.isArray(G.box)) return;
+    if (typeof SPECIES === 'undefined' || !SPECIES) return;
+    const p = G.box.find(x => x && x.uid === uid);
+    if (!p) {
+      if (typeof showToast === 'function') showToast('ไม่พบสัตว์ตัวนี้ในคอก');
+      return;
+    }
+    const sp = SPECIES[p.species];
+    if (!sp || (!sp.evoNormal && !sp.evoRelic)) return;
+    const reqLv = sp.evoLv || 15;
+    if ((p.lv || 1) < reqLv) {
+      if (typeof showToast === 'function') showToast(`ต้องถึง Lv.${reqLv} ก่อนจึงจะวิวัฒนาการได้`);
+      return;
+    }
+
+    const items = G.items || (G.items = {});
+    const fee = (typeof EVO2_FEE === 'number') ? EVO2_FEE : 600;
+    let evolvedTo = null;
+    let celebDesc = '';
+
+    if (mode === 'normal') {
+      if (!sp.evoNormal) return;
+      if ((items.elem_stone || 0) > 0) {
+        items.elem_stone--;
+        evolvedTo = sp.evoNormal;
+        celebDesc = `ใช้ <b>หินธาตุหิมพานต์</b> พัฒนาร่างจากคอกสำเร็จเป็น <b>${SPECIES[evolvedTo].name}</b>!`;
+      } else {
+        if ((G.silver || 0) < fee) {
+          if (typeof showToast === 'function') showToast(`ต้องใช้เงิน ${fee} พดด้วง (หรือหินธาตุหิมพานต์)`);
+          return;
+        }
+        G.silver -= fee;
+        evolvedTo = sp.evoNormal;
+        celebDesc = `วิวัฒนาการจากคอกสำเร็จเป็น <b>${SPECIES[evolvedTo].name}</b>! ปลดล็อกสกิลร่างใหม่แล้ว`;
+      }
+    } else if (mode === 'anodat') {
+      if (!sp.evoRelic) return;
+      if ((items.anodat_crystal || 0) <= 0) {
+        if (typeof showToast === 'function') showToast('ไม่มีผลึกอโนดาต');
+        return;
+      }
+      items.anodat_crystal--;
+      evolvedTo = sp.evoRelic;
+      celebDesc = `💎 พลัง <b>ผลึกอโนดาต</b> ปลุกสายเลือดตำนานในคอกสำเร็จ 100% เป็น <b>${SPECIES[evolvedTo].name}</b>!`;
+    } else if (mode === 'royal' || mode === 'mkt') {
+      if (!sp.evoRelic) return;
+      const key = mode === 'mkt' ? 'relic_mkt' : 'relic_royal';
+      const rate = mode === 'mkt' ? 0.5 : 0.8;
+      if ((items[key] || 0) <= 0) {
+        if (typeof showToast === 'function') showToast('ไม่มีของวิเศษชนิดนี้ในกระเป๋า');
+        return;
+      }
+      items[key]--;
+      if (Math.random() < rate) {
+        evolvedTo = sp.evoRelic;
+        celebDesc = `👑 ปลุกสายเลือดตำนานในคอกสำเร็จ! วิวัฒน์เป็น <b>${SPECIES[evolvedTo].name}</b>!`;
+      } else {
+        G.shards = (G.shards || 0) + 1;
+        try { if (typeof SFX !== 'undefined' && SFX.alert) SFX.alert(); } catch (e) {}
+        try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+        try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+        try { if (typeof openTeamSkillModal === 'function') openTeamSkillModal('box'); } catch (e) {}
+        if (typeof showToast === 'function') showToast(`💎 ปลุกสายเลือดยังไม่สำเร็จ! ได้รับ +1 เศษแก้วหิมพานต์ (สะสม ${G.shards}/5)`);
+        return;
+      }
+    } else {
+      return;
+    }
+
+    if (typeof applyEvolution === 'function') {
+      applyEvolution(p, evolvedTo);
+    } else {
+      p.species = evolvedTo;
+    }
+    try { if (typeof recordCodex === 'function') recordCodex(evolvedTo, true); } catch (e) {}
+    try { if (typeof SFX !== 'undefined' && SFX.win) SFX.win(); } catch (e) {}
+    try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+    try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+    try { if (typeof openTeamSkillModal === 'function') openTeamSkillModal('box'); } catch (e) {}
+    try {
+      if (typeof showCelebration === 'function' && SPECIES[evolvedTo]) {
+        showCelebration(`✨ วิวัฒนาการ: ${SPECIES[evolvedTo].name}!`, SPECIES[evolvedTo].img, celebDesc);
+      } else if (typeof showToast === 'function' && SPECIES[evolvedTo]) {
+        showToast(`✨ วิวัฒนาการสำเร็จ: ${SPECIES[evolvedTo].name}!`);
+      }
+    } catch (e) {}
+  }
+  window.evolvePetInBox = evolvePetInBox;
+
+  function buildEvoDrawer(card, p, sp) {
+    const existing = card.querySelector('.p62-evo-drawer');
+    if (existing) { existing.remove(); return; }
+    const items = (typeof G !== 'undefined' && G && G.items) ? G.items : {};
+    const silver = (typeof G !== 'undefined' && G) ? (G.silver || 0) : 0;
+    const fee = (typeof EVO2_FEE === 'number') ? EVO2_FEE : 600;
+    const drawer = document.createElement('div');
+    drawer.className = 'p62-evo-drawer';
+
+    if (sp.evoNormal && typeof SPECIES !== 'undefined' && SPECIES[sp.evoNormal]) {
+      const hasStone = (items.elem_stone || 0) > 0;
+      const canPay = hasStone || silver >= fee;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'p62-evo-opt';
+      b.disabled = !canPay;
+      b.textContent = hasStone
+        ? `→ ${SPECIES[sp.evoNormal].name} (หินธาตุ ×${items.elem_stone})`
+        : `→ ${SPECIES[sp.evoNormal].name} (${fee} พดด้วง)`;
+      b.onclick = (e) => { e.stopPropagation(); evolvePetInBox(p.uid, 'normal'); };
+      drawer.appendChild(b);
+    }
+    if (sp.evoRelic && typeof SPECIES !== 'undefined' && SPECIES[sp.evoRelic]) {
+      const rName = SPECIES[sp.evoRelic].name;
+      const opts = [
+        { mode: 'anodat', key: 'anodat_crystal', label: `💎 ${rName} (อโนดาต 100%)` },
+        { mode: 'royal', key: 'relic_royal', label: `👑 ${rName} (หลวง 80%)` },
+        { mode: 'mkt', key: 'relic_mkt', label: `🔮 ${rName} (ตลาด 50%)` }
+      ];
+      opts.forEach(o => {
+        const cnt = items[o.key] || 0;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'p62-evo-opt is-relic';
+        b.disabled = cnt <= 0;
+        b.textContent = `${o.label} ×${cnt}`;
+        b.onclick = (e) => { e.stopPropagation(); evolvePetInBox(p.uid, o.mode); };
+        drawer.appendChild(b);
+      });
+    }
+    const closeB = document.createElement('button');
+    closeB.type = 'button';
+    closeB.className = 'p62-evo-opt is-close';
+    closeB.textContent = 'ปิด';
+    closeB.onclick = (e) => { e.stopPropagation(); drawer.remove(); };
+    drawer.appendChild(closeB);
+    card.appendChild(drawer);
+  }
+
+  function decorateBoxEvoButtons() {
+    if (typeof document === 'undefined' || typeof G === 'undefined' || !G || typeof SPECIES === 'undefined' || !SPECIES) return;
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const boxList = G.box || [];
+    if (!boxList.length) return;
+    const byUid = {};
+    boxList.forEach(p => { if (p && p.uid) byUid[p.uid] = p; });
+
+    injectP62Styles();
+    body.querySelectorAll('.card').forEach(card => {
+      if (card.querySelector('.p62-evo-btn')) return;
+      const html = card.innerHTML || '';
+      const m = html.match(/moveFromBox\(\s*['"]([^'"]+)['"]/);
+      if (!m || !byUid[m[1]]) return;
+      const p = byUid[m[1]];
+      const sp = SPECIES[p.species];
+      if (!sp || (!sp.evoNormal && !sp.evoRelic)) return;
+      if ((p.lv || 1) < (sp.evoLv || 15)) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'p62-evo-btn';
+      btn.textContent = '🌟 วิวัฒน์เลย';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        buildEvoDrawer(card, p, sp);
+      };
+      const tag = card.querySelector('.p56-evo-tag');
+      if (tag && tag.parentNode) {
+        tag.parentNode.appendChild(btn);
+      } else {
+        card.appendChild(btn);
+      }
+    });
+  }
+  window.__p62DecorateBoxEvoBtns = decorateBoxEvoButtons;
+
+  // -------------------------------------------------------------------------
+  // 2. TRUE 2.5D FOREGROUND CANOPY & THAI EAVES OCCLUSION LAYER (Y-SORTED)
+  // -------------------------------------------------------------------------
+  function renderP62OcclusionLayer() {
+    if (typeof canvas === 'undefined' || typeof ctx === 'undefined' || !canvas || !ctx || typeof G === 'undefined' || !G || !G.pos) return;
+    const sc = String(G.scene || '');
+    if (!sc || sc === 'sea' || sc.startsWith('sea_')) return;
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (!cw || !ch || typeof getDioramaCam !== 'function' || typeof getSceneDims !== 'function') return;
+
+    const dims = getSceneDims();
+    if (!dims || !dims.w || !dims.h) return;
+    const isTown = sc.startsWith('town_');
+    const isForest = sc.startsWith('forest_') || sc.startsWith('island_');
+    if (!isTown && !isForest) return;
+
+    const walkFn = typeof isWalkable === 'function' ? isWalkable : null;
+    if (!walkFn) return;
+    const cam = getDioramaCam(cw, ch);
+    const hx = (typeof vis !== 'undefined' && vis) ? vis.hx : G.pos.x;
+    const hy = (typeof vis !== 'undefined' && vis) ? vis.hy : G.pos.y;
+    const t = (typeof animT === 'number') ? animT : 0;
+
+    ctx.save();
+    // Draw foreground canopy/eave overhangs ONLY on blocked tiles immediately BELOW a walkable row
+    // so the player can genuinely walk "behind" trees and Thai roof eaves with smooth alpha fade.
+    for (let y = 1; y < dims.h; y++) {
+      for (let x = 0; x < dims.w; x++) {
+        if (walkFn(x, y)) continue;
+        if (!walkFn(x, y - 1)) continue;
+        const px = cam.ox + x * cam.tw;
+        const py = cam.oy + y * cam.th;
+        if (px + cam.tw < -20 || py + cam.th < -30 || px > cw + 20 || py > ch + 20) continue;
+
+        const distX = Math.abs(hx - x);
+        const distY = (y - 1) - hy;
+        const behind = distX < 1.15 && distY > -0.4 && distY < 1.15;
+        const baseAlpha = behind ? 0.42 : 0.86;
+
+        if (isForest) {
+          const sway = Math.sin(t * 1.4 + x * 0.8 + y * 0.5) * 1.8;
+          ctx.globalAlpha = baseAlpha;
+          ctx.fillStyle = 'rgba(18, 52, 26, 0.78)';
+          ctx.beginPath();
+          ctx.ellipse(px + cam.tw * 0.5 + sway, py + cam.th * 0.08, cam.tw * 0.54, cam.th * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(54, 118, 52, 0.62)';
+          ctx.beginPath();
+          ctx.ellipse(px + cam.tw * 0.46 + sway * 1.1, py + cam.th * 0.02, cam.tw * 0.38, cam.th * 0.22, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (isTown) {
+          // Subtle gilded Thai roof eave overhang
+          ctx.globalAlpha = baseAlpha;
+          ctx.fillStyle = 'rgba(68, 30, 14, 0.76)';
+          ctx.beginPath();
+          ctx.moveTo(px - 2, py + cam.th * 0.14);
+          ctx.lineTo(px + cam.tw * 0.5, py - cam.th * 0.20);
+          ctx.lineTo(px + cam.tw + 2, py + cam.th * 0.14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(245, 201, 86, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  window.__p62RenderOcclusion = renderP62OcclusionLayer;
+
+  // -------------------------------------------------------------------------
+  // 3. GLOBAL CRISP VECTOR RPG SVG ICONS OUTSIDE BATTLE (BAG / SHOP / QUESTS)
+  // -------------------------------------------------------------------------
+  let _p62Gid = 0;
+  function mkUiSvg(pathHtml, c1, c2, stroke) {
+    const gid = 'p62g_' + (++_p62Gid);
+    return `<svg class="p62-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="5.2" fill="url(#${gid})" stroke="${stroke}" stroke-width="1.35"/>${pathHtml}</svg>`;
+  }
+
+  const UI_ICONS = {
+    coin:   mkUiSvg('<circle cx="12" cy="12" r="5.6" fill="#fbbf24" fill-opacity="0.45" stroke="#fde68a" stroke-width="1.5"/><circle cx="12" cy="12" r="2.2" fill="#fef08a"/>', '#3b290a', '#1b1204', '#f5c956'),
+    box:    mkUiSvg('<rect x="5.5" y="8.2" width="13" height="10.2" rx="1.6" fill="#b45309" fill-opacity="0.45" stroke="#fcd34d" stroke-width="1.3"/><path d="M5.5 11.2h13M9.5 8.2l1.5-2.6h2l1.5 2.6" stroke="#fde68a" stroke-width="1.2" fill="none"/>', '#34200c', '#180f06', '#f0c259'),
+    scroll: mkUiSvg('<rect x="7" y="5.5" width="10" height="13" rx="1.6" fill="#fde68a" fill-opacity="0.28" stroke="#fde68a" stroke-width="1.3"/><path d="M9.5 9.5h5M9.5 12.2h5M9.5 15h3.2" stroke="#fef08a" stroke-width="1.2" stroke-linecap="round"/>', '#302212', '#171008', '#e5b869'),
+    shop:   mkUiSvg('<path d="M5 10l1.4-4.5h11.2L19 10v8.5H5V10z" fill="#c084fc" fill-opacity="0.28" stroke="#e9d5ff" stroke-width="1.3"/><path d="M4.5 10h15M9.5 18.5v-4.5h5v4.5" stroke="#f5d0fe" stroke-width="1.2"/>', '#2b163c', '#13091d', '#c084fc'),
+    gem:    mkUiSvg('<polygon points="12,5 18,10 12,19 6,10" fill="#38bdf8" fill-opacity="0.5" stroke="#e0f2fe" stroke-width="1.3"/><path d="M6 10h12M12 5l-2.5 5L12 19l2.5-9L12 5z" stroke="#bae6fd" stroke-width="0.9" fill="none"/>', '#0d293e', '#061420', '#38bdf8'),
+    gear:   mkUiSvg('<circle cx="12" cy="12" r="3.2" fill="#94a3b8" stroke="#f8fafc" stroke-width="1.2"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2M7.2 7.2l1.4 1.4M15.4 15.4l1.4 1.4M16.8 7.2l-1.4 1.4M8.6 15.4l-1.4 1.4" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/>', '#222834', '#10131a', '#94a3b8'),
+    map:    mkUiSvg('<path d="M5 6.8l4.5-1.6 5 1.8L19 5.4v11.8l-4.5 1.6-5-1.8L5 18.6V6.8z" fill="#34d399" fill-opacity="0.28" stroke="#a7f3d0" stroke-width="1.3"/><path d="M9.5 5.2v11.8M14.5 7v11.8" stroke="#6ee7b7" stroke-width="1"/>', '#0f2d23', '#071712', '#34d399'),
+    star:   mkUiSvg('<path d="M12 4.8l2 4.4 4.8.6-3.5 3.3.9 4.8-4.2-2.3-4.2 2.3.9-4.8-3.5-3.3 4.8-.6z" fill="#ffe27a" stroke="#b45309" stroke-width="0.7"/>', '#3a250a', '#1b1104', '#ffd86b'),
+    crown:  mkUiSvg('<path d="M5.2 17.5L4.5 8.5l4.2 3.2L12 6.5l3.3 5.2 4.2-3.2-.7 9H5.2z" fill="#ffd75e" fill-opacity="0.55" stroke="#fff3b0" stroke-width="1.2"/>', '#3d2809', '#1c1204', '#f5c956'),
+    book:   mkUiSvg('<path d="M5.5 6.2c2.5-.6 4.7-.2 6.5 1.2 1.8-1.4 4-1.8 6.5-1.2v11.6c-2.5-.6-4.7-.2-6.5 1.2-1.8-1.4-4-1.8-6.5-1.2V6.2z" fill="#f59e0b" fill-opacity="0.32" stroke="#fde68a" stroke-width="1.25"/><path d="M12 7.4V19" stroke="#fef08a" stroke-width="1.1"/>', '#33210e', '#170f06', '#f0c259'),
+    heart:  mkUiSvg('<path d="M12 18.2s-6.2-3.8-6.2-8.2A3.4 3.4 0 0112 7.8a3.4 3.4 0 016.2 2.2c0 4.4-6.2 8.2-6.2 8.2z" fill="#f87171" fill-opacity="0.6" stroke="#fecaca" stroke-width="1.2"/>', '#3b1416', '#1c090a', '#f87171'),
+    bag:    mkUiSvg('<path d="M9 6.5h6l.8 2.2c2.1 1 3.2 2.9 3.2 5.3 0 3.1-2.5 5-7 5s-7-1.9-7-5c0-2.4 1.1-4.3 3.2-5.3L9 6.5z" fill="#d97706" fill-opacity="0.45" stroke="#fcd34d" stroke-width="1.3"/><circle cx="12" cy="13.2" r="1.4" fill="#fef08a"/>', '#34220f', '#191007', '#f5c956')
+  };
+  window.P62_UI_ICONS = UI_ICONS;
+
+  const EMOJI_MAP = [
+    ['📦', 'box'], ['🏪', 'shop'], ['🏮', 'shop'], ['🛒', 'shop'], ['🛍️', 'bag'], ['🎒', 'bag'],
+    ['💰', 'coin'], ['🪙', 'coin'], ['💵', 'coin'], ['💎', 'gem'], ['🔮', 'gem'], ['✨', 'star'],
+    ['🌟', 'star'], ['👑', 'crown'], ['📜', 'scroll'], ['📰', 'scroll'], ['📋', 'scroll'],
+    ['📖', 'book'], ['📕', 'book'], ['🗺️', 'map'], ['🧭', 'map'], ['⚙️', 'gear'], ['🛠️', 'gear'],
+    ['❤️', 'heart'], ['💚', 'heart'], ['💗', 'heart'], ['⚔️', 'star']
+  ];
+
+  function enhanceElementLeadingEmoji(el) {
+    if (!el || el.dataset.p62Ico) return;
+    const node = el.firstChild;
+    if (!node || node.nodeType !== 3) return;
+    const txt = node.nodeValue || '';
+    for (let i = 0; i < EMOJI_MAP.length; i++) {
+      const [em, key] = EMOJI_MAP[i];
+      const trimmed = txt.replace(/^\s+/, '');
+      if (trimmed.startsWith(em) && UI_ICONS[key]) {
+        el.dataset.p62Ico = '1';
+        node.nodeValue = trimmed.slice(em.length).replace(/^\s+/, '');
+        el.insertAdjacentHTML('afterbegin', UI_ICONS[key]);
+        return;
+      }
+    }
+  }
+
+  function enhanceGlobalUiIcons() {
+    if (typeof document === 'undefined') return;
+    injectP62Styles();
+    const title = document.getElementById('modal-title');
+    if (title) enhanceElementLeadingEmoji(title);
+
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    body.querySelectorAll('.tab-btn, .card > strong, .card > div > strong, .npc-banner strong').forEach(el => {
+      enhanceElementLeadingEmoji(el);
+    });
+  }
+  window.__p62EnhanceUiIcons = enhanceGlobalUiIcons;
+
+  // -------------------------------------------------------------------------
+  // 4. ATTACH HOOKS SAFELY
+  // -------------------------------------------------------------------------
+  let uiRaf = 0;
+  function scheduleModalEnhance() {
+    if (uiRaf) return;
+    uiRaf = 1;
+    const run = () => {
+      uiRaf = 0;
+      try { decorateBoxEvoButtons(); } catch (e) {}
+      try { enhanceGlobalUiIcons(); } catch (e) {}
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  }
+
+  function attachP62() {
+    injectP62Styles();
+    if (window.TEAM_SKILL_MODAL_PIPELINE && !window.__p62ModalHooked) {
+      window.__p62ModalHooked = true;
+      window.TEAM_SKILL_MODAL_PIPELINE.register('phase62_box_evo_and_ui_icons', {
+        after() {
+          scheduleModalEnhance();
+          setTimeout(scheduleModalEnhance, 60);
+        }
+      }, 220);
+    }
+    if (window.DIORAMA_PIPELINE && !window.__p62DioramaHooked) {
+      window.__p62DioramaHooked = true;
+      window.DIORAMA_PIPELINE.register('phase62_25d_occlusion', {
+        after() {
+          try { renderP62OcclusionLayer(); } catch (e) {}
+        }
+      }, 98);
+    }
+    const body = (typeof document !== 'undefined') ? document.getElementById('modal-body') : null;
+    if (body && typeof MutationObserver !== 'undefined' && !body.__p62Obs) {
+      body.__p62Obs = new MutationObserver(() => {
+        if (!uiRaf) scheduleModalEnhance();
+      });
+      body.__p62Obs.observe(body, { childList: true, subtree: false });
+    }
+  }
+
+  window.__p62Attach = attachP62;
+  attachP62();
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachP62);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', attachP62);
+  }
+  setTimeout(attachP62, 0);
+})();
+/* === END PHASE 62 (v114) === */
 
 
 
