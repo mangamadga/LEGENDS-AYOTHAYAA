@@ -3624,4 +3624,477 @@
   setTimeout(applyP64EconomyAndBalance, 120);
 })();
 /* === END PHASE 64 (v121) === */
+/* === PHASE 65 (v122): WORLD MAP LAYOUT POLISH & SILKY-SMOOTH SAILING === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p65InitDone) return;
+  window.__p65InitDone = true;
 
+  // 1. Inject compact World Map modal CSS (single-line 4 tabs, compact 3-col fast travel, unclipped square map)
+  function injectP65Styles() {
+    if (document.getElementById('p65-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p65-style';
+    st.textContent = `
+      #modal-body.p65-worldmap .tab-bar {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+        margin-bottom: 8px !important;
+        flex-wrap: nowrap !important;
+      }
+      #modal-body.p65-worldmap .tab-btn {
+        min-width: 0 !important;
+        padding: 7px 3px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      #modal-body.p65-worldmap .p21-ft-card {
+        margin: 0 0 8px 0 !important;
+        padding: 8px 10px !important;
+      }
+      #modal-body.p65-worldmap .p21-ft-card .row-between {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        margin-bottom: 6px !important;
+        flex-wrap: nowrap !important;
+      }
+      #modal-body.p65-worldmap .p21-ft-card .row-between strong {
+        font-size: 11.5px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      #modal-body.p65-worldmap .p21-ft-card .row-between span {
+        font-size: 10.5px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      #modal-body.p65-worldmap .p21-ft-card .p65-ft-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+      }
+      #modal-body.p65-worldmap .p21-ft-card .p65-ft-grid > * {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 5px 4px !important;
+        font-size: 10.8px !important;
+        line-height: 1.2 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      #modal-body.p65-worldmap .wm-wrap {
+        width: 100% !important;
+        max-width: 344px !important;
+        aspect-ratio: 1 / 1 !important;
+        margin: 0 auto 8px auto !important;
+        position: relative !important;
+        overflow: hidden !important;
+      }
+      #modal-body.p65-worldmap .wm-wrap img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        display: block !important;
+      }
+      #modal-body.p65-worldmap .wm-pin {
+        max-width: calc(100% - 12px);
+        line-height: 1.25;
+      }
+      #modal-body.p65-worldmap .wm-pin.player {
+        z-index: 25 !important;
+        padding: 2px 7px !important;
+        font-size: 10px !important;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.78) !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // 2. Polish World Map modal DOM: compact Fast Travel header/grid + clamp edge pins + prevent player pin overlap
+  function polishWorldMapModal() {
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const wmWrap = body.querySelector('.wm-wrap');
+    if (!wmWrap) {
+      body.classList.remove('p65-worldmap');
+      return;
+    }
+    body.classList.add('p65-worldmap');
+
+    // Compact Fast Travel card
+    const ftCard = body.querySelector('.p21-ft-card');
+    if (ftCard && !ftCard.dataset.p65Done) {
+      ftCard.dataset.p65Done = '1';
+      const titleEl = ftCard.querySelector('.row-between strong');
+      if (titleEl && titleEl.textContent.includes('วาร์ปคาราวานด่วน')) {
+        titleEl.textContent = '⚡ วาร์ปคาราวานด่วน';
+      }
+      const countEl = ftCard.querySelector('.row-between span');
+      if (countEl) {
+        countEl.textContent = countEl.textContent.replace('ปลดล็อกแล้ว ', '');
+      }
+      // Find the flex button row inside p21-ft-card and upgrade to 3-column compact grid
+      const rows = Array.from(ftCard.children).filter(el => !el.classList.contains('row-between'));
+      if (rows[0]) {
+        rows[0].classList.add('p65-ft-grid');
+        // Trim redundant "เมือง" prefix only when label is long so all 3 columns fit cleanly
+        rows[0].querySelectorAll('button, span').forEach(btn => {
+          const txt = btn.textContent || '';
+          if (txt.includes('เมืองนครศรีธรรมราช')) btn.textContent = txt.replace('เมืองนครศรีธรรมราช', 'นครศรีฯ');
+          else if (txt.includes('เมือง')) btn.textContent = txt.replace('เมือง', '');
+        });
+      }
+    }
+
+    // Edge-clamp all .wm-pin markers inside .wm-wrap so nothing is clipped at left/right/top/bottom
+    const pins = Array.from(wmWrap.querySelectorAll('.wm-pin'));
+    const pinCoords = [];
+    pins.forEach(pin => {
+      if (pin.dataset.p65Clamped) return;
+      pin.dataset.p65Clamped = '1';
+      const rawL = parseFloat(pin.style.left);
+      const rawT = parseFloat(pin.style.top);
+      if (isNaN(rawL) || isNaN(rawT)) return;
+
+      let tx = '-50%';
+      let ty = '-50%';
+      if (rawL < 16) {
+        pin.style.left = '6px';
+        tx = '0%';
+      } else if (rawL > 84) {
+        pin.style.left = 'auto';
+        pin.style.right = '6px';
+        tx = '0%';
+      }
+      if (rawT < 10) {
+        pin.style.top = '6px';
+        ty = '0%';
+      } else if (rawT > 88) {
+        pin.style.top = 'auto';
+        pin.style.bottom = '6px';
+        ty = '0%';
+      }
+      pin.style.transform = `translate(${tx}, ${ty})`;
+      pinCoords.push({ el: pin, l: rawL, t: rawT, isPlayer: pin.classList.contains('player') });
+    });
+
+    // Prevent player pin ("คุณอยู่นี่") from overlapping nearby portal/port pins (e.g. หิมพานต์ at bottom)
+    const pInfo = pinCoords.find(p => p.isPlayer);
+    if (pInfo) {
+      const collides = pinCoords.some(o => !o.isPlayer && Math.abs(o.l - pInfo.l) < 18 && Math.abs(o.t - pInfo.t) < 12);
+      if (collides) {
+        if (pInfo.t > 84) {
+          pInfo.el.style.top = 'auto';
+          pInfo.el.style.bottom = '32px';
+        } else if (pInfo.t < 20) {
+          pInfo.el.style.top = '30px';
+          pInfo.el.style.marginTop = '0px';
+        } else {
+          pInfo.el.style.marginTop = '-24px';
+        }
+      }
+    }
+  }
+
+  // 3. Silky-Smooth Sailing Engine (speed mult + coastal corner-sliding + thumb-slide D-pad + fluid wake trail)
+  function isSeaSceneNow() {
+    return !!(typeof G !== 'undefined' && G && (G.scene === 'sea' || G.scene === 'sea_andaman' || G.scene === 'sea_himmapan'));
+  }
+
+  function installSmoothSailing() {
+    // 3A. Ship-tier sailing speed multiplier (hooks drawLoop lerp, runMoveQueueLoop, and D-pad hold interval)
+    if (typeof window.getWagonSpeedMult === 'function' && !window.__p65SpeedWrapped) {
+      window.__p65SpeedWrapped = true;
+      const _origMult = window.getWagonSpeedMult;
+      window.getWagonSpeedMult = function() {
+        if (isSeaSceneNow()) {
+          const tier = (G && typeof G.shipIdx === 'number') ? G.shipIdx : 0;
+          return tier >= 2 ? 1.42 : tier === 1 ? 1.32 : 1.22;
+        }
+        return _origMult();
+      };
+    }
+
+    // 3B. Smart coastal corner-sliding at sea so ships glide around island corners instead of dead-stopping
+    if (typeof window.moveStep === 'function' && !window.__p65SeaSlideWrapped) {
+      window.__p65SeaSlideWrapped = true;
+      const _origMoveStep = window.moveStep;
+      window.moveStep = function(dx, dy) {
+        if (isSeaSceneNow() && typeof isWalkable === 'function' && G && G.pos) {
+          const nx = G.pos.x + dx;
+          const ny = G.pos.y + dy;
+          if (!isWalkable(nx, ny)) {
+            const perps = [[-dy, dx], [dy, -dx]];
+            for (const [px, py] of perps) {
+              const sx = G.pos.x + px, sy = G.pos.y + py;
+              const fx = sx + dx, fy = sy + dy;
+              if (isWalkable(sx, sy) && isWalkable(fx, fy)) {
+                return _origMoveStep(px, py);
+              }
+            }
+            for (const [px, py] of perps) {
+              const s1x = G.pos.x + px, s1y = G.pos.y + py;
+              const s2x = G.pos.x + px * 2, s2y = G.pos.y + py * 2;
+              const fx = s2x + dx, fy = s2y + dy;
+              if (isWalkable(s1x, s1y) && isWalkable(s2x, s2y) && isWalkable(fx, fy)) {
+                return _origMoveStep(px, py);
+              }
+            }
+          }
+        }
+        return _origMoveStep(dx, dy);
+      };
+    }
+
+    // 3C. Seamless thumb-slide steering across D-pad buttons (no dead-stop when sliding finger between arrows)
+    const dpad = document.querySelector('.dpad');
+    if (dpad && !dpad.dataset.p65SlideBound) {
+      dpad.dataset.p65SlideBound = '1';
+      let activeSlideDir = null;
+      let slideTimer = null;
+      const DIR_V = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+      const stopSlide = () => {
+        activeSlideDir = null;
+        if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+        dpad.querySelectorAll('.dpad-btn.active').forEach(b => b.classList.remove('active'));
+      };
+
+      dpad.addEventListener('pointerdown', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('.dpad-btn') : null;
+        if (btn && btn.dataset.dir) activeSlideDir = btn.dataset.dir;
+      });
+
+      dpad.addEventListener('pointermove', (e) => {
+        if (!activeSlideDir || !(e.buttons & 1)) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const btn = el && el.closest ? el.closest('.dpad-btn') : null;
+        if (!btn || !btn.dataset.dir || btn.dataset.dir === activeSlideDir) return;
+        // User slid thumb onto another D-pad direction: smoothly pivot!
+        const nextDir = btn.dataset.dir;
+        activeSlideDir = nextDir;
+        if (typeof holdInterval !== 'undefined' && holdInterval) {
+          try { clearInterval(holdInterval); } catch (_) {}
+        }
+        if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+        dpad.querySelectorAll('.dpad-btn').forEach(b => b.classList.toggle('active', b.dataset.dir === nextDir));
+        const v = DIR_V[nextDir];
+        if (v && typeof window.moveStep === 'function') {
+          window.moveStep(v[0], v[1]);
+          const mult = typeof window.getWagonSpeedMult === 'function' ? window.getWagonSpeedMult() : 1;
+          slideTimer = setInterval(() => {
+            if (!activeSlideDir) return stopSlide();
+            window.moveStep(v[0], v[1]);
+          }, Math.max(96, Math.round(145 / mult)));
+        }
+      }, { passive: true });
+
+      window.addEventListener('pointerup', stopSlide);
+      window.addEventListener('pointercancel', stopSlide);
+      window.addEventListener('blur', stopSlide);
+    }
+
+    // 3D. Fluid fading sea-foam wake trail behind the moving ship (via DIORAMA_PIPELINE)
+    if (window.DIORAMA_PIPELINE && typeof window.DIORAMA_PIPELINE.register === 'function' && !window.__p65WakeHooked) {
+      window.__p65WakeHooked = true;
+      const wakeTrail = [];
+      let lastScene = '';
+      window.DIORAMA_PIPELINE.register('phase65_smooth_sea_wake', { after() {
+        if (!isSeaSceneNow() || typeof vis === 'undefined' || typeof ctx === 'undefined' || typeof getDioramaCam !== 'function') {
+          wakeTrail.length = 0;
+          return;
+        }
+        if (lastScene !== G.scene) {
+          lastScene = G.scene;
+          wakeTrail.length = 0;
+        }
+        const now = performance.now();
+        const last = wakeTrail[wakeTrail.length - 1];
+        if (!last || Math.hypot(vis.hx - last.x, vis.hy - last.y) > 0.16) {
+          wakeTrail.push({ x: vis.hx, y: vis.hy, t: now });
+          if (wakeTrail.length > 14) wakeTrail.shift();
+        }
+        // Prune aged wake bubbles (> 950ms)
+        while (wakeTrail.length && (now - wakeTrail[0].t) > 950) wakeTrail.shift();
+        if (wakeTrail.length < 2) return;
+
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        if (!cw || !ch) return;
+        const cam = getDioramaCam(cw, ch);
+        ctx.save();
+        for (let i = 0; i < wakeTrail.length - 1; i++) {
+          const pt = wakeTrail[i];
+          const age = (now - pt.t) / 950;
+          if (age >= 1) continue;
+          const alpha = (1 - age) * 0.34;
+          const rx = 5 + age * 11;
+          const ry = 2.6 + age * 5.2;
+          const wx = cam.ox + (pt.x + 0.5) * cam.tw;
+          const wy = cam.oy + (pt.y + 0.66) * cam.th;
+          ctx.strokeStyle = `rgba(225, 250, 255, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.8, 2.0 * (1 - age));
+          ctx.beginPath();
+          ctx.ellipse(wx, wy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }});
+    }
+  }
+
+  function initP65() {
+    injectP65Styles();
+    installSmoothSailing();
+
+    // Observe modal-body updates so World Map layout & pin clamping run immediately on every open/tab switch
+    const body = document.getElementById('modal-body');
+    if (body && !body.dataset.p65Observed) {
+      body.dataset.p65Observed = '1';
+      const obs = new MutationObserver(() => polishWorldMapModal());
+      obs.observe(body, { childList: true });
+    }
+    polishWorldMapModal();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initP65);
+  } else {
+    initP65();
+  }
+  function wrapWorldMapSync() {
+    if (typeof window.openWorldMapModal === 'function' && !window.openWorldMapModal.__p65SyncWrapped) {
+      const _orig = window.openWorldMapModal;
+      const wrapped = function() {
+        const res = _orig.apply(this, arguments);
+        try { polishWorldMapModal(); } catch (_) {}
+        return res;
+      };
+      wrapped.__p65SyncWrapped = true;
+      window.openWorldMapModal = wrapped;
+    }
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => { initP65(); wrapWorldMapSync(); }, 80);
+    setTimeout(() => { installSmoothSailing(); wrapWorldMapSync(); }, 180);
+  });
+})();
+/* === END PHASE 65 (v122) === */
+/* === PHASE 66 (v123): CODEX RIGHT-EDGE OVERFLOW FIX & BATTLE ANTI-OVERLAP GUARD === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p66InitDone) return;
+  window.__p66InitDone = true;
+
+  function injectP66Styles() {
+    if (document.getElementById('p66-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p66-style';
+    st.textContent = `
+      /* 1. Fix Codex (คัมภีร์ใบลานหิมพานต์) 3-column right-edge overflow on mobile */
+      #modal-body {
+        overflow-x: hidden !important;
+      }
+      #modal-body .codex-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #modal-body .codex-cell {
+        min-width: 0 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        padding: 7px 4px !important;
+      }
+      #modal-body .codex-cell img {
+        max-width: 100% !important;
+      }
+      #modal-body .codex-cell > div,
+      #modal-body .codex-cell .codex-name {
+        max-width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+      }
+
+      /* 2. Battle Screen Anti-Overlap & Compact Mobile Protection */
+      #battle-screen .battle-arena {
+        min-height: 0 !important;
+        padding: 6px 6px 6px !important;
+      }
+      #battle-screen #battle-panel {
+        max-height: 36vh !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        flex-shrink: 0 !important;
+      }
+      #battle-screen #enemy-row,
+      #battle-screen #ally-row {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #battle-screen #enemy-row .unit-box,
+      #battle-screen #ally-row .unit-box {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #battle-screen .unit-name {
+        max-width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+      }
+      /* Prevent enemy-row & ally-row vertical collision on shorter mobile viewports (e.g. Chrome mobile with address bar) */
+      @media (max-height: 740px) {
+        #battle-screen .battle-arena {
+          padding: 4px 6px 4px !important;
+        }
+        #battle-screen #enemy-row,
+        #battle-screen #ally-row {
+          zoom: 0.86;
+        }
+        #battle-screen #battle-log {
+          padding: 4px 10px !important;
+          font-size: 11.5px !important;
+        }
+        #battle-screen #battle-panel {
+          padding: 6px 8px !important;
+        }
+      }
+      @media (max-height: 660px) {
+        #battle-screen #enemy-row,
+        #battle-screen #ally-row {
+          zoom: 0.74;
+        }
+        #battle-screen #battle-panel {
+          max-height: 31vh !important;
+        }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectP66Styles);
+  } else {
+    injectP66Styles();
+  }
+})();
+/* === END PHASE 66 (v123) === */
