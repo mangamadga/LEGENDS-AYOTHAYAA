@@ -856,7 +856,6 @@
 })();
 /* === END PHASE 49 (v99) === */
 
-/* Phase 50 removed in v113 (superseded by Phase 56+58) */
 
 /* === PHASE 52 (v102): KEEP PHASE 47 HD SPRITES AT FULL 400x400 RESOLUTION (NO 96x96 STRIP DOWNSCALE) === */
 (function() {
@@ -1485,7 +1484,7 @@
 
     // 1. Floating corner badge on the portrait image
     const img = card.querySelector('img');
-    if (img && img.parentElement && !img.parentElement.classList.contains('p56-avatar-wrap') && !img.parentElement.classList.contains('p50-avatar-wrap')) {
+    if (img && img.parentElement && !img.parentElement.classList.contains('p56-avatar-wrap')) {
       const wrap = document.createElement('div');
       wrap.className = 'p56-avatar-wrap';
       img.parentNode.insertBefore(wrap, img);
@@ -1500,7 +1499,7 @@
     }
 
     // 2. Clear text pill right inside the pet's info block
-    if (!card.querySelector('.p56-evo-tag') && !card.querySelector('.p50-evo-pill')) {
+    if (!card.querySelector('.p56-evo-tag')) {
       const tag = document.createElement('div');
       tag.className = 'p56-evo-tag ' + (info.ready ? 'is-ready' : 'is-future');
       const arrow = info.targetName ? ` → ${info.targetName}` : '';
@@ -1508,7 +1507,7 @@
         ? `🌟 พร้อมวิวัฒน์!${arrow}`
         : `🌱 วิวัฒน์ Lv.${info.reqLv}${arrow}`;
 
-      const infoCol = (img && img.closest('.p56-avatar-wrap, .p50-avatar-wrap') && img.closest('.p56-avatar-wrap, .p50-avatar-wrap').nextElementSibling)
+      const infoCol = (img && img.closest('.p56-avatar-wrap') && img.closest('.p56-avatar-wrap').nextElementSibling)
         || card.querySelector('div[style*="font-weight:700"]')?.parentElement
         || card.querySelector('strong')?.parentElement
         || card;
@@ -1651,8 +1650,9 @@
     if (!body) return;
 
     // Only touch the Team/Box modal
-    const modalText = (document.getElementById('modal-title')?.textContent || '') + ' ' + (body.textContent || '');
-    const isTeamBoxModal = /จัดทีม|คอก|นำเข้าทีม|moveFromBox/.test(modalText) || !!body.querySelector('[onclick*="moveFromBox("]');
+    const modalTitle = (document.getElementById('modal-title')?.textContent || '');
+    const isTeamBoxModal = /จัดทีม|คอกสัตว์|คอกเก็บ|สัตว์เลี้ยง/.test(modalTitle) ||
+      !!body.querySelector('[onclick*="moveFromBox("], [onclick*="moveToBox("], [onclick*="setLeadPet("]');
     if (!isTeamBoxModal) return;
 
     injectP56Styles();
@@ -1854,17 +1854,6 @@
       wrapped.__p56Wrapped = true;
       window.openTeamSkillModal = wrapped;
     }
-    // 3. Wrap renderBoxPetList if present
-    if (typeof window.renderBoxPetList === 'function' && !window.renderBoxPetList.__p56Wrapped) {
-      const _origR = window.renderBoxPetList;
-      const wrappedR = function() {
-        const res = _origR.apply(this, arguments);
-        scheduleDecorate();
-        return res;
-      };
-      wrappedR.__p56Wrapped = true;
-      window.renderBoxPetList = wrappedR;
-    }
     // 4. Lightweight MutationObserver on modal-body so any tab switch / re-render stays badged
     const body = findModalBody();
     if (body && typeof MutationObserver !== 'undefined' && !body.__p56Obs) {
@@ -1889,7 +1878,7 @@
 })();
 /* === END PHASE 56+58 (v110) === */
 
-/* === PHASE 59 (v111): VISUAL POLISH PACK — HD COMBAT VFX, CRISP RPG SVG ICONS, THAI KRANOK UI FRAMES & MAP TEXTURES === */
+/* === PHASE 59 (v118): VISUAL POLISH PACK — HD COMBAT VFX, CRISP RPG SVG ICONS & THAI KRANOK UI FRAMES === */
 (function() {
   'use strict';
   if (typeof window === 'undefined' || window.__p59InitDone) return;
@@ -2215,7 +2204,7 @@
 
     // Main 6 battle commands
     panel.querySelectorAll('.cmd-btn').forEach(btn => {
-      if (btn.dataset.p59Iconized) return;
+      if (btn.querySelector('.p59-ico') || btn.dataset.p59Iconized) return;
       const oc = btn.getAttribute('onclick') || '';
       let key = null;
       if (/executeBasicAttack/.test(oc)) key = 'sword';
@@ -2223,6 +2212,7 @@
       else if (/executeCombo|combo/i.test(oc)) key = 'combo';
       else if (/subMenu\s*=\s*['"]items['"]/.test(oc)) key = 'bag';
       else if (/subMenu\s*=\s*['"]switch['"]/.test(oc)) key = 'swap';
+      else if (/executeEvade|evade/i.test(oc)) key = 'wind';
       else if (/executeDefend|defend/i.test(oc)) key = 'shield';
       else if (/attemptFlee|flee/i.test(oc)) key = 'flee';
       if (!key || !ICONS[key]) return;
@@ -2236,7 +2226,7 @@
 
     // Item & Skill subpanel buttons
     panel.querySelectorAll('.skill-btn').forEach(btn => {
-      if (btn.dataset.p59Iconized) return;
+      if (btn.querySelector('.p59-ico') || btn.dataset.p59Iconized) return;
       const oc = btn.getAttribute('onclick') || '';
       const topSpan = btn.querySelector('.sk-top > span');
       if (!topSpan) return;
@@ -2282,106 +2272,13 @@
     const body = document.getElementById('modal-body');
     if (!body) return;
     body.querySelectorAll('.tag-elem').forEach(tag => {
-      if (tag.dataset.p59Iconized) return;
+      if (tag.querySelector('.p59-ico') || tag.dataset.p59Iconized) return;
       const key = elemToIconKey(tag.textContent || '');
       if (!ICONS[key]) return;
       tag.dataset.p59Iconized = '1';
       const sm = ICONS[key].replace('class="p59-ico"', 'class="p59-ico p59-ico-sm"');
       tag.insertAdjacentHTML('afterbegin', sm);
     });
-  }
-
-  // -------------------------------------------------------------------------
-  // 5. SEAMLESS PROCEDURAL MAP SURFACE TEXTURES & ATMOSPHERIC DEPTH (DIORAMA)
-  // -------------------------------------------------------------------------
-  const texPatterns = {};
-
-  function buildSeamlessTexture(kind, ctxRef) {
-    if (texPatterns[kind]) return texPatterns[kind];
-    if (typeof document === 'undefined') return null;
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 128;
-    const g = c.getContext('2d');
-    if (!g) return null;
-
-    if (kind === 'water') {
-      // Soft translucent wave crests & caustic glints
-      g.strokeStyle = 'rgba(215, 245, 255, 0.14)';
-      g.lineWidth = 1.4;
-      for (let y = 12; y < 128; y += 22) {
-        g.beginPath();
-        for (let x = 0; x <= 128; x += 16) {
-          const wy = y + Math.sin((x / 128) * Math.PI * 4 + y) * 3;
-          if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
-        }
-        g.stroke();
-      }
-      g.fillStyle = 'rgba(255, 250, 220, 0.12)';
-      for (let i = 0; i < 18; i++) {
-        const px = (i * 37) % 128, py = (i * 53) % 128;
-        g.beginPath(); g.ellipse(px, py, 5, 1.3, 0.1, 0, Math.PI * 2); g.fill();
-      }
-    } else if (kind === 'forest') {
-      // Sun-dappled canopy light & soft leaf texture
-      for (let i = 0; i < 20; i++) {
-        const px = (i * 41 + 13) % 128, py = (i * 67 + 7) % 128;
-        const r = 10 + (i % 4) * 5;
-        const grad = g.createRadialGradient(px, py, 1, px, py, r);
-        grad.addColorStop(0, 'rgba(255, 243, 184, 0.11)');
-        grad.addColorStop(1, 'rgba(255, 243, 184, 0)');
-        g.fillStyle = grad;
-        g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
-      }
-    } else {
-      // Warm weathered temple stone / parchment grain for cities & ports
-      g.fillStyle = 'rgba(255, 232, 175, 0.05)';
-      for (let i = 0; i < 64; i++) {
-        const px = (i * 29) % 128, py = (i * 47) % 128;
-        g.fillRect(px, py, 2 + (i % 3), 2);
-      }
-      g.strokeStyle = 'rgba(255, 224, 150, 0.06)';
-      g.lineWidth = 1;
-      for (let y = 0; y < 128; y += 32) {
-        g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke();
-      }
-    }
-    const pat = ctxRef.createPattern(c, 'repeat');
-    texPatterns[kind] = pat;
-    return pat;
-  }
-
-  function renderP59MapPolish() {
-    if (typeof canvas === 'undefined' || typeof ctx === 'undefined' || !canvas || !ctx || typeof G === 'undefined' || !G) return;
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    if (!cw || !ch) return;
-
-    const sc = String(G.scene || '');
-    const isWater = /sea|ocean|island|river|coast|anodat|naga|water/i.test(sc);
-    const isForest = /forest|jungle|wild|himmapan|mountain|cave|kailash/i.test(sc);
-    const kind = isWater ? 'water' : (isForest ? 'forest' : 'city');
-    const pat = buildSeamlessTexture(kind, ctx);
-
-    ctx.save();
-    if (pat) {
-      const t = (typeof animT === 'number') ? animT : 0;
-      const dx = isWater ? (t * 14) % 128 : (isForest ? Math.sin(t * 0.4) * 6 : 0);
-      const dy = isWater ? (t * 6) % 128 : 0;
-      ctx.translate(dx, dy);
-      ctx.fillStyle = pat;
-      ctx.fillRect(-dx, -dy, cw, ch);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-    }
-
-    // Cached cinematic edge vignette (avoids per-frame gradient allocation)
-    if (!texPatterns._vig || texPatterns._vigW !== cw || texPatterns._vigH !== ch) {
-      const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.5, Math.min(cw, ch) * 0.34, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.74);
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(10, 6, 2, 0.24)');
-      texPatterns._vig = vig; texPatterns._vigW = cw; texPatterns._vigH = ch;
-    }
-    ctx.fillStyle = texPatterns._vig;
-    ctx.fillRect(0, 0, cw, ch);
-    ctx.restore();
   }
 
   // -------------------------------------------------------------------------
@@ -2416,14 +2313,6 @@
         }
       }, 180);
     }
-    if (window.DIORAMA_PIPELINE && !window.__p59DioramaHooked) {
-      window.__p59DioramaHooked = true;
-      window.DIORAMA_PIPELINE.register('phase59_map_textures', {
-        after() {
-          try { renderP59MapPolish(); } catch (e) {}
-        }
-      }, 92);
-    }
   }
 
   window.__p59Attach = attachP59;
@@ -2436,9 +2325,9 @@
   }
   setTimeout(attachP59, 0);
 })();
-/* === END PHASE 59 (v111) === */
+/* === END PHASE 59 (v118) === */
 
-/* === PHASE 60 (v112): HYBRID 2.5D TILEMAP OVERLAY (ALL TOWNS & FORESTS) + SMOOTH CAMERA, PATH PREVIEW & CORNER-GLIDE === */
+/* === PHASE 60 (v118): SMOOTH DAMPED CAMERA, SWAYING 3D GRASS, TAP-TO-WALK PATH PREVIEW & UNIVERSAL CORNER-GLIDE === */
 (function() {
   'use strict';
   if (typeof window === 'undefined' || window.__p60InitDone) return;
@@ -2481,10 +2370,8 @@
   }
 
   // -------------------------------------------------------------------------
-  // 2. CACHED 1-TO-1 WALKABLE TILEMAP OVERLAY (TOWNS & FORESTS)
+  // 2. SCENE LAYOUT METADATA HELPER
   // -------------------------------------------------------------------------
-  const tileOverlayCache = {};
-
   function getSceneLayoutMeta(scene) {
     if (typeof getSceneDims !== 'function') return null;
     const dims = getSceneDims();
@@ -2499,78 +2386,6 @@
     return { w: dims.w, h: dims.h, layout };
   }
 
-  function buildTileOverlay(scene, tw, th, meta) {
-    const key = scene + '|' + tw + 'x' + th + '|' + meta.w + 'x' + meta.h;
-    if (tileOverlayCache[key]) return tileOverlayCache[key];
-    if (typeof document === 'undefined') return null;
-
-    const c = document.createElement('canvas');
-    c.width = meta.w * tw;
-    c.height = meta.h * th;
-    const g = c.getContext('2d');
-    if (!g) return null;
-
-    const isTown = scene.startsWith('town_');
-    const isForest = scene.startsWith('forest_') || scene.startsWith('island_');
-    const walkFn = typeof isWalkable === 'function' ? isWalkable : null;
-
-    for (let y = 0; y < meta.h; y++) {
-      for (let x = 0; x < meta.w; x++) {
-        const px = x * tw, py = y * th;
-        const cell = (meta.layout && meta.layout[y]) ? meta.layout[y][x] : null;
-        const walkable = walkFn ? !!walkFn(x, y) : (cell === 1 || cell === 2 || cell === 4);
-
-        if (isTown) {
-          if (walkable) {
-            // Subtle warm sandstone paving joints + clean curb edge aligned 1-to-1 with walkable road
-            g.fillStyle = 'rgba(255, 232, 178, 0.055)';
-            g.fillRect(px + 2, py + 2, tw - 4, th - 4);
-            g.strokeStyle = 'rgba(245, 204, 108, 0.14)';
-            g.lineWidth = 1;
-            g.strokeRect(px + 2.5, py + 2.5, tw - 5, th - 5);
-            // Soft curb indicator where adjacent tile is blocked
-            const nUp = y > 0 && walkFn ? walkFn(x, y - 1) : true;
-            const nDn = y < meta.h - 1 && walkFn ? walkFn(x, y + 1) : true;
-            const nLt = x > 0 && walkFn ? walkFn(x - 1, y) : true;
-            const nRt = x < meta.w - 1 && walkFn ? walkFn(x + 1, y) : true;
-            g.strokeStyle = 'rgba(255, 224, 145, 0.24)';
-            g.lineWidth = 1.6;
-            if (!nUp) { g.beginPath(); g.moveTo(px + 2, py + 1.5); g.lineTo(px + tw - 2, py + 1.5); g.stroke(); }
-            if (!nDn) { g.beginPath(); g.moveTo(px + 2, py + th - 1.5); g.lineTo(px + tw - 2, py + th - 1.5); g.stroke(); }
-            if (!nLt) { g.beginPath(); g.moveTo(px + 1.5, py + 2); g.lineTo(px + 1.5, py + th - 2); g.stroke(); }
-            if (!nRt) { g.beginPath(); g.moveTo(px + tw - 1.5, py + 2); g.lineTo(px + tw - 1.5, py + th - 2); g.stroke(); }
-          } else if (cell === 3) {
-            // Waterfront edge depth line
-            g.fillStyle = 'rgba(56, 189, 248, 0.08)';
-            g.fillRect(px, py, tw, th);
-          }
-        } else if (isForest) {
-          if (walkable) {
-            // Natural packed-earth / stepping-stone trail hint so walkable lanes read clearly
-            g.fillStyle = 'rgba(255, 240, 195, 0.045)';
-            g.beginPath();
-            g.roundRect ? g.roundRect(px + 4, py + 4, tw - 8, th - 8, 8) : g.rect(px + 4, py + 4, tw - 8, th - 8);
-            g.fill();
-            // Small natural pebble dots
-            if (((x * 17 + y * 31) % 5) === 0) {
-              g.fillStyle = 'rgba(240, 214, 158, 0.22)';
-              g.beginPath();
-              g.ellipse(px + tw * 0.35, py + th * 0.62, 3.2, 1.8, 0.2, 0, Math.PI * 2);
-              g.fill();
-            }
-          } else {
-            // Soft canopy shade on non-walkable forest border tiles for 2.5D depth
-            g.fillStyle = 'rgba(6, 20, 10, 0.14)';
-            g.fillRect(px, py, tw, th);
-          }
-        }
-      }
-    }
-    const cacheKeys = Object.keys(tileOverlayCache);
-    if (cacheKeys.length >= 6) delete tileOverlayCache[cacheKeys[0]];
-    tileOverlayCache[key] = c;
-    return c;
-  }
 
   // -------------------------------------------------------------------------
   // 3. LIVE ANIMATED 2.5D ENVIRONMENT ACCENTS + GOLDEN TAP-TO-WALK PATH PREVIEW
@@ -2602,10 +2417,8 @@
 
     ctx.save();
 
-    // A. Draw cached 1-to-1 walkable tilemap overlay
+    // A. v116: Skip square tile borders/shade so map artwork stays spotless (keep swaying grass, path preview & fireflies)
     if (meta) {
-      const ov = buildTileOverlay(sc, cam.tw, cam.th, meta);
-      if (ov) ctx.drawImage(ov, cam.ox, cam.oy);
 
       // B. Animated 3D swaying tall grass tufts on wild encounter tiles
       if ((sc === 'forest_training' || sc === 'island_himmapan') && meta.layout) {
@@ -2769,9 +2582,9 @@
   }
   setTimeout(attachP60, 0);
 })();
-/* === END PHASE 60 (v112) === */
+/* === END PHASE 60 (v118) === */
 
-/* === PHASE 62 (v114): DIRECT BOX EVOLUTION, 2.5D CANOPY/ROOF OCCLUSION & GLOBAL UI RPG SVG ICONS === */
+/* === PHASE 62 (v118): DIRECT BOX EVOLUTION & GLOBAL UI RPG SVG ICONS === */
 (function() {
   'use strict';
   if (typeof window === 'undefined' || window.__p62InitDone) return;
@@ -3031,76 +2844,6 @@
   window.__p62DecorateBoxEvoBtns = decorateBoxEvoButtons;
 
   // -------------------------------------------------------------------------
-  // 2. TRUE 2.5D FOREGROUND CANOPY & THAI EAVES OCCLUSION LAYER (Y-SORTED)
-  // -------------------------------------------------------------------------
-  function renderP62OcclusionLayer() {
-    if (typeof canvas === 'undefined' || typeof ctx === 'undefined' || !canvas || !ctx || typeof G === 'undefined' || !G || !G.pos) return;
-    const sc = String(G.scene || '');
-    if (!sc || sc === 'sea' || sc.startsWith('sea_')) return;
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    if (!cw || !ch || typeof getDioramaCam !== 'function' || typeof getSceneDims !== 'function') return;
-
-    const dims = getSceneDims();
-    if (!dims || !dims.w || !dims.h) return;
-    const isTown = sc.startsWith('town_');
-    const isForest = sc.startsWith('forest_') || sc.startsWith('island_');
-    if (!isTown && !isForest) return;
-
-    const walkFn = typeof isWalkable === 'function' ? isWalkable : null;
-    if (!walkFn) return;
-    const cam = getDioramaCam(cw, ch);
-    const hx = (typeof vis !== 'undefined' && vis) ? vis.hx : G.pos.x;
-    const hy = (typeof vis !== 'undefined' && vis) ? vis.hy : G.pos.y;
-    const t = (typeof animT === 'number') ? animT : 0;
-
-    ctx.save();
-    // Draw foreground canopy/eave overhangs ONLY on blocked tiles immediately BELOW a walkable row
-    // so the player can genuinely walk "behind" trees and Thai roof eaves with smooth alpha fade.
-    for (let y = 1; y < dims.h; y++) {
-      for (let x = 0; x < dims.w; x++) {
-        if (walkFn(x, y)) continue;
-        if (!walkFn(x, y - 1)) continue;
-        const px = cam.ox + x * cam.tw;
-        const py = cam.oy + y * cam.th;
-        if (px + cam.tw < -20 || py + cam.th < -30 || px > cw + 20 || py > ch + 20) continue;
-
-        const distX = Math.abs(hx - x);
-        const distY = (y - 1) - hy;
-        const behind = distX < 1.15 && distY > -0.4 && distY < 1.15;
-        const baseAlpha = behind ? 0.42 : 0.86;
-
-        if (isForest) {
-          const sway = Math.sin(t * 1.4 + x * 0.8 + y * 0.5) * 1.8;
-          ctx.globalAlpha = baseAlpha;
-          ctx.fillStyle = 'rgba(18, 52, 26, 0.78)';
-          ctx.beginPath();
-          ctx.ellipse(px + cam.tw * 0.5 + sway, py + cam.th * 0.08, cam.tw * 0.54, cam.th * 0.34, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(54, 118, 52, 0.62)';
-          ctx.beginPath();
-          ctx.ellipse(px + cam.tw * 0.46 + sway * 1.1, py + cam.th * 0.02, cam.tw * 0.38, cam.th * 0.22, -0.1, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (isTown) {
-          // Subtle gilded Thai roof eave overhang
-          ctx.globalAlpha = baseAlpha;
-          ctx.fillStyle = 'rgba(68, 30, 14, 0.76)';
-          ctx.beginPath();
-          ctx.moveTo(px - 2, py + cam.th * 0.14);
-          ctx.lineTo(px + cam.tw * 0.5, py - cam.th * 0.20);
-          ctx.lineTo(px + cam.tw + 2, py + cam.th * 0.14);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(245, 201, 86, 0.72)';
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        }
-      }
-    }
-    ctx.restore();
-  }
-  window.__p62RenderOcclusion = renderP62OcclusionLayer;
-
-  // -------------------------------------------------------------------------
   // 3. GLOBAL CRISP VECTOR RPG SVG ICONS OUTSIDE BATTLE (BAG / SHOP / QUESTS)
   // -------------------------------------------------------------------------
   let _p62Gid = 0;
@@ -3130,20 +2873,23 @@
     ['💰', 'coin'], ['🪙', 'coin'], ['💵', 'coin'], ['💎', 'gem'], ['🔮', 'gem'], ['✨', 'star'],
     ['🌟', 'star'], ['👑', 'crown'], ['📜', 'scroll'], ['📰', 'scroll'], ['📋', 'scroll'],
     ['📖', 'book'], ['📕', 'book'], ['🗺️', 'map'], ['🧭', 'map'], ['⚙️', 'gear'], ['🛠️', 'gear'],
-    ['❤️', 'heart'], ['💚', 'heart'], ['💗', 'heart'], ['⚔️', 'star']
+    ['❤️', 'heart'], ['💚', 'heart'], ['💗', 'heart'], ['⚔️', 'star'],
+    ['💾', 'gear'], ['🏅', 'crown'], ['🏆', 'crown'], ['🐪', 'map'], ['⛵', 'map'], ['🏛️', 'shop'], ['🏛', 'shop'], ['⚙️', 'gear'], ['⚙', 'gear']
   ];
 
   function enhanceElementLeadingEmoji(el) {
-    if (!el || el.dataset.p62Ico) return;
+    if (!el || (el.querySelector && el.querySelector('.p62-ico'))) return;
     const node = el.firstChild;
     if (!node || node.nodeType !== 3) return;
     const txt = node.nodeValue || '';
     for (let i = 0; i < EMOJI_MAP.length; i++) {
       const [em, key] = EMOJI_MAP[i];
+      const emClean = em.replace(/\uFE0F/g, '');
       const trimmed = txt.replace(/^\s+/, '');
-      if (trimmed.startsWith(em) && UI_ICONS[key]) {
-        el.dataset.p62Ico = '1';
-        node.nodeValue = trimmed.slice(em.length).replace(/^\s+/, '');
+      const norm = trimmed.replace(/^([^\s]{1,3})\uFE0F/, '$1');
+      if ((trimmed.startsWith(em) || norm.startsWith(emClean)) && UI_ICONS[key]) {
+        const cutLen = trimmed.startsWith(em) ? em.length : (trimmed.startsWith(emClean + '\uFE0F') ? emClean.length + 1 : emClean.length);
+        node.nodeValue = trimmed.slice(cutLen).replace(/^\s+/, '');
         el.insertAdjacentHTML('afterbegin', UI_ICONS[key]);
         return;
       }
@@ -3191,14 +2937,6 @@
         }
       }, 220);
     }
-    if (window.DIORAMA_PIPELINE && !window.__p62DioramaHooked) {
-      window.__p62DioramaHooked = true;
-      window.DIORAMA_PIPELINE.register('phase62_25d_occlusion', {
-        after() {
-          try { renderP62OcclusionLayer(); } catch (e) {}
-        }
-      }, 98);
-    }
     const body = (typeof document !== 'undefined') ? document.getElementById('modal-body') : null;
     if (body && typeof MutationObserver !== 'undefined' && !body.__p62Obs) {
       body.__p62Obs = new MutationObserver(() => {
@@ -3218,7 +2956,672 @@
   }
   setTimeout(attachP62, 0);
 })();
-/* === END PHASE 62 (v114) === */
+/* === END PHASE 62 (v118) === */
 
+/* === PHASE 63 (v120): BOTTOM DOCK SVG ICONS, NON-OVERLAPPING TOAST & BOX 2-PET STAT COMPARE === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p63InitDone) return;
+  window.__p63InitDone = true;
 
+  // -------------------------------------------------------------------------
+  // 1. CRISP VECTOR RPG SVG ICONS FOR MAIN BOTTOM DOCK (ทีม / คัมภีร์ / ไกรลาส / ข่าว / แผนที่)
+  // -------------------------------------------------------------------------
+  let _p63Gid = 0;
+  function mkDockSvg(body, c1, c2, stroke) {
+    const gid = 'p63g_' + (++_p63Gid);
+    return `<svg class="p63-dock-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="5.5" fill="url(#${gid})" stroke="${stroke}" stroke-width="1.35"/>${body}</svg>`;
+  }
+
+  const DOCK_ICONS = {
+    team:    mkDockSvg('<path d="M12 5.2l2.1 2.7 3.3-.6-.9 3.2 2.1 2.6-3.1 1.2-.5 3.3-3-1.4-3 1.4-.5-3.3-3.1-1.2 2.1-2.6-.9-3.2 3.3.6L12 5.2z" fill="#fbbf24" fill-opacity="0.45" stroke="#fde68a" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="#fff3b0"/>', '#3f270a', '#1c1004', '#f5c956'),
+    codex:   mkDockSvg('<rect x="6.8" y="5.2" width="10.4" height="13.6" rx="1.8" fill="#f59e0b" fill-opacity="0.32" stroke="#fde68a" stroke-width="1.3"/><path d="M9.4 9.2h5.2M9.4 12h5.2M9.4 14.8h3.4" stroke="#fef08a" stroke-width="1.25" stroke-linecap="round"/>', '#34220d', '#180f06', '#f0c259'),
+    kailash: mkDockSvg('<path d="M4.5 18L10.5 7.2l2.8 4.4 2-2.8L19.5 18H4.5z" fill="#c084fc" fill-opacity="0.42" stroke="#f5d0fe" stroke-width="1.3" stroke-linejoin="round"/><path d="M10.5 7.2l1.2 2.6-1.4.8-1.1-.8 1.3-2.6z" fill="#fff7cc"/>', '#2d1442', '#140821', '#d8a6ff'),
+    news:    mkDockSvg('<rect x="5.5" y="6" width="13" height="12" rx="1.6" fill="#94a3b8" fill-opacity="0.28" stroke="#e2e8f0" stroke-width="1.25"/><path d="M8 9.2h8M8 12h5M8 14.8h6.5" stroke="#f8fafc" stroke-width="1.2" stroke-linecap="round"/>', '#1f2836', '#0e131b', '#cbd5e1'),
+    map:     mkDockSvg('<path d="M5 6.8l4.6-1.6 4.8 1.8L19 5.4v11.8l-4.6 1.6-4.8-1.8L5 18.6V6.8z" fill="#38bdf8" fill-opacity="0.35" stroke="#bae6fd" stroke-width="1.3"/><path d="M9.6 5.2v11.8M14.4 7v11.8" stroke="#7dd3fc" stroke-width="1"/>', '#0d293e', '#061420', '#60a5fa'),
+    lock:    mkDockSvg('<rect x="6.8" y="10.8" width="10.4" height="7.6" rx="1.8" fill="#64748b" fill-opacity="0.45" stroke="#cbd5e1" stroke-width="1.3"/><path d="M9 10.8V8.6a3 3 0 016 0v2.2" fill="none" stroke="#e2e8f0" stroke-width="1.4"/><circle cx="12" cy="14.5" r="1.2" fill="#fde68a"/>', '#1e2633', '#0e131b', '#94a3b8')
+  };
+  window.P63_DOCK_ICONS = DOCK_ICONS;
+
+  function injectP63Styles() {
+    if (typeof document === 'undefined' || document.getElementById('p63-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p63-style';
+    st.textContent = `
+      /* 1. Bottom dock buttons with crisp RPG SVG icons */
+      .action-sub-row .sub-ctrl-btn.p63-dock-btn {
+        display: inline-flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        line-height: 1.15 !important;
+        padding: 6px 4px !important;
+      }
+      .p63-dock-ico {
+        display: block;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 1px 2px rgba(0,0,0,0.75));
+      }
+
+      /* 2. Non-overlapping toast notification (clear of top HUD weather/daily buttons & bottom dock) */
+      #toast {
+        top: auto !important;
+        bottom: 196px !important;
+        max-width: min(90%, 360px) !important;
+        white-space: normal !important;
+        text-align: center !important;
+        line-height: 1.35 !important;
+        pointer-events: none !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 240, 185, 0.28) !important;
+      }
+
+      /* 3. Box 2-Pet Stat Comparison UI */
+      .p63-cmp-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        margin-top: 5px;
+        margin-left: 4px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(125, 211, 252, 0.62);
+        background: rgba(14, 42, 66, 0.85);
+        color: #bae6fd;
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.1s ease, background 0.15s ease;
+      }
+      .p63-cmp-btn:active { transform: scale(0.95); }
+      .p63-cmp-btn.is-picked {
+        background: linear-gradient(135deg, #38bdf8, #2563eb);
+        border-color: #e0f2fe;
+        color: #ffffff;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+      }
+      .p63-cmp-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 6px 0 8px 0;
+        padding: 7px 10px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(14, 38, 62, 0.96), rgba(20, 24, 42, 0.96));
+        border: 1px solid rgba(56, 189, 248, 0.68);
+        color: #e0f2fe;
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+      .p63-cmp-cancel {
+        appearance: none;
+        flex-shrink: 0;
+        padding: 4px 10px;
+        border-radius: 7px;
+        border: 1px solid rgba(148, 163, 184, 0.45);
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #p63-cmp-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 260;
+        background: rgba(5, 7, 14, 0.82);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        backdrop-filter: blur(3px);
+      }
+      .p63-cmp-sheet {
+        width: 100%;
+        max-width: 400px;
+        max-height: 88vh;
+        overflow-y: auto;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #1b150e 0%, #111420 100%);
+        border: 1.5px solid rgba(245, 201, 86, 0.75);
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.88);
+        padding: 12px;
+        color: #f8ebd2;
+      }
+      .p63-cmp-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding-bottom: 7px;
+        border-bottom: 1px solid rgba(245, 201, 86, 0.25);
+      }
+      .p63-cmp-head h3 {
+        margin: 0;
+        font-size: 14px;
+        color: #ffe28a;
+      }
+      .p63-cmp-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .p63-cmp-pet {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(245, 201, 86, 0.3);
+        border-radius: 10px;
+        padding: 8px 6px;
+        text-align: center;
+      }
+      .p63-cmp-pet.is-win {
+        border-color: rgba(74, 222, 128, 0.72);
+        box-shadow: 0 0 12px rgba(74, 222, 128, 0.16);
+      }
+      .p63-cmp-pet img {
+        width: 60px;
+        height: 60px;
+        object-fit: contain;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        margin-bottom: 4px;
+      }
+      .p63-cmp-name {
+        font-size: 12px;
+        font-weight: 800;
+        color: #fff3cc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .p63-cmp-meta {
+        font-size: 10.5px;
+        color: #cbd5e1;
+        margin-top: 2px;
+      }
+      .p63-cmp-row {
+        display: grid;
+        grid-template-columns: 1fr 64px 1fr;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 0;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+        font-size: 11.5px;
+      }
+      .p63-cmp-lbl {
+        text-align: center;
+        font-weight: 700;
+        color: #e8d7b5;
+        font-size: 11px;
+      }
+      .p63-cmp-val {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .p63-cmp-val.left { align-items: flex-end; text-align: right; }
+      .p63-cmp-val.right { align-items: flex-start; text-align: left; }
+      .p63-cmp-num { font-weight: 800; font-size: 12px; }
+      .p63-cmp-num.win { color: #4ade80; }
+      .p63-cmp-num.lose { color: #f87171; }
+      .p63-cmp-num.tie { color: #e2e8f0; }
+      .p63-cmp-diff { font-size: 9.5px; font-weight: 700; opacity: 0.9; margin-left: 3px; }
+      .p63-cmp-track {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .p63-cmp-fill {
+        height: 100%;
+        border-radius: 999px;
+      }
+      .p63-cmp-val.left .p63-cmp-fill { margin-left: auto; }
+      .p63-cmp-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .p63-cmp-actions button {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        border: 1px solid rgba(245, 201, 86, 0.55);
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function stripEmojiPrefix(txt) {
+    return String(txt || '').replace(/^[\s\uFE0F\u200D]*(?:[\u2600-\u27BF]|[\uD83C-\uDBFF][\uDC00-\uDFFF])+[\s\uFE0F]*/u, '').trim();
+  }
+
+  function enhanceBottomDockIcons() {
+    if (typeof document === 'undefined') return;
+    injectP63Styles();
+    const btns = document.querySelectorAll('.action-sub-row .sub-ctrl-btn');
+    btns.forEach(btn => {
+      const oc = btn.getAttribute('onclick') || '';
+      const rawTxt = btn.textContent || '';
+      let key = null;
+      if (/openTeamSkillModal/.test(oc)) key = 'team';
+      else if (/openCodexModal/.test(oc)) key = 'codex';
+      else if (/openKailashModal/.test(oc)) key = 'kailash';
+      else if (/openLogModal/.test(oc)) key = 'news';
+      else if (btn.id === 'btn-worldmap' || /openWorldMapModal/.test(oc)) {
+        const unlocked = (typeof G !== 'undefined' && G && G.worldMapUnlocked) || /🗺/.test(rawTxt);
+        key = unlocked ? 'map' : 'lock';
+      }
+      if (!key || !DOCK_ICONS[key]) return;
+      if (btn.dataset.p63Key === key && btn.querySelector('.p63-dock-ico')) return;
+      const label = stripEmojiPrefix(rawTxt) || (key === 'map' || key === 'lock' ? 'แผนที่' : '');
+      btn.dataset.p63Key = key;
+      btn.classList.add('p63-dock-btn');
+      btn.innerHTML = `${DOCK_ICONS[key]}<span>${label}</span>`;
+    });
+  }
+  window.__p63EnhanceDockIcons = enhanceBottomDockIcons;
+
+  // -------------------------------------------------------------------------
+  // 2. BOX 2-PET SIDE-BY-SIDE STAT COMPARISON
+  // -------------------------------------------------------------------------
+  let pickedUid = null;
+
+  function calcPetPower(p) {
+    if (!p) return 0;
+    const hp = p.maxHp || p.hp || 0;
+    const mp = p.maxMp || p.mp || 0;
+    const atk = p.atk || 0;
+    const def = p.def || 0;
+    const spd = p.spd || 0;
+    return Math.round(hp * 0.2 + mp * 0.35 + atk * 3 + def * 2.5 + spd * 2);
+  }
+
+  function getPetLabel(p) {
+    if (!p) return '-';
+    const sp = (typeof SPECIES !== 'undefined' && SPECIES && SPECIES[p.species]) ? SPECIES[p.species] : null;
+    return (p.nickname && p.nickname.trim()) ? p.nickname.trim() : ((sp && sp.name) || p.species || '-');
+  }
+
+  function getEvoText(p) {
+    if (!p || typeof SPECIES === 'undefined' || !SPECIES) return '-';
+    const sp = SPECIES[p.species];
+    if (!sp) return '-';
+    if (!sp.evoNormal && !sp.evoRelic) return 'ร่างสุดยอด';
+    const req = sp.evoLv || 15;
+    return (p.lv || 1) >= req ? '🌟 พร้อมวิวัฒน์' : `🌱 วิวัฒน์ Lv.${req}`;
+  }
+
+  function closeCompareModal() {
+    const ov = document.getElementById('p63-cmp-overlay');
+    if (ov) ov.remove();
+  }
+  window.closePetCompareModal = closeCompareModal;
+
+  function openPetCompareModal(uidA, uidB) {
+    if (typeof document === 'undefined' || typeof G === 'undefined' || !G) return;
+    const all = (G.box || []).concat(G.party || []);
+    const a = all.find(x => x && x.uid === uidA);
+    const b = all.find(x => x && x.uid === uidB);
+    if (!a || !b) {
+      if (typeof showToast === 'function') showToast('ไม่พบข้อมูลสัตว์ที่เลือกเทียบ');
+      return;
+    }
+    injectP63Styles();
+    closeCompareModal();
+
+    const spA = (typeof SPECIES !== 'undefined' && SPECIES[a.species]) || {};
+    const spB = (typeof SPECIES !== 'undefined' && SPECIES[b.species]) || {};
+    const powA = calcPetPower(a), powB = calcPetPower(b);
+
+    const stats = [
+      { label: 'HP', va: a.maxHp || a.hp || 0, vb: b.maxHp || b.hp || 0, col: '#4ade80' },
+      { label: 'MP', va: a.maxMp || a.mp || 0, vb: b.maxMp || b.mp || 0, col: '#38bdf8' },
+      { label: 'ATK', va: a.atk || 0, vb: b.atk || 0, col: '#fb923c' },
+      { label: 'DEF', va: a.def || 0, vb: b.def || 0, col: '#facc15' },
+      { label: 'SPD', va: a.spd || 0, vb: b.spd || 0, col: '#c084fc' },
+      { label: 'พลังรวม', va: powA, vb: powB, col: '#f5c956' }
+    ];
+
+    const rowsHtml = stats.map(s => {
+      const mx = Math.max(1, s.va, s.vb);
+      const pctA = Math.round((s.va / mx) * 100);
+      const pctB = Math.round((s.vb / mx) * 100);
+      const diffA = s.va - s.vb;
+      const clsA = diffA > 0 ? 'win' : (diffA < 0 ? 'lose' : 'tie');
+      const clsB = diffA < 0 ? 'win' : (diffA > 0 ? 'lose' : 'tie');
+      const tagA = diffA !== 0 ? `<span class="p63-cmp-diff">(${diffA > 0 ? '+' : ''}${diffA})</span>` : '';
+      const tagB = diffA !== 0 ? `<span class="p63-cmp-diff">(${-diffA > 0 ? '+' : ''}${-diffA})</span>` : '';
+      return `
+        <div class="p63-cmp-row">
+          <div class="p63-cmp-val left">
+            <div class="p63-cmp-num ${clsA}">${s.va}${tagA}</div>
+            <div class="p63-cmp-track"><div class="p63-cmp-fill" style="width:${pctA}%;background:${s.col};"></div></div>
+          </div>
+          <div class="p63-cmp-lbl">${s.label}</div>
+          <div class="p63-cmp-val right">
+            <div class="p63-cmp-num ${clsB}">${s.vb}${tagB}</div>
+            <div class="p63-cmp-track"><div class="p63-cmp-fill" style="width:${pctB}%;background:${s.col};"></div></div>
+          </div>
+        </div>`;
+    }).join('');
+
+    const ov = document.createElement('div');
+    ov.id = 'p63-cmp-overlay';
+    ov.onclick = (e) => { if (e.target === ov) closeCompareModal(); };
+    ov.innerHTML = `
+      <div class="p63-cmp-sheet">
+        <div class="p63-cmp-head">
+          <h3>⚖️ เปรียบเทียบค่าพลังสัตว์หิมพานต์</h3>
+          <button type="button" class="p63-cmp-cancel" id="p63-cmp-x">✕</button>
+        </div>
+        <div class="p63-cmp-cols">
+          <div class="p63-cmp-pet ${powA > powB ? 'is-win' : ''}">
+            ${spA.img ? `<img src="${spA.img}" alt="">` : ''}
+            <div class="p63-cmp-name">${getPetLabel(a)}</div>
+            <div class="p63-cmp-meta">Lv.${a.lv || 1} • ${spA.elem || '-'}</div>
+            <div class="p63-cmp-meta">${getEvoText(a)}</div>
+          </div>
+          <div class="p63-cmp-pet ${powB > powA ? 'is-win' : ''}">
+            ${spB.img ? `<img src="${spB.img}" alt="">` : ''}
+            <div class="p63-cmp-name">${getPetLabel(b)}</div>
+            <div class="p63-cmp-meta">Lv.${b.lv || 1} • ${spB.elem || '-'}</div>
+            <div class="p63-cmp-meta">${getEvoText(b)}</div>
+          </div>
+        </div>
+        ${rowsHtml}
+        <div class="p63-cmp-actions">
+          <button type="button" id="p63-cmp-swap" style="background:rgba(56,189,248,0.18);color:#bae6fd;border-color:rgba(56,189,248,0.55);">⇄ สลับซ้าย-ขวา</button>
+          <button type="button" id="p63-cmp-close" style="background:linear-gradient(135deg,#f5c956,#c87b12);color:#241300;">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    const xBtn = ov.querySelector('#p63-cmp-x');
+    const cBtn = ov.querySelector('#p63-cmp-close');
+    const sBtn = ov.querySelector('#p63-cmp-swap');
+    if (xBtn) xBtn.onclick = closeCompareModal;
+    if (cBtn) cBtn.onclick = closeCompareModal;
+    if (sBtn) sBtn.onclick = () => openPetCompareModal(uidB, uidA);
+  }
+  window.openPetCompareModal = openPetCompareModal;
+
+  function syncCompareBanner(body) {
+    const oldBar = document.getElementById('p63-cmp-bar');
+    if (!pickedUid || !body || typeof G === 'undefined' || !G) {
+      if (oldBar) oldBar.remove();
+      return;
+    }
+    const picked = (G.box || []).find(x => x && x.uid === pickedUid);
+    if (!picked) {
+      pickedUid = null;
+      if (oldBar) oldBar.remove();
+      return;
+    }
+    const anchor = document.getElementById('p56-box-evo-bar');
+    let bar = oldBar;
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'p63-cmp-bar';
+      bar.className = 'p63-cmp-bar';
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+      else body.insertBefore(bar, body.firstChild);
+    }
+    bar.innerHTML = `<span>⚖️ เลือกแล้ว: <b style="color:#ffe28a;">${getPetLabel(picked)} (Lv.${picked.lv || 1})</b> — แตะ "เทียบ" ตัวที่ 2</span><button type="button" class="p63-cmp-cancel" id="p63-cmp-reset">ยกเลิก</button>`;
+    const rbtn = bar.querySelector('#p63-cmp-reset');
+    if (rbtn) {
+      rbtn.onclick = () => {
+        pickedUid = null;
+        syncCompareBanner(body);
+        decorateBoxCompareButtons();
+      };
+    }
+  }
+
+  function handleComparePick(uid, body) {
+    if (!uid) return;
+    if (pickedUid === uid) {
+      pickedUid = null;
+      syncCompareBanner(body);
+      decorateBoxCompareButtons();
+      return;
+    }
+    if (!pickedUid) {
+      pickedUid = uid;
+      syncCompareBanner(body);
+      decorateBoxCompareButtons();
+      return;
+    }
+    const first = pickedUid;
+    pickedUid = null;
+    syncCompareBanner(body);
+    decorateBoxCompareButtons();
+    openPetCompareModal(first, uid);
+  }
+
+  function decorateBoxCompareButtons() {
+    if (typeof document === 'undefined' || typeof G === 'undefined' || !G) return;
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const boxList = G.box || [];
+    if (boxList.length < 2) {
+      pickedUid = null;
+      syncCompareBanner(body);
+      return;
+    }
+    const byUid = {};
+    boxList.forEach(p => { if (p && p.uid) byUid[p.uid] = p; });
+    injectP63Styles();
+
+    let hasBoxCard = false;
+    body.querySelectorAll('.card').forEach(card => {
+      const m = (card.innerHTML || '').match(/moveFromBox\(\s*['"]([^'"]+)['"]/);
+      if (!m || !byUid[m[1]]) return;
+      hasBoxCard = true;
+      const uid = m[1];
+      let btn = card.querySelector('.p63-cmp-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'p63-cmp-btn';
+        btn.dataset.p63Uid = uid;
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          handleComparePick(uid, body);
+        };
+        const evoBtn = card.querySelector('.p62-evo-btn');
+        const evoTag = card.querySelector('.p56-evo-tag');
+        if (evoBtn && evoBtn.parentNode) evoBtn.parentNode.appendChild(btn);
+        else if (evoTag && evoTag.parentNode) evoTag.parentNode.appendChild(btn);
+        else card.appendChild(btn);
+      }
+      const isPicked = pickedUid === uid;
+      btn.classList.toggle('is-picked', isPicked);
+      btn.textContent = isPicked ? '✓ เลือกเทียบ (1/2)' : '⚖️ เทียบ';
+    });
+
+    if (hasBoxCard) syncCompareBanner(body);
+    else {
+      const oldBar = document.getElementById('p63-cmp-bar');
+      if (oldBar) oldBar.remove();
+    }
+  }
+  window.__p63DecorateBoxCompare = decorateBoxCompareButtons;
+
+  // -------------------------------------------------------------------------
+  // 3. ATTACH HOOKS SAFELY
+  // -------------------------------------------------------------------------
+  let cmpRaf = 0;
+  function scheduleP63Box() {
+    if (cmpRaf) return;
+    cmpRaf = 1;
+    const run = () => {
+      cmpRaf = 0;
+      try { decorateBoxCompareButtons(); } catch (e) {}
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  }
+
+  function attachP63() {
+    injectP63Styles();
+    enhanceBottomDockIcons();
+    if (window.HUD_PIPELINE && !window.__p63HudHooked) {
+      window.__p63HudHooked = true;
+      window.HUD_PIPELINE.register('phase63_dock_svg_icons', {
+        after() {
+          try { enhanceBottomDockIcons(); } catch (e) {}
+        }
+      }, 120);
+    }
+    if (window.TEAM_SKILL_MODAL_PIPELINE && !window.__p63ModalHooked) {
+      window.__p63ModalHooked = true;
+      window.TEAM_SKILL_MODAL_PIPELINE.register('phase63_box_pet_compare', {
+        after(tab) {
+          if (tab !== 'box') pickedUid = null;
+          scheduleP63Box();
+          setTimeout(scheduleP63Box, 70);
+        }
+      }, 240);
+    }
+    const body = (typeof document !== 'undefined') ? document.getElementById('modal-body') : null;
+    if (body && typeof MutationObserver !== 'undefined' && !body.__p63Obs) {
+      body.__p63Obs = new MutationObserver(() => {
+        if (!cmpRaf) scheduleP63Box();
+      });
+      body.__p63Obs.observe(body, { childList: true, subtree: false });
+    }
+  }
+
+  window.__p63Attach = attachP63;
+  attachP63();
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachP63);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', attachP63);
+  }
+  setTimeout(attachP63, 0);
+})();
+/* === END PHASE 63 (v120) === */
+
+/* === PHASE 64 (v121): CONCEPT BALANCE & TRADE/ITEM ECONOMY OVERHAUL === */
+(function() {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p64InitDone) return;
+  window.__p64InitDone = true;
+
+  function applyP64EconomyAndBalance() {
+    // 1. FIX SEA SPECIALTY TRADE ECONOMY ACROSS ALL 14 CITIES
+    // Authentic Ayothaya maritime -> inland North trade routes (cheap at Andaman/South coasts, premium inland & royal capital)
+    if (typeof PORTS !== 'undefined' && PORTS) {
+      const SEA_PRICE_MATRIX = {
+        // Coastal / Andaman / South producers (buy low)
+        thalang:      { sea_pearl: 0.78, sea_ambergris: 0.80, sea_stingray: 0.82 },
+        marid:        { sea_pearl: 0.84, sea_ambergris: 0.82, sea_stingray: 0.80 },
+        tenasserim:   { sea_pearl: 0.86, sea_ambergris: 0.84, sea_stingray: 0.82 },
+        songkhla:     { sea_pearl: 0.90, sea_ambergris: 0.88, sea_stingray: 0.78 },
+        pattani:      { sea_pearl: 0.92, sea_ambergris: 0.86, sea_stingray: 0.84 },
+        nakhon:       { sea_pearl: 0.96, sea_ambergris: 0.95, sea_stingray: 0.88 },
+        chanthabun:   { sea_pearl: 1.05, sea_ambergris: 1.02, sea_stingray: 0.92 },
+        malacca:      { sea_pearl: 1.18, sea_ambergris: 1.24, sea_stingray: 1.06 },
+        // Royal Capital (strong steady demand)
+        ayothaya:     { sea_pearl: 1.32, sea_ambergris: 1.36, sea_stingray: 1.24 },
+        // Inland & Northern cities (high demand for rare sea goods!)
+        kanchanaburi: { sea_pearl: 1.34, sea_ambergris: 1.38, sea_stingray: 1.26 },
+        phitsanulok:  { sea_pearl: 1.40, sea_ambergris: 1.44, sea_stingray: 1.32 },
+        sukhothai:    { sea_pearl: 1.44, sea_ambergris: 1.48, sea_stingray: 1.36 },
+        chiangmai:    { sea_pearl: 1.50, sea_ambergris: 1.54, sea_stingray: 1.42 },
+        laplae:       { sea_pearl: 1.56, sea_ambergris: 1.60, sea_stingray: 1.46 }
+      };
+      for (const [pid, mods] of Object.entries(SEA_PRICE_MATRIX)) {
+        if (PORTS[pid]) {
+          PORTS[pid].priceBias = Object.assign({}, PORTS[pid].priceBias || {}, mods);
+        }
+      }
+    }
+
+    // 2. FIX ITEM ECONOMY INVERSION: elem_stone (1600 -> 750) so it's a genuine 25% discount vs EVO2_FEE (1000)
+    if (typeof ITEMS !== 'undefined' && ITEMS) {
+      if (ITEMS.elem_stone && ITEMS.elem_stone.price > 800) {
+        ITEMS.elem_stone.price = 750;
+      }
+    }
+
+    // 3. REBALANCE ICONIC STAGE 3 THAI LEGENDS (bring up from 241-267 to 298-315, keeping Mythics 377-408 on top)
+    if (typeof SPECIES !== 'undefined' && SPECIES) {
+      const STAGE3_BUFFS = {
+        matchanu:     { hp: 168, mp: 72, atk: 40, def: 26, spd: 31 }, // มัจฉานุ (~311 pow)
+        suphanna:     { hp: 164, mp: 78, atk: 38, def: 25, spd: 32 }, // สุพรรณมัจฉา (~301 pow)
+        hera:         { hp: 186, mp: 64, atk: 42, def: 30, spd: 23 }, // เหราสมุทร (~307 pow)
+        kilen:        { hp: 174, mp: 70, atk: 43, def: 27, spd: 29 }, // กิเลนไทย (~314 pow)
+        pet_kinnaree: { hp: 162, mp: 80, atk: 40, def: 26, spd: 33 }  // กินรี (~311 pow)
+      };
+      for (const [sid, st] of Object.entries(STAGE3_BUFFS)) {
+        if (SPECIES[sid]) {
+          SPECIES[sid].hp = Math.max(SPECIES[sid].hp || 0, st.hp);
+          SPECIES[sid].mp = Math.max(SPECIES[sid].mp || 0, st.mp);
+          SPECIES[sid].atk = Math.max(SPECIES[sid].atk || 0, st.atk);
+          SPECIES[sid].def = Math.max(SPECIES[sid].def || 0, st.def);
+          SPECIES[sid].spd = Math.max(SPECIES[sid].spd || 0, st.spd);
+        }
+      }
+
+      // 4. RAISE EARLY-GAME SURVIVABILITY FLOOR FOR THE 7 COMEDY STAGE-1 UNDERDOGS (~58 -> ~108-118 pow)
+      // Preserves their underdog comedy identity (still well below Stage-1 avg 179) while making them trainable!
+      const UNDERDOG_FLOOR = {
+        pet_tukkae_rong:        { hp: 92,  mp: 34, atk: 12, def: 10, spd: 13 },
+        pet_pla_siw_ngong:      { hp: 86,  mp: 36, atk: 11, def: 9,  spd: 15 },
+        pet_kai_jae:            { hp: 90,  mp: 32, atk: 13, def: 10, spd: 14 },
+        pet_ueng_ang:           { hp: 106, mp: 34, atk: 11, def: 13, spd: 10 },
+        pet_maew_som:           { hp: 96,  mp: 36, atk: 11, def: 11, spd: 11 },
+        pet_khingkue_muan:      { hp: 94,  mp: 32, atk: 10, def: 14, spd: 10 },
+        pet_nok_krachok_nguang: { hp: 84,  mp: 36, atk: 12, def: 9,  spd: 15 }
+      };
+      for (const [sid, st] of Object.entries(UNDERDOG_FLOOR)) {
+        if (SPECIES[sid]) {
+          SPECIES[sid].hp = Math.max(SPECIES[sid].hp || 0, st.hp);
+          SPECIES[sid].mp = Math.max(SPECIES[sid].mp || 0, st.mp);
+          SPECIES[sid].atk = Math.max(SPECIES[sid].atk || 0, st.atk);
+          SPECIES[sid].def = Math.max(SPECIES[sid].def || 0, st.def);
+          SPECIES[sid].spd = Math.max(SPECIES[sid].spd || 0, st.spd);
+        }
+      }
+    }
+  }
+
+  window.__p64ApplyBalance = applyP64EconomyAndBalance;
+  applyP64EconomyAndBalance();
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyP64EconomyAndBalance);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', () => {
+      applyP64EconomyAndBalance();
+      setTimeout(applyP64EconomyAndBalance, 60);
+    });
+  }
+  if (window.HUD_PIPELINE && !window.__p64HudHooked) {
+    window.__p64HudHooked = true;
+    window.HUD_PIPELINE.register('phase64_economy_balance_sync', {
+      after() {
+        if (!window.__p64PostSynced) {
+          window.__p64PostSynced = true;
+          try { applyP64EconomyAndBalance(); } catch (e) {}
+        }
+      }
+    }, 250);
+  }
+  setTimeout(applyP64EconomyAndBalance, 0);
+  setTimeout(applyP64EconomyAndBalance, 120);
+})();
+/* === END PHASE 64 (v121) === */
 
