@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v118 (Phase 62) • 3vs3 V-Formation Tactical RPG, 118+ Himmapan Species (100% HD), 14 Cities, Direct Box Evo, VFX & SVG UI -->
+<!-- v153 (Phase 74) • 3vs3 V-Formation Tactical RPG, 121 Himmapan Species (100% HD, 0 Orphans), 14 Cities, 20 Thai MP3 BGM Tracks, Save Export/Import & PWA Offline -->
 <html lang="th">
 <head>
 <meta charset="UTF-8">
@@ -4417,9 +4417,9 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
 <meta name="theme-color" content="#110d0a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22LEGENDS%3A%20AYOTHAYA%22%2C%22short_name%22%3A%22Ayothaya%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23110d0a%22%2C%22theme_color%22%3A%22%23110d0a%22%7D">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318110b'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23f0c259' stroke-width='3'/%3E%3Cpath d='M32 10 L38 26 L54 32 L38 38 L32 54 L26 38 L10 32 L26 26 Z' fill='%23f0c259'/%3E%3C/svg%3E">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318110b'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23f0c259' stroke-width='3'/%3E%3Cpath d='M32 10 L38 26 L54 32 L38 38 L32 54 L26 38 L10 32 L26 26 Z' fill='%23f0c259'/%3E%3C/svg%3E">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 
 
 
@@ -7193,7 +7193,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     renderBattle();
 
     setTimeout(() => {
-      const foes = livingUnits(B.enemies);
+      const foes = livingUnits((typeof B !== "undefined" && B && B.enemies) ? B.enemies : []);
       const targets = ult.aoe ? foes : [getLivingEnemyTarget()].filter(Boolean);
       let totalDmg = 0;
       targets.forEach(t => {
@@ -8238,7 +8238,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     setTimeout(() => {
       try {
         if (!B) return;
-        const foes = livingUnits(B.enemies);
+        const foes = livingUnits((typeof B !== "undefined" && B && B.enemies) ? B.enemies : []);
         const targets = ult.aoe ? foes : [getLivingEnemyTarget()].filter(Boolean);
         let totalDmg = 0;
         targets.forEach(t => {
@@ -8553,7 +8553,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
           // For self-buff / team-buff / heal skills that don't call dealHit/spawnBattleVfx on allies, spawn directly!
           if (sk && actor && vfxKey && (vfxKey === 'diamond_shield' || vfxKey === 'heal_lotus')) {
             if (/team/.test(String(sk.type || ''))) {
-              livingUnits(B.allies).forEach(a => window.spawnSkillVfxSprite(a.id, vfxKey, false));
+              livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []).forEach(a => window.spawnSkillVfxSprite(a.id, vfxKey, false));
             } else {
               window.spawnSkillVfxSprite(actor.id, vfxKey, false);
             }
@@ -8706,7 +8706,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         // 1. Heal ally if someone is below 35% HP and actor has a healing skill
         const pool = actor.isHero ? (typeof HERO_SKILLS !== 'undefined' ? HERO_SKILLS : {}) : (typeof PET_SKILLS !== 'undefined' ? PET_SKILLS : {});
         const eq = (actor.ref && actor.ref.equippedSkills) || [];
-        const lowAlly = livingUnits(B.allies).find(a => a.hp / a.maxHp < 0.35);
+        const lowAlly = livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []).find(a => a.hp / a.maxHp < 0.35);
         if (lowAlly) {
           const healSid = eq.find(sid => {
             const sk = pool[sid];
@@ -11196,7 +11196,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
                   if (typeof spawnFloat === 'function') spawnFloat(actor.id, '🌊 ล้างดีบัฟ!', '#7ef7e6');
                 }
               } else if (p.id === 'forest' && typeof livingUnits === 'function') {
-                const injured = livingUnits(B.allies).filter(a => a.hp < a.maxHp).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+                const injured = livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []).filter(a => a.hp < a.maxHp).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
                 if (injured) {
                   const heal = Math.max(4, Math.round(injured.maxHp * 0.05));
                   injured.hp = Math.min(injured.maxHp, injured.hp + heal);
@@ -11352,7 +11352,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
                   target.statuses = target.statuses || {};
                   target.statuses.stun = Math.max(target.statuses.stun || 0, 1);
                   if (typeof B !== 'undefined' && B && typeof livingUnits === 'function') {
-                    livingUnits(B.allies).forEach(a => { a.mp = Math.min(a.maxMp, a.mp + 10); });
+                    livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []).forEach(a => { a.mp = Math.min(a.maxMp, a.mp + 10); });
                   }
                   if (typeof SFX !== 'undefined' && SFX.win) SFX.win();
                   if (typeof spawnFloat === 'function') setTimeout(() => spawnFloat(target.id, '💥 เกราะแตก! ทั้งทีม +10 MP', '#7cf7ff'), 200);
@@ -11389,7 +11389,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     window.runEnemyAI = function(enemy) {
       try {
         if (enemy && enemy._bossMech && typeof B !== 'undefined' && B && typeof livingUnits === 'function') {
-          const targets = livingUnits(B.allies);
+          const targets = livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []);
           if (!targets.length) return endBattle(false);
 
           // If already charged -> unleash telegraphed AoE attack
@@ -13921,7 +13921,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
             // War-cry / water_revive on allies when not calling dealHit
             if (vfxKey === 'war_cry_aura' || vfxKey === 'water_revive' || vfxKey === 'evade_afterimage') {
               if (/team|pet/.test(String(sk.type || ''))) {
-                livingUnits(B.allies).forEach(a => window.spawnSkillVfxSprite(a.id, vfxKey, false));
+                livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []).forEach(a => window.spawnSkillVfxSprite(a.id, vfxKey, false));
               } else {
                 window.spawnSkillVfxSprite(actor.id, vfxKey, false);
               }
@@ -18670,7 +18670,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
               ${isSeen ? `<span class="tag tag-elem">${sp.elem}</span> <span class="tag">${sp.rarity || 'สัตว์หิมพานต์'}</span>` : '<span class="tag">ยังไม่ถูกบันทึก</span>'}
             </div>
             <div style="font-size:11px;color:#d8c4a0;margin-top:5px;">📍 ถิ่นอาศัย: ${lore.habitat}</div>
-            <div style="font-size:10.5px;color:${isEvoForm ? '#ffb870' : '#8fe3b2'};margin-top:2px;">${isEvoForm ? '🔮 ร่างวิวัฒนาการ (ปั้นจากร่างก่อน)' : '🪢 จับได้ตามธรรมชาติ'}</div>
+            <div style="font-size:10.5px;color:${isEvoForm ? '#ffb870' : '#8fe3b2'};margin-top:2px;">${isEvoForm ? (parentId && SPECIES[parentId] ? `🔮 วิวัฒนาการจาก: ${SPECIES[parentId].name} (Lv.${SPECIES[parentId].evoLv || 15}${SPECIES[parentId].evoRelic === detailId && SPECIES[parentId].evoNormal !== detailId ? ' + ของวิเศษ' : ''})` : '🔮 ร่างวิวัฒนาการ (ปั้นจากร่างก่อน)') : '🪢 จับได้ตามธรรมชาติ'}</div>
           </div>
         </div>
 
@@ -21893,9 +21893,9 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
   // 4. Inject Fast Travel panel into World Map modal (all 4 tabs: sea, sea_andaman, sea_himmapan, inland)
   const TAB_PORTS = {
-    sea: ['ayothaya', 'chanthabun', 'nakhon', 'songkhla', 'pattani', 'malacca'],
+    sea: ['ayothaya', 'chanthabun', 'nakhon'],
     sea_andaman: ['marid', 'tenasserim', 'thalang'],
-    sea_himmapan: ['laplae'],
+    sea_himmapan: ['pattani', 'songkhla', 'malacca', 'laplae'],
     inland: ['kanchanaburi', 'phitsanulok', 'sukhothai', 'chiangmai']
   };
 

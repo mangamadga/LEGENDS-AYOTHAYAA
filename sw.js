@@ -2,7 +2,7 @@
 // ดึงไฟล์ล่าสุดจาก GitHub Pages เสมอเมื่อมีเน็ต และสลับใช้แคชอัตโนมัติเมื่อออฟไลน์
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v127';
+const CACHE_NAME = 'ayothaya-nf-v165';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,26 @@ const CORE_ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './privacy_policy_ayothaya.html',
+  './audio/bgm_town.mp3',
+  './audio/bgm_sea.mp3',
+  './audio/bgm_battle.mp3',
+  './audio/bgm_boss.mp3',
+  './audio/bgm_forest.mp3',
+  './audio/bgm_chanthabun.mp3',
+  './audio/bgm_nakhon.mp3',
+  './audio/bgm_marid.mp3',
+  './audio/bgm_tenasserim.mp3',
+  './audio/bgm_thalang.mp3',
+  './audio/bgm_pattani.mp3',
+  './audio/bgm_songkhla.mp3',
+  './audio/bgm_malacca.mp3',
+  './audio/bgm_laplae.mp3',
+  './audio/bgm_kanchanaburi.mp3',
+  './audio/bgm_phitsanulok.mp3',
+  './audio/bgm_sukhothai.mp3',
+  './audio/bgm_chiangmai.mp3',
+  './audio/bgm_himmapan_north.mp3',
+  './audio/bgm_himmapan_south.mp3',
 ];
 
 self.addEventListener('install', (event) => {

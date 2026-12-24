@@ -658,13 +658,27 @@ window.p28BootV5 = function() {
           const shProf = (typeof window.getForestShamanProfile === 'function') ? window.getForestShamanProfile(G.scene) : null;
           const shIm = (shProf && spriteImgs[shProf.spriteKey]) || spriteImgs.shaman_forest;
           const sx = cam.ox + ((rt.shaman ? rt.shaman.x : 4.5) + 0.5) * cam.tw, sy = cam.oy + ((rt.shaman ? rt.shaman.y : 4.2) + 0.5) * cam.th;
+          // Phase 80 (v163): Draw real HD thatched Shaman Hut right at the interactive rt.shaman spot
+          if (typeof window.P76_PROPS !== 'undefined' && window.P76_PROPS.shamanHut && !spriteImgs.__p80Hut) {
+            const _hi = new Image(); _hi.decoding = 'async'; _hi.src = window.P76_PROPS.shamanHut;
+            spriteImgs.__p80Hut = _hi;
+          }
+          const hutIm = spriteImgs.__p80Hut;
+          if (hutIm && hutIm.complete && hutIm.naturalWidth > 0) {
+            const glow = 0.16 + 0.08 * Math.sin(animT * 3.0);
+            ctx.save();
+            const _shIdMap = (typeof window.getForestShamanIdentity === 'function') ? window.getForestShamanIdentity(G.scene) : { glowRgb: '255,190,85', icon: '🧙' }; ctx.fillStyle = `rgba(${_shIdMap.glowRgb}, ${glow.toFixed(3)})`;
+            ctx.beginPath(); ctx.ellipse(sx, sy + 4, 46, 18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.drawImage(hutIm, sx - 52, sy - 76, 104, 104);
+            ctx.restore();
+          }
           if (shIm && shIm.complete && shIm.naturalWidth > 0) {
             const fIdx = Math.floor(animT * 3.2) % 4;
             const fw = shIm.naturalWidth / 4, fh = shIm.naturalHeight;
-            ctx.drawImage(shIm, fIdx * fw, 0, fw, fh, sx - 26, sy - 42, 52, 52);
-            if (typeof drawBuildingTag === 'function') drawBuildingTag(sx, sy - 46, '🧙 ' + (shProf ? shProf.shortName : 'หมอผีกลางไพร'));
+            ctx.drawImage(shIm, fIdx * fw, 0, fw, fh, sx - 24, sy - 40, 48, 48);
+            const _shIdTag = (typeof window.getForestShamanIdentity === 'function') ? window.getForestShamanIdentity(G.scene) : { icon: '🧙' }; if (typeof drawBuildingTag === 'function') drawBuildingTag(sx, sy - 78, _shIdTag.icon + ' ' + (shProf ? shProf.shortName : 'หมอผีกลางไพร'));
             if (typeof window.drawNpcQuestBadge === 'function') {
-              const _shCur = (G.shamanQuestsByScene && G.shamanQuestsByScene[G.scene]) || G.shamanQuest;
+              const _shCur = (G.shamanQuestsByScene && G.shamanQuestsByScene[G.scene]) || null;
               const _shReady = _shCur && !_shCur.claimed && (_shCur.progress || 0) >= _shCur.goal;
               const _shAvail = !_shCur; // repeatable quests always available when idle
               if (_shReady) window.drawNpcQuestBadge(ctx, sx, sy - 68, animT, 'ready');
@@ -1001,6 +1015,113 @@ window.p28BootV5 = function() {
       }
     };
 
+    
+    // Phase 81 (v164): Unique regional identity, aura palette, ritual & specialty item for all 10 Forest Shamans
+    window.FOREST_SHAMAN_IDENTITIES = {
+      forest_1: {
+        icon: '🌿', titleBadge: 'หมอยาว่านทองบูรพา', specialty: 'น้ำยาว่านอบเชยหอม',
+        accent: '#34d399', accent2: '#fbbf24', bg1: 'rgba(18,46,34,0.95)', bg2: 'rgba(12,24,18,0.97)', glowRgb: '52,211,153',
+        ritualName: 'จิบยาต้มว่านหอมบูรพา', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับยาสมุนไพรฟรี 1 ขวด',
+        ritualType: 'item', ritualItem: 'potion', ritualQty: 1, ritualNote: 'กลิ่นว่านอบเชยช่วยให้ทั้งทีมสดชื่น!',
+        shopBonus: { id: 'potion', name: '🌿 ยาต้มสูตรแม่ครูพยอม (เหมาลดราคา)', price: 70 }
+      },
+      forest_2: {
+        icon: '🧭', titleBadge: 'โต๊ะครูสายลมมะริด', specialty: 'น้ำมันเครื่องเทศกันพิษ',
+        accent: '#fb923c', accent2: '#f59e0b', bg1: 'rgba(56,30,16,0.95)', bg2: 'rgba(26,15,10,0.97)', glowRgb: '251,146,60',
+        ritualName: 'พรมน้ำมนต์ลมตะวันตก', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับเสบียงเงินเดินทาง 120 🪙',
+        ritualType: 'silver', ritualSilver: 120, ritualNote: 'สายลมมะริดพัดโชคลาภมาเข้าถุงเกวียน!',
+        shopBonus: { id: 'elixir', name: '🫙 น้ำมันเครื่องเทศมะริด (MP +30)', price: 90 }
+      },
+      forest_3: {
+        icon: '🏮', titleBadge: 'เถ้าแก่หญิงอาคมตะนาวศรี', specialty: 'โคมหยกนำโชคการค้า',
+        accent: '#fb7185', accent2: '#fcd34d', bg1: 'rgba(58,18,28,0.95)', bg2: 'rgba(26,10,16,0.97)', glowRgb: '251,113,133',
+        ritualName: 'เปิดฮวงจุ้ยอั่งเปาอาเจ๊หลิม', ritualDesc: 'ฟื้นพลังทีมเต็ม + แจกอั่งเปาพ่อค้า 180 🪙',
+        ritualType: 'silver', ritualSilver: 180, ritualNote: 'อั๊วแถมแต๊ะเอียให้ ขอให้ค้าขายเฮงๆ!',
+        shopBonus: { id: 'rope_silver', name: '🧧 บ่วงไหมแดงตะนาวศรี (จับสัตว์ +18%)', price: 340 }
+      },
+      forest_4: {
+        icon: '🙏', titleBadge: 'ปรมาจารย์ ๑๒๐ ปี', specialty: 'ผ้ายันต์เฒ่าดงยาง',
+        accent: '#fef08a', accent2: '#d97706', bg1: 'rgba(52,40,16,0.95)', bg2: 'rgba(24,18,10,0.97)', glowRgb: '254,240,138',
+        ritualName: 'รับพรอายุยืนหลวงปู่สุทธิ์', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับผลึกวิวัฒน์ 1 ชิ้น',
+        ritualType: 'shards', ritualShards: 1, ritualNote: 'ศีลสมาธิคุ้มกาย ใจสงบดั่งขุนเขาใต้!',
+        shopBonus: { id: 'ambrosia', name: '🍵 น้ำชาร้อยปีหลวงปู่ (ฟื้นทีม 100%)', price: 780 }
+      },
+      forest_5: {
+        icon: '🌙', titleBadge: 'ธิดาจันทร์เพ็ญปัตตานี', specialty: 'น้ำค้างจันทร์อาคม',
+        accent: '#c084fc', accent2: '#38bdf8', bg1: 'rgba(34,20,58,0.95)', bg2: 'rgba(16,11,30,0.97)', glowRgb: '192,132,252',
+        ritualName: 'อาบแสงจันทร์เพ็ญปัตตานี', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับน้ำอมฤต MP 1 ขวด',
+        ritualType: 'item', ritualItem: 'elixir', ritualQty: 1, ritualNote: 'แสงจันทร์สีเงินเติมพลังวิญญาณเต็มเปี่ยม!',
+        shopBonus: { id: 'elixir', name: '🌙 น้ำค้างจันทร์เพ็ญ (ฟื้น MP สูตรเข้ม)', price: 95 }
+      },
+      forest_6: {
+        icon: '📜', titleBadge: 'จอมยันต์ด่านสิงขร', specialty: 'คัมภีร์ยันต์สิงขร',
+        accent: '#f87171', accent2: '#fbbf24', bg1: 'rgba(56,20,18,0.95)', bg2: 'rgba(26,10,10,0.97)', glowRgb: '248,113,113',
+        ritualName: 'ลงนะยันต์คุ้มภัยครูอินทร์', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับคัมภีร์ฝึกสัตว์ 1 เล่ม',
+        ritualType: 'item', ritualItem: 'scroll', ritualQty: 1, ritualNote: 'ลายยันต์สีชาดแผ่ไออุ่นคุ้มครองทั้งทีม!',
+        shopBonus: { id: 'scroll', name: '📜 คัมภีร์ยันต์สิงขร (เสริมวิชาสัตว์)', price: 290 }
+      },
+      forest_7: {
+        icon: '🔮', titleBadge: 'ผู้เฝ้าประตูหิมพานต์', specialty: 'ผลึกอโนดาตสายหมอก',
+        accent: '#2dd4bf', accent2: '#a855f7', bg1: 'rgba(14,44,46,0.95)', bg2: 'rgba(14,16,32,0.97)', glowRgb: '45,212,191',
+        ritualName: 'ปลุกมนต์สะกดประตูหิมพานต์', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับผลึกวิวัฒน์ 2 ชิ้น',
+        ritualType: 'shards', ritualShards: 2, ritualNote: 'สายหมอกหิมพานต์หลอมรวมเป็นผลึกล้ำค่า!',
+        shopBonus: { id: 'ambrosia', name: '🔮 น้ำอมฤตประตูหิมพานต์ (ฟื้นทีม 100%)', price: 760 }
+      },
+      forest_8: {
+        icon: '🐯', titleBadge: 'พยัคฆ์อาคมสองสมุทร', specialty: 'ตะกรุดเขี้ยวสิงห์',
+        accent: '#f97316', accent2: '#facc15', bg1: 'rgba(58,28,12,0.95)', bg2: 'rgba(26,14,8,0.97)', glowRgb: '249,115,22',
+        ritualName: 'ปลุกตบะสิงห์บูรพา', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับบ่วงอาคมเงิน 1 เส้น',
+        ritualType: 'item', ritualItem: 'rope_silver', ritualQty: 1, ritualNote: 'พลังพยัคฆ์คำรามพร้อมล่าสัตว์หายาก!',
+        shopBonus: { id: 'rope_silver', name: '🐯 บ่วงตะกรุดอาจารย์สิงห์ (จับสัตว์ +18%)', price: 350 }
+      },
+      forest_9: {
+        icon: '🌊', titleBadge: 'เซียนลมคลื่นอันดามัน', specialty: 'เกลียวคลื่นมรกต',
+        accent: '#22d3ee', accent2: '#38bdf8', bg1: 'rgba(12,42,54,0.95)', bg2: 'rgba(8,22,32,0.97)', glowRgb: '34,211,238',
+        ritualName: 'สูดไอทะเลลมอันดามัน', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับน้ำอมฤต MP 2 ขวด',
+        ritualType: 'item', ritualItem: 'elixir', ritualQty: 2, ritualNote: 'สายลมอันดามันพัดพาพลังวารีบริสุทธิ์!',
+        shopBonus: { id: 'ambrosia', name: '🌊 น้ำทิพย์สันเขาอันดามัน (ฟื้นทีม 100%)', price: 790 }
+      },
+      forest_10: {
+        icon: '⚓', titleBadge: 'ขุนด่านช่องแคบใต้', specialty: 'เข็มทิศวายุสมุทร',
+        accent: '#60a5fa', accent2: '#f59e0b', bg1: 'rgba(18,32,58,0.95)', bg2: 'rgba(10,16,32,0.97)', glowRgb: '96,165,250',
+        ritualName: 'เปิดเข็มทิศลมใต้ค้าข้ามทะเล', ritualDesc: 'ฟื้นพลังทีมเต็ม + รับเหรียญท่าเรือ 220 🪙',
+        ritualType: 'silver', ritualSilver: 220, ritualNote: 'สายลมใต้หนุนส่งพ่อค้าทุกสารทิศ!',
+        shopBonus: { id: 'rope_silver', name: '⚓ บ่วงเชือกเรือช่องแคบ (จับสัตว์ +18%)', price: 360 }
+      }
+    };
+    window.getForestShamanIdentity = function(sc) {
+      return (window.FOREST_SHAMAN_IDENTITIES && window.FOREST_SHAMAN_IDENTITIES[sc]) || window.FOREST_SHAMAN_IDENTITIES.forest_1;
+    };
+    window.forestShamanSignatureRitual = function(sc) {
+      if (!G) return;
+      const id = window.getForestShamanIdentity(sc);
+      const prof = window.getForestShamanProfile(sc);
+      G.shamanRitualUsed = G.shamanRitualUsed || {};
+      const key = sc + '_' + Math.floor((G.days || 0));
+      if (G.shamanRitualUsed[key]) {
+        if (typeof showToast === 'function') showToast(`${id.icon} วันนี้รับพิธี "${id.ritualName}" ไปแล้ว กลับมาใหม่วันพรุ่งนี้นะ!`);
+        return;
+      }
+      G.shamanRitualUsed[key] = true;
+      // Free full heal as part of every shaman's personal ritual
+      if (typeof forestShamanHeal === 'function') { try { forestShamanHeal(true); } catch (e) {} }
+      let rewardTxt = 'ฟื้นพลังเต็ม 100%';
+      if (id.ritualType === 'silver') {
+        G.silver = (G.silver || 0) + id.ritualSilver;
+        rewardTxt += ` + ${id.ritualSilver} 🪙`;
+      } else if (id.ritualType === 'shards') {
+        G.shards = (G.shards || 0) + id.ritualShards;
+        rewardTxt += ` + ${id.ritualShards} 💎`;
+      } else if (id.ritualType === 'item' && id.ritualItem) {
+        G.inv = G.inv || {};
+        G.inv[id.ritualItem] = (G.inv[id.ritualItem] || 0) + (id.ritualQty || 1);
+        rewardTxt += ` + ${_itemDisplayName(id.ritualItem)} ×${id.ritualQty || 1}`;
+      }
+      if (typeof updateHUD === 'function') updateHUD();
+      if (typeof showToast === 'function') showToast(`${id.icon} ${prof.shortName}: ${id.ritualNote} (${rewardTxt})`);
+      if (typeof window.openForestShamanModal === 'function') window.openForestShamanModal();
+    };
+
     window.getForestShamanProfile = function(sceneId) {
       return window.FOREST_SHAMAN_PROFILES[sceneId] || window.FOREST_SHAMAN_PROFILES.forest_1;
     };
@@ -1241,14 +1362,18 @@ window.p28BootV5 = function() {
       if (!G) return;
       const sc = G.scene || 'forest_1';
       const _shProf = window.getForestShamanProfile(sc);
+      const _shId = window.getForestShamanIdentity(sc);
+      const _ritualKey = sc + '_' + Math.floor((G.days || 0));
+      const _ritualUsed = !!(G.shamanRitualUsed && G.shamanRitualUsed[_ritualKey]);
       const shamanArt = (window.P28_ASSETS && window.P28_ASSETS[_shProf.portraitKey]) || (window.P28_ASSETS && window.P28_ASSETS.shamans__shaman_ayothaya_maekruphayom_78yo) || ASSETS.merchant_npc;
       const shopItems = [
         { id: 'potion', name: '🌿 ยาสมุนไพร (ฟื้น HP +60)', price: 85 },
         { id: 'elixir', name: '💧 น้ำอมฤต MP (ฟื้น MP +30)', price: 105 },
         { id: 'rope_silver', name: '⛓️ บ่วงอาคมเงิน (จับสัตว์ +18%)', price: 380 },
-        { id: 'ambrosia', name: '🍵 น้ำอมฤตหิมพานต์ (ฟื้นทีม 100%)', price: 850 }
-      ];
-      const _activeSq = (G.shamanQuestsByScene && G.shamanQuestsByScene[sc]) || G.shamanQuest;
+        { id: 'ambrosia', name: '🍵 น้ำอมฤตหิมพานต์ (ฟื้นทีม 100%)', price: 850 },
+        _shId.shopBonus
+      ].filter(Boolean);
+      const _activeSq = (G.shamanQuestsByScene && G.shamanQuestsByScene[sc]) || null;
       const _localDone = (G.shamanDoneByScene && G.shamanDoneByScene[sc]) || 0;
       let questHtml = '';
       if (_activeSq) {
@@ -1261,6 +1386,7 @@ window.p28BootV5 = function() {
             <span class="tag">ทำที่นี่แล้ว ${_localDone} ครั้ง</span>
           </div>
           <div style="font-size:11.5px;color:var(--muted);margin:4px 0;">${sq.desc} • ความคืบหน้า: <b>${sq.progress || 0}/${sq.goal}</b></div>
+          <div class="p80-prog-track"><div class="p80-prog-fill" style="background:linear-gradient(90deg,${_shId.accent},${_shId.accent2});width:${Math.min(100, Math.round(((sq.progress || 0) / Math.max(1, sq.goal)) * 100))}%"></div></div>
           <div style="font-size:11px;color:#9cf2c8;margin-bottom:6px;">รางวัล: ${sq.rewardSilver.toLocaleString()} 🪙 + ${sq.rewardShards} 💎 + ${sq.rewardExp || 180} EXP + ${_itemDisplayName(sq.rewardItem)} ×${qty}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             ${done ? `<button class="btn-primary" onclick="claimShamanQuest('${sc}')">🎁 ส่งเควสรับรางวัล!</button>` : `<span class="tag">เดินเข้าพงหญ้าสูงในป่านี้เพื่อทำเควส</span>`}
@@ -1298,12 +1424,23 @@ window.p28BootV5 = function() {
           ${_samingOpen ? (G.samingDefeated ? '⚔️ ท้าปราบสมิงไพรซ้ำ' : '⚔️ ออกล่าบอสลับ: สมิงไพร!') : '🔒 ทำเควสหมอผี & พระฤาษีให้ครบก่อน'}
         </button>
       </div>`;
-      let html = `<div class="npc-banner">
-        <img src="${shamanArt}" alt="${_shProf.name}" style="background:radial-gradient(circle,#3d2d1b,#1d140c);">
-        <div>
-          <strong style="color:var(--gold);">${_shProf.name}</strong>
-          <div style="font-size:11.5px; color:var(--muted);">"${_shProf.quote}"</div>
+      let html = `<div class="p80-shaman-hero" style="background:linear-gradient(135deg,${_shId.bg1},${_shId.bg2});border-color:${_shId.accent}88;">
+        <img src="${shamanArt}" alt="${_shProf.name}" style="border-color:${_shId.accent};box-shadow:0 0 16px rgba(${_shId.glowRgb},0.48);">
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="color:${_shId.accent2};font-size:14px;">${_shId.icon} ${_shProf.name}</strong>
+            <span class="tag" style="font-size:9.5px;background:rgba(${_shId.glowRgb},0.18);color:${_shId.accent};border-color:${_shId.accent}88;">${_shId.titleBadge}</span>
+          </div>
+          <div style="font-size:11.5px; color:#f1e8d8; margin-top:4px; line-height:1.45;">"${_shProf.quote}"</div>
+          <div style="font-size:10px; color:${_shId.accent}; margin-top:4px;">ของดีประจำเพิง: ${_shId.specialty} • เควสที่นี่: ${_localDone} (รวม ${G.shamanDoneCount || 0})</div>
         </div>
+      </div>
+      <div class="card row-between" style="border-color:${_shId.accent}66;background:linear-gradient(135deg,${_shId.bg1},${_shId.bg2});">
+        <div>
+          <strong style="color:${_shId.accent2};">${_shId.icon} พิธีเฉพาะตัว: ${_shId.ritualName}</strong>
+          <div style="font-size:11px;color:#e5d9c5;">${_shId.ritualDesc}</div>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:8px 12px;${_ritualUsed ? 'opacity:0.55;' : ''}" onclick="forestShamanSignatureRitual('${sc}')">${_ritualUsed ? 'รับแล้ววันนี้' : 'รับพิธีฟรี!'}</button>
       </div>
       <div class="card row-between">
         <div><strong>✨ พักฟื้นพลังทีม & ตัวเอก</strong><div style="font-size:11px;color:var(--muted);">ฟื้น HP/MP เต็ม 100% ฟรีไม่คิดเงิน</div></div>
