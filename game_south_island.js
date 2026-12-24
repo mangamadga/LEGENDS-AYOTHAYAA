@@ -13,7 +13,7 @@
     }
     if (typeof spriteImgs !== 'undefined') {
       Object.keys(P26_ASSETS).forEach(k => {
-        const im = new Image();
+        const im = new Image(); im.decoding = 'async';
         im.src = P26_ASSETS[k];
         spriteImgs[k] = im;
       });
@@ -795,7 +795,7 @@
       return spriteImgs[id];
     }
     if (typeof SPECIES !== 'undefined' && SPECIES[id] && SPECIES[id].img) {
-      const im = new Image();
+      const im = new Image(); im.decoding = 'async';
       im.src = SPECIES[id].img;
       if (typeof spriteImgs !== 'undefined') spriteImgs[id] = im;
       return im;
@@ -809,7 +809,7 @@
       return spriteImgs[id + '_walk'];
     }
     if (typeof ASSETS !== 'undefined' && ASSETS[id + '_walk']) {
-      const im = new Image();
+      const im = new Image(); im.decoding = 'async';
       im.src = ASSETS[id + '_walk'];
       if (typeof spriteImgs !== 'undefined') spriteImgs[id + '_walk'] = im;
       return im;
@@ -1236,7 +1236,7 @@
       const uri = P29_WALK_SHEETS[key];
       if (typeof ASSETS !== 'undefined') ASSETS[key] = uri;
       if (typeof spriteImgs !== 'undefined') {
-        const im = new Image();
+        const im = new Image(); im.decoding = 'async';
         im.src = uri;
         spriteImgs[key] = im;
       }
@@ -1887,7 +1887,7 @@
       return spriteImgs[id];
     }
     if (typeof SPECIES !== 'undefined' && SPECIES[id] && SPECIES[id].img) {
-      const img = new Image();
+      const img = new Image(); img.decoding = 'async';
       img.src = SPECIES[id].img;
       if (typeof spriteImgs !== 'undefined' && !spriteImgs[id]) spriteImgs[id] = img;
       return img;
@@ -2088,7 +2088,7 @@
     if (typeof SPECIES !== 'undefined' && SPECIES[k]) SPECIES[k].img = uri;
     if (typeof ASSETS !== 'undefined') ASSETS[k] = uri;
     if (typeof spriteImgs !== 'undefined') {
-      const img = new Image();
+      const img = new Image(); img.decoding = 'async';
       img.src = uri;
       spriteImgs[k] = img;
     }
@@ -2099,7 +2099,7 @@
       if (typeof window.P28_NEW_STRIPS === 'object' && window.P28_NEW_STRIPS) window.P28_NEW_STRIPS[k + '_strip'] = uri;
       if (typeof ASSETS !== 'undefined') ASSETS[k + '_strip'] = uri;
       if (typeof spriteImgs !== 'undefined') {
-        const img = new Image();
+        const img = new Image(); img.decoding = 'async';
         img.src = uri;
         spriteImgs[k + '_strip'] = img;
       }
@@ -2201,7 +2201,7 @@
     const src = window.getSecretShopNpcArt(sceneKey);
     if (!src) return null;
     if (_npcImgCache[sceneKey]) return _npcImgCache[sceneKey];
-    const im = new Image();
+    const im = new Image(); im.decoding = 'async';
     im.src = src;
     _npcImgCache[sceneKey] = im;
     return im;
@@ -2420,7 +2420,7 @@
     const src = (typeof window.getShamanPortrait === 'function') ? window.getShamanPortrait(cityId) : null;
     if (!src) return null;
     if (_shamanMapImgCache[cityId]) return _shamanMapImgCache[cityId];
-    const im = new Image();
+    const im = new Image(); im.decoding = 'async';
     im.src = src;
     _shamanMapImgCache[cityId] = im;
     return im;
@@ -4212,10 +4212,10 @@
       ASSETS.hero_strip = HERO_V92_STRIP;
     }
     if (typeof spriteImgs !== 'undefined' && spriteImgs) {
-      const im = new Image();
+      const im = new Image(); im.decoding = 'async';
       im.src = HERO_V92_IMG;
       spriteImgs.hero = im;
-      const imStrip = new Image();
+      const imStrip = new Image(); imStrip.decoding = 'async';
       imStrip.src = HERO_V92_STRIP;
       spriteImgs.hero_strip = imStrip;
     }
@@ -4286,7 +4286,7 @@
       ASSETS.story_yaksha_portrait = YAK_V93_IMG;
     }
     if (typeof spriteImgs !== 'undefined' && spriteImgs) {
-      const im = new Image();
+      const im = new Image(); im.decoding = 'async';
       im.src = YAK_V93_IMG;
       spriteImgs.story_yaksha_portrait = im;
     }
@@ -4316,9 +4316,9 @@
       P28_ASSETS.story_ending_bg = ENDING_V94_IMG;
     }
     if (typeof spriteImgs !== 'undefined' && spriteImgs) {
-      const imS = new Image(); imS.src = SAMING_V94_IMG;
+      const imS = new Image(); imS.decoding = 'async'; imS.src = SAMING_V94_IMG;
       spriteImgs.enemies__boss_saming_phrai = imS;
-      const imE = new Image(); imE.src = ENDING_V94_IMG;
+      const imE = new Image(); imE.decoding = 'async'; imE.src = ENDING_V94_IMG;
       spriteImgs.story_ending_bg = imE;
     }
   } catch (e) {}
