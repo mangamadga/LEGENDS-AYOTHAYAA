@@ -5802,6 +5802,8 @@
     if (!data) throw new Error('ยังไม่มีข้อมูลเซฟให้ส่งออก');
     return encodeSaveObject(data);
   }
+  window.__p74ExportSaveCode = exportActiveSaveCode;
+  window.__p74DownloadSaveTxt = downloadSaveTxt;
 
   function downloadSaveTxt(code, slot) {
     try {
@@ -6331,11 +6333,19 @@
 
   // --- 1. COMEDY-SQUAD SYNERGY & COMBO SKILL ---
   const SQUAD_GROUPS = {
-    cat:  ['pet_maew_som', 'evo_maew_emperor'],
-    bird: ['pet_kai_jae', 'evo_kai_fa_suwan'],
-    frog: ['pet_ueng_ang', 'evo_khangkhok_thong']
+    cat:   ['pet_maew_som', 'evo_maew_emperor'],
+    bird:  ['pet_kai_jae', 'evo_kai_fa_suwan'],
+    frog:  ['pet_ueng_ang', 'evo_khangkhok_thong'],
+    naga:  ['pet_khingkue_muan', 'evo_maha_naga_pathapi'],
+    wihok: ['pet_nok_krachok_nguang', 'evo_wihok_sawan_suwan']
   };
-  const EVO_SET = new Set(['evo_maew_emperor', 'evo_kai_fa_suwan', 'evo_khangkhok_thong']);
+  const EVO_SET = new Set([
+    'evo_maew_emperor',
+    'evo_kai_fa_suwan',
+    'evo_khangkhok_thong',
+    'evo_maha_naga_pathapi',
+    'evo_wihok_sawan_suwan'
+  ]);
 
   function getComedySquadSynergy(unitList) {
     try {
@@ -6356,8 +6366,16 @@
       }
       const n = found.size;
       if (n >= 3) {
+        if (evoCount >= 3) {
+          return {
+            count: n, evoCount,
+            tier: 'เบญจเทพสายฮาครองไตรภูมิ',
+            atkMult: 1.30, defMult: 1.30, critBonus: 0.35, silverMult: 1.40,
+            label: 'ATK/DEF +30% • คริ +35% • เงินศึก +40%'
+          };
+        }
         return {
-          count: 3, evoCount,
+          count: n, evoCount,
           tier: evoCount >= 2 ? 'เทพเจ้าตัวตึงครองสามภพ' : 'จตุรเทพสายฮาครองอโยธยา',
           atkMult: 1.25, defMult: 1.25, critBonus: 0.30, silverMult: 1.35,
           label: 'ATK/DEF +25% • คริ +30% • เงินศึก +35%'
@@ -6384,10 +6402,12 @@
     const wrapped = function (won) {
       let bonusSilver = 0;
       try {
-        if (won && window.B && Array.isArray(window.B.allies)) {
-          const syn = getComedySquadSynergy(window.B.allies);
-          if (syn.count >= 2 && p77GetG()) {
-            const baseR = (window.B.cfg && window.B.cfg.rewardSilver) || 80;
+        const _curB = (typeof B !== 'undefined' && B) ? B : window.B;
+        const _curG = p77GetG();
+        if (won && _curB && Array.isArray(_curB.allies)) {
+          const syn = getComedySquadSynergy([..._curB.allies, ...((_curG && _curG.party) || [])]);
+          if (syn.count >= 2 && _curG) {
+            const baseR = (_curB.cfg && _curB.cfg.rewardSilver) || 80;
             bonusSilver = Math.round(baseR * (syn.silverMult - 1));
             if (bonusSilver > 0) p77GetG().silver = (p77GetG().silver || 0) + bonusSilver;
           }
@@ -6406,9 +6426,10 @@
   // Trigger combo attack safely inside battle
   function fireComedyCombo() {
     try {
-      const b = window.B;
+      const b = (typeof B !== 'undefined' && B) ? B : window.B;
+      const g = p77GetG();
       if (!b || !Array.isArray(b.allies) || !Array.isArray(b.enemies) || b.busy) return;
-      const syn = getComedySquadSynergy(b.allies);
+      const syn = getComedySquadSynergy([...b.allies, ...((g && g.party) || [])]);
       if (syn.count < 2) return;
       const livingEnemies = b.enemies.filter(e => e && e.hp > 0);
       if (!livingEnemies.length) return;
@@ -6441,10 +6462,11 @@
   function injectBattleComboUI() {
     try {
       const panel = document.getElementById('battle-panel');
-      const b = window.B;
+      const b = (typeof B !== 'undefined' && B) ? B : window.B;
+      const g = p77GetG();
       if (!panel || !b || !Array.isArray(b.allies)) return;
       if (panel.querySelector('.p77-badge')) return;
-      const syn = getComedySquadSynergy(b.allies);
+      const syn = getComedySquadSynergy([...b.allies, ...((g && g.party) || [])]);
       if (syn.count < 2) return;
 
       const badge = document.createElement('div');
@@ -7237,4 +7259,1358 @@
       window.__p76SyncAllSpeciesSprites();
     }
   }, 120);
+})();
+
+
+/* === PHASE 82 (v170): HIMMAPAN MASTERY, COMPANION BOND, ELEMENT SYNERGY & GOVERNOR REMATCH === */
+(function () {
+  if (typeof window === 'undefined' || window.__p82MasteryLoaded) return;
+  window.__p82MasteryLoaded = true;
+
+  const BOND_THRESHOLDS = [0, 3, 8, 15, 25]; // Lv.1..Lv.5
+  function getPetBondLv(pet) {
+    if (!pet) return 1;
+    const exp = Number(pet.p82BondExp || 0);
+    let lv = 1;
+    for (let i = 1; i < BOND_THRESHOLDS.length; i++) {
+      if (exp >= BOND_THRESHOLDS[i]) lv = i + 1;
+    }
+    return lv;
+  }
+
+  function ensureP82State() {
+    if (typeof G === 'undefined' || !G) return null;
+    if (!G.p82MasteryClaimed || typeof G.p82MasteryClaimed !== 'object') G.p82MasteryClaimed = {};
+    if (typeof G.p82RematchWins !== 'number') G.p82RematchWins = 0;
+    if (typeof G.p82TotalWins !== 'number') G.p82TotalWins = Number(G.himmapanWins || 0);
+    return G;
+  }
+
+  function getTeamSynergy() {
+    if (typeof G === 'undefined' || !G || !Array.isArray(G.party) || !G.party.length) {
+      return { id: 'none', name: 'ยังไม่มีสายใยธาตุ', atkMult: 1, defMult: 1, desc: 'จัดสัตว์คู่ใจเข้าทีม ๒–๓ ตัวเพื่อปลดล็อกโบนัสธาตุ' };
+    }
+    const elems = G.party.map(p => { const sid = p && (p.species || p.speciesId); return (typeof SPECIES !== 'undefined' && sid && SPECIES[sid] && SPECIES[sid].elem) || (p && p.elem) || 'พสุธา'; });
+    const counts = {};
+    elems.forEach(e => { counts[e] = (counts[e] || 0) + 1; });
+    const uniqueCount = Object.keys(counts).length;
+    const maxSame = Math.max.apply(null, Object.values(counts));
+    if (G.party.length >= 3 && uniqueCount >= 3) {
+      return { id: 'tri_balance', name: '⚖️ ไตรธาตุสมดุล', atkMult: 1.08, defMult: 0.90, desc: 'ทีม ๓ ธาตุต่างกัน: +8% โจมตี และลดดาเมจที่ได้รับ -10%' };
+    }
+    if (maxSame >= 2) {
+      const dom = Object.keys(counts).find(k => counts[k] === maxSame) || '';
+      return { id: 'elem_res', name: `✨ พ้องธาตุ${dom}`, atkMult: 1.10, defMult: 1.0, desc: `มีสัตว์ธาตุ${dom} ${maxSame} ตัวในทีม: +10% พลังโจมตีทั้งทีม` };
+    }
+    return { id: 'solo', name: '🌱 คู่หูเริ่มต้น', atkMult: 1.03, defMult: 1.0, desc: 'เพิ่มสมาชิกให้ครบ ๓ ตัวเพื่อปลดล็อก พ้องธาตุ หรือ ไตรธาตุสมดุล' };
+  }
+
+  function getMasteryList() {
+    const g = ensureP82State() || {};
+    const codexCount = (g.codex && Array.isArray(g.codex.caught)) ? g.codex.caught.length : 0;
+    const govCount = Array.isArray(g.defeatedGovs) ? g.defeatedGovs.length : 0;
+    const allPets = (Array.isArray(g.party) ? g.party : []).concat(Array.isArray(g.box) ? g.box : []);
+    const evoCount = allPets.filter(p => { const sid = p && (p.species || p.speciesId); return (typeof SPECIES !== 'undefined' && sid && SPECIES[sid] && Number(SPECIES[sid].stage || 1) >= 3); }).length;
+    const maxLv = allPets.reduce((m, p) => Math.max(m, Number(p.lv || 1)), 1);
+    const maxBond = allPets.reduce((m, p) => Math.max(m, getPetBondLv(p)), 1);
+    const chests = Array.isArray(g.openedChests) ? g.openedChests.length : Number(g.chestsOpened || 0);
+    const silver = Number(g.silver || 0);
+    const wins = Number(g.p82TotalWins || g.himmapanWins || 0);
+    const rematches = Number(g.p82RematchWins || 0);
+    const deliveries = Number(g.deliveryCount || 0);
+    const shamans = Number(g.shamanDoneCount || 0);
+
+    return [
+      { id: 'm_win5',     title: 'นักรบอโยธยา',        desc: 'ชนะศึกในหิมพานต์ ๕ ครั้ง',         cur: wins,        req: 5,     reward: 600 },
+      { id: 'm_codex15',  title: 'นักสำรวจหิมพานต์',    desc: 'บันทึกสมุดภาพสัตว์ ๑๕ สายพันธุ์',   cur: codexCount,  req: 15,    reward: 1000 },
+      { id: 'm_codex50',  title: 'ปราชญ์หิมพานต์',       desc: 'บันทึกสมุดภาพสัตว์ ๕๐ สายพันธุ์',   cur: codexCount,  req: 50,    reward: 2500 },
+      { id: 'm_gov4',     title: 'ผู้พิชิต ๔ หัวเมือง',   desc: 'ปราบเจ้าเมืองครบ ๔ นคร',           cur: govCount,    req: 4,     reward: 1800 },
+      { id: 'm_gov10',    title: 'จอมทัพ ๑๐ นคร',       desc: 'ปราบเจ้าเมืองครบ ๑๐ นคร',          cur: govCount,    req: 10,    reward: 4500 },
+      { id: 'm_silver10k',title: 'เศรษฐีพดด้วง',        desc: 'สะสมเงินพดด้วงถึง ๑๐,๐๐๐ พดด้วง',  cur: silver,      req: 10000, reward: 1500 },
+      { id: 'm_evo3',     title: 'ผู้ปลุกสายเลือดเทพ',    desc: 'มีสัตว์วิวัฒน์ขั้น ๓ ในครอบครอง ๓ ตัว', cur: evoCount,    req: 3,     reward: 2000 },
+      { id: 'm_lv40',     title: 'คู่หูระดับตำนาน',      desc: 'ฝึกสัตว์คู่ใจถึง Lv.40',            cur: maxLv,       req: 40,    reward: 2200 },
+      { id: 'm_bond3',    title: 'สายใยแน่นแฟ้น',       desc: 'พัฒนาสายใยคู่หูถึงระดับ ๓',        cur: maxBond,     req: 3,     reward: 1200 },
+      { id: 'm_bond5',    title: 'จิตวิญญาณเป็นหนึ่ง',   desc: 'พัฒนาสายใยคู่หูถึงระดับ ๕ (สูงสุด)', cur: maxBond,     req: 5,     reward: 3500 },
+      { id: 'm_chest5',   title: 'นักล่าลายแทงสมบัติ',   desc: 'เปิดหีบสมบัติลับ ๕ หีบ (หรือทำเควสพ่อหมอ/ส่งของ ๕ ครั้ง)', cur: chests + deliveries + shamans, req: 5, reward: 1200 },
+      { id: 'm_rematch3', title: 'ราชันย์ลานประลองซ้ำ',  desc: 'ชนะศึกประลองเจ้าเมืองซ้ำ ๓ ครั้ง',   cur: rematches,   req: 3,     reward: 3000 }
+    ];
+  }
+
+  function getClaimedMasteryCount() {
+    const g = ensureP82State();
+    return g ? Object.keys(g.p82MasteryClaimed).filter(k => g.p82MasteryClaimed[k]).length : 0;
+  }
+
+  function getUnclaimedMasteryCount() {
+    const g = ensureP82State();
+    if (!g) return 0;
+    return getMasteryList().filter(m => m.cur >= m.req && !g.p82MasteryClaimed[m.id]).length;
+  }
+
+  // Hook calcDamage for Companion Bond + Mastery Medal + Element Team Synergy
+  function wrapCalcDamage() {
+    if (typeof window.calcDamage !== 'function' || window.calcDamage.__p82Wrapped) return;
+    const origCalc = window.calcDamage;
+    const wrapped = function (atkUnit, defUnit, power, elem, pierce) {
+      let res = origCalc.apply(this, arguments);
+      try {
+        const syn = getTeamSynergy();
+        const medals = getClaimedMasteryCount();
+        const isAllyAtk = atkUnit && (atkUnit.side === 'ally' || atkUnit.isAlly || (typeof B !== 'undefined' && B && Array.isArray(B.allies) && B.allies.indexOf(atkUnit) !== -1));
+        const isAllyDef = defUnit && (defUnit.side === 'ally' || defUnit.isAlly || (typeof B !== 'undefined' && B && Array.isArray(B.allies) && B.allies.indexOf(defUnit) !== -1));
+        let mult = 1.0;
+        if (isAllyAtk) {
+          const bondLv = getPetBondLv(atkUnit.ref || atkUnit);
+          const bondMult = 1 + (bondLv - 1) * 0.03; // up to +12%
+          const medalMult = 1 + medals * 0.01;      // up to +12%
+          mult = (syn.atkMult || 1) * bondMult * medalMult;
+        } else if (isAllyDef) {
+          const medalDef = Math.max(0.88, 1 - medals * 0.008);
+          mult = (syn.defMult || 1) * medalDef;
+        }
+        if (typeof res === 'number') {
+          res = Math.max(1, Math.round(res * mult));
+        } else if (res && typeof res.dmg === 'number') {
+          res.dmg = Math.max(1, Math.round(res.dmg * mult));
+        }
+      } catch (e) {}
+      return res;
+    };
+    wrapped.__p82Wrapped = true;
+    window.calcDamage = wrapped;
+  }
+
+  // Hook endBattle to award Bond EXP + Rematch Bonus Silver
+  function wrapEndBattle() {
+    if (typeof window.endBattle !== 'function' || window.endBattle.__p82Wrapped) return;
+    const origEnd = window.endBattle;
+    const wrapped = function (won) {
+      const _isGovBattle = (typeof B !== 'undefined' && B && B.cfg && String(B.cfg.kind || '').toLowerCase() === 'governor');
+      const wasRematch = !!window.__p82ActiveRematchPort && _isGovBattle;
+      const rematchPort = wasRematch ? window.__p82ActiveRematchPort : null;
+      window.__p82ActiveRematchPort = null;
+      const res = origEnd.apply(this, arguments);
+      try {
+        const g = ensureP82State();
+        if (won && g) {
+          g.p82TotalWins = Number(g.p82TotalWins || 0) + 1;
+          const gain = wasRematch ? 2 : 1;
+          let leveledName = '';
+          (g.party || []).forEach(p => {
+            const before = getPetBondLv(p);
+            p.p82BondExp = Number(p.p82BondExp || 0) + gain;
+            const after = getPetBondLv(p);
+            if (after > before) {
+              const _sid = p && (p.species || p.speciesId);
+              leveledName = (typeof SPECIES !== 'undefined' && _sid && SPECIES[_sid] && SPECIES[_sid].name) || (p && p.name) || 'คู่หู';
+            }
+          });
+          if (wasRematch) {
+            g.p82RematchWins = Number(g.p82RematchWins || 0) + 1;
+            const bonusSilver = 450 + (rematchPort && typeof getGovernorLv === 'function' ? getGovernorLv(rematchPort) * 18 : 300);
+            g.silver = Number(g.silver || 0) + bonusSilver;
+            if (typeof updateHUD === 'function') updateHUD();
+            if (typeof showToast === 'function') showToast(`🏆 ชนะศึกประลองเจ้าเมืองซ้ำ! โบนัส +${bonusSilver} พดด้วง & +2 สายใยคู่หู`);
+          } else if (leveledName && typeof showToast === 'function') {
+            showToast(`💖 สายใยคู่หูของ ${leveledName} เลื่อนระดับแล้ว!`);
+          }
+          if (typeof saveGame === 'function') saveGame(true);
+        }
+      } catch (e) {}
+      return res;
+    };
+    wrapped.__p82Wrapped = true;
+    window.endBattle = wrapped;
+  }
+
+  function openMasteryTrialModal(initialTab) {
+    const g = ensureP82State();
+    if (!g || typeof window.openModal !== 'function') return;
+    let activeTab = initialTab || 'mastery';
+
+    function render() {
+      const list = getMasteryList();
+      const claimedCount = getClaimedMasteryCount();
+      const syn = getTeamSynergy();
+      const beatenGovs = Array.isArray(g.defeatedGovs) ? g.defeatedGovs : [];
+
+      const tabsHtml = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+          <button type="button" data-p82-tab="mastery" class="btn-secondary" style="padding:7px 4px;font-size:12px;${activeTab==='mastery'?'border-color:#f6c85f;background:rgba(246,200,95,0.22);color:#fff2b2;font-weight:800;':''}">🏆 ความสำเร็จ (${claimedCount}/12)</button>
+          <button type="button" data-p82-tab="bond" class="btn-secondary" style="padding:7px 4px;font-size:12px;${activeTab==='bond'?'border-color:#f472b6;background:rgba(244,114,182,0.22);color:#fbcfe8;font-weight:800;':''}">💖 สายใย & ธาตุ</button>
+          <button type="button" data-p82-tab="rematch" class="btn-secondary" style="padding:7px 4px;font-size:12px;${activeTab==='rematch'?'border-color:#fb923c;background:rgba(251,146,60,0.22);color:#fed7aa;font-weight:800;':''}">⚔️ ประลองซ้ำ (${beatenGovs.length})</button>
+        </div>
+      `;
+
+      let bodyHtml = '';
+      if (activeTab === 'mastery') {
+        bodyHtml = `
+          <div style="padding:8px 10px;border-radius:10px;background:rgba(246,200,95,0.12);border:1px solid rgba(246,200,95,0.35);margin-bottom:8px;font-size:12px;color:#fef3c7;">
+            โบนัสเหรียญเกียรติยศถาวร: <strong>+${claimedCount}% ATK / +${(claimedCount*0.8).toFixed(1)}% ป้องกัน</strong> (ปลดล็อกแล้ว ${claimedCount}/12)
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;max-height:52vh;overflow-y:auto;padding-right:2px;">
+            ${list.map(m => {
+              const done = m.cur >= m.req;
+              const claimed = !!g.p82MasteryClaimed[m.id];
+              const pct = Math.min(100, Math.round((m.cur / m.req) * 100));
+              return `
+                <div style="padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.62);border:1px solid ${claimed?'rgba(74,222,128,0.45)':(done?'rgba(250,204,21,0.7)':'rgba(255,255,255,0.12)')};">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <div>
+                      <div style="font-size:13px;font-weight:800;color:#fef08a;">${claimed?'✅ ':'🏅 '}${m.title}</div>
+                      <div style="font-size:11px;color:#cbd5e1;">${m.desc} (${Math.min(m.cur, m.req)}/${m.req})</div>
+                    </div>
+                    ${claimed
+                      ? '<span style="font-size:11px;color:#86efac;font-weight:700;white-space:nowrap;">รับแล้ว</span>'
+                      : (done
+                        ? `<button type="button" data-p82-claim="${m.id}" class="btn-primary" style="padding:5px 10px;font-size:11px;white-space:nowrap;">รับ +${m.reward}</button>`
+                        : `<span style="font-size:11px;color:#94a3b8;white-space:nowrap;">+${m.reward} พดด้วง</span>`)}
+                  </div>
+                  <div style="height:5px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden;margin-top:6px;">
+                    <div style="height:100%;width:${pct}%;background:${claimed?'#4ade80':'linear-gradient(90deg,#f59e0b,#fde047)'};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (activeTab === 'bond') {
+        const party = Array.isArray(g.party) ? g.party : [];
+        bodyHtml = `
+          <div style="padding:10px;border-radius:10px;background:rgba(139,92,246,0.16);border:1px solid rgba(196,181,253,0.4);margin-bottom:10px;">
+            <div style="font-size:13px;font-weight:800;color:#ede9fe;">${syn.name}</div>
+            <div style="font-size:11.5px;color:#ddd6fe;margin-top:2px;">${syn.desc}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow-y:auto;">
+            ${party.length ? party.map(p => {
+              const _sid = p && (p.species || p.speciesId);
+              const sp = (typeof SPECIES !== 'undefined' && _sid && SPECIES[_sid]) || {};
+              const lv = getPetBondLv(p);
+              const exp = Number(p.p82BondExp || 0);
+              const nextReq = lv < 5 ? BOND_THRESHOLDS[lv] : BOND_THRESHOLDS[4];
+              const pct = lv >= 5 ? 100 : Math.min(100, Math.round((exp / nextReq) * 100));
+              const bonus = (lv - 1) * 3;
+              return `
+                <div style="padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.62);border:1px solid rgba(244,114,182,0.35);display:flex;align-items:center;gap:10px;">
+                  ${sp.img ? `<img src="${sp.img}" style="width:46px;height:46px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,0.3);" alt="" />` : ''}
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <strong style="font-size:13px;color:#fce7f3;">${sp.name || p.name || 'คู่หู'} (Lv.${p.lv || 1})</strong>
+                      <span style="font-size:11px;color:#f9a8d4;font-weight:800;">💖 ระดับ ${lv}/5</span>
+                    </div>
+                    <div style="font-size:11px;color:#cbd5e1;">โบนัสสายใย: <strong>+${bonus}% ATK</strong> • ธาตุ${sp.elem || 'พสุธา'} (${lv>=5?'เต็มขั้น!':`${exp}/${nextReq} ศึก`})</div>
+                    <div style="height:5px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden;margin-top:5px;">
+                      <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#ec4899,#f472b6);"></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div style="text-align:center;color:#94a3b8;padding:18px;font-size:12px;">ยังไม่มีสัตว์คู่ใจในทีม</div>'}
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div style="padding:8px 10px;border-radius:10px;background:rgba(251,146,60,0.14);border:1px solid rgba(251,146,60,0.4);margin-bottom:8px;font-size:12px;color:#ffedd5;">
+            ท้าดวลเจ้าเมืองที่เคยปราบแล้วได้ทุกเมื่อ เพื่อฟาร์ม <strong>+50% พดด้วงโบนัส</strong> และ <strong>+2 สายใยคู่หู</strong> ต่อศึก! (ชนะสะสม: ${g.p82RematchWins} ครั้ง)
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;max-height:48vh;overflow-y:auto;">
+            ${beatenGovs.length ? beatenGovs.map(pid => {
+              const port = (typeof PORTS !== 'undefined' && PORTS[pid]) || null;
+              if (!port || !port.gov) return '';
+              const glv = typeof getGovernorLv === 'function' ? getGovernorLv(pid) : 20;
+              return `
+                <div style="padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.62);border:1px solid rgba(251,146,60,0.35);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <div style="font-size:13px;font-weight:800;color:#fed7aa;">🏯 ${port.gov.name}</div>
+                    <div style="font-size:11px;color:#cbd5e1;">${port.name} • Lv.${glv} • โบนัส +${450 + glv * 18} พดด้วง</div>
+                  </div>
+                  <button type="button" data-p82-rematch="${pid}" class="btn-primary" style="padding:6px 12px;font-size:12px;white-space:nowrap;">⚔️ ประลองซ้ำ</button>
+                </div>
+              `;
+            }).join('') : '<div style="text-align:center;color:#94a3b8;padding:20px;font-size:12px;">ปราบเจ้าเมืองอย่างน้อย ๑ นครก่อน เพื่อปลดล็อกลานประลองซ้ำครับ</div>'}
+          </div>
+        `;
+      }
+
+      window.openModal('🏆 ความสำเร็จ • สายใยคู่หู • ลานประลองซ้ำ', tabsHtml + bodyHtml);
+      const body = document.getElementById('modal-body');
+      if (!body) return;
+      body.querySelectorAll('[data-p82-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { activeTab = btn.getAttribute('data-p82-tab'); render(); });
+      });
+      body.querySelectorAll('[data-p82-claim]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mid = btn.getAttribute('data-p82-claim');
+          const item = getMasteryList().find(x => x.id === mid);
+          if (!item || item.cur < item.req || g.p82MasteryClaimed[mid]) return;
+          g.p82MasteryClaimed[mid] = true;
+          g.silver = Number(g.silver || 0) + item.reward;
+          if (typeof SFX !== 'undefined' && SFX.win) SFX.win();
+          if (typeof updateHUD === 'function') updateHUD();
+          if (typeof saveGame === 'function') saveGame(true);
+          if (typeof showToast === 'function') showToast(`🏆 รับรางวัล "${item.title}": +${item.reward} พดด้วง & +1% บัฟถาวร!`);
+          render();
+        });
+      });
+      body.querySelectorAll('[data-p82-rematch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-p82-rematch');
+          if (typeof window.challengeGovernor === 'function') {
+            window.__p82ActiveRematchPort = pid;
+            if (typeof closeModal === 'function') closeModal();
+            window.challengeGovernor(pid);
+            if (!(typeof B !== 'undefined' && B && B.cfg && B.cfg.kind === 'governor')) window.__p82ActiveRematchPort = null;
+          }
+        });
+      });
+    }
+    render();
+  }
+
+  // Inject entry button cleanly into openSettingsModal
+  function wrapSettings() {
+    if (typeof window.openSettingsModal !== 'function' || window.openSettingsModal.__p82Wrapped) return;
+    const orig = window.openSettingsModal;
+    const wrapped = function () {
+      const res = orig.apply(this, arguments);
+      try {
+        const body = document.getElementById('modal-body');
+        if (body && !body.querySelector('#p82-mastery-btn')) {
+          const unclaimed = getUnclaimedMasteryCount();
+          const btn = document.createElement('button');
+          btn.id = 'p82-mastery-btn';
+          btn.type = 'button';
+          btn.className = 'btn-secondary';
+          btn.style.cssText = 'width:100%;margin-top:8px;border-color:#f6c85f;color:#fef08a;background:linear-gradient(135deg,rgba(180,83,9,0.35),rgba(124,58,237,0.32));font-weight:800;';
+          btn.textContent = unclaimed > 0
+            ? `🏆 ความสำเร็จ • สายใย • ลานประลองซ้ำ (รับได้ ${unclaimed} รางวัล!)`
+            : '🏆 ความสำเร็จ • สายใยคู่หู • ลานประลองเจ้าเมืองซ้ำ';
+          btn.addEventListener('click', () => openMasteryTrialModal('mastery'));
+          body.insertBefore(btn, body.firstChild);
+        }
+      } catch (e) {}
+      return res;
+    };
+    wrapped.__p82Wrapped = true;
+    window.openSettingsModal = wrapped;
+  }
+
+  window.openMasteryTrialModal = openMasteryTrialModal;
+  window.__p82GetTeamSynergy = getTeamSynergy;
+  window.__p82GetPetBondLv = getPetBondLv;
+
+  function bootP82() {
+    wrapCalcDamage();
+    wrapEndBattle();
+    wrapSettings();
+  }
+  bootP82();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', bootP82);
+  }
+  setTimeout(bootP82, 200);
+})();
+
+
+// =========================================================================
+// PHASE 83 (v172): UNIVERSAL LEAD PET + ANIMATED FOLLOWER + STAGE 1-3 SPRITE SYNC
+// - Every creature (Party OR Box) can be set as Lead & Follow in 1 tap
+// - 5 tailored locomotion styles: fly / slither / swim / hop / stride + facing flip + dust/sparkle puffs
+// - Guarantees Stage 1 / 2 / 3 unique HD sprite sync immediately on boot & after evolution
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__p83Loaded) return;
+  window.__p83Loaded = true;
+
+  // 1. Ensure every species has an explicit stage (1/2/3) & synced HD sprite in spriteImgs
+  function ensureAllSpeciesSpritesSynced() {
+    if (typeof SPECIES === 'undefined' || !SPECIES) return 0;
+    const fixStage3 = ['pet_naga_samut', 'pet_kumpa_sila', 'pet_suwan_makara'];
+    let count = 0;
+    const ids = Object.keys(SPECIES);
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const sp = SPECIES[id];
+      if (!sp) continue;
+      if (!sp.stage) {
+        sp.stage = (fixStage3.includes(id) || id.startsWith('evo_') || id.startsWith('ur_')) ? 3 : 1;
+      }
+      if (sp.img && typeof spriteImgs !== 'undefined' && spriteImgs) {
+        const cur = spriteImgs[id];
+        if (!cur || cur.src !== sp.img) {
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = sp.img;
+          spriteImgs[id] = im;
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+  window.__p83SyncSprites = ensureAllSpeciesSpritesSynced;
+
+  // 2. Classify locomotion style for ANY species (Stage 1, 2, or 3)
+  function getFollowerAnimStyle(speciesId) {
+    const id = String(speciesId || '').toLowerCase();
+    const sp = (typeof SPECIES !== 'undefined' && SPECIES && SPECIES[speciesId]) ? SPECIES[speciesId] : null;
+    const name = sp && sp.name ? sp.name : '';
+    const elem = sp && sp.elem ? sp.elem : '';
+    if (/(kruta|garuda|hong|kinnaree|karavek|hawk|kai_fa|hasdiling|nok|paksa|sakun|thep_paksa)/.test(id) || /(ครุฑ|หงส์|กินรี|การเวก|เหยี่ยว|ไก่ฟ้า|หัสดีลิงค์|นก|ปักษา)/.test(name)) {
+      return 'fly';
+    }
+    if (/(naga|cobra|hera|makara|maninmangkorn|suwan_makara)/.test(id) || /(นาค|งู|เหรา|มกร)/.test(name)) {
+      return 'slither';
+    }
+    if (/(shark|chalam|ray|matcha|muek|tao_thale|pu_sila|crab|croc|kumpa|waree)/.test(id) || /(ฉลาม|กระเบน|มัจฉา|หมึก|เต่า|ปู|จระเข้|กุมภา|วารี)/.test(name) || elem === 'วารี' && /(ปลา|สมุทร|ทะเล)/.test(name)) {
+      return 'swim';
+    }
+    if (/(ueng_ang|khangkhok|matchanu|wanorn|kai_jae)/.test(id) || /(อึ่งอ่าง|คางคก|มัจฉานุ|วานร|ไก่แจ้)/.test(name)) {
+      return 'hop';
+    }
+    return 'stride';
+  }
+  window.getFollowerAnimStyle = getFollowerAnimStyle;
+
+  // 3. Universal 1-Tap "Set as Lead & Follow" (works for BOTH Party and Box pets!)
+  function setAnyPetAsLead(uid) {
+    if (typeof G === 'undefined' || !G) return false;
+    ensureAllSpeciesSpritesSynced();
+    const party = G.party || [];
+    const box = G.box || [];
+    const pIdx = party.findIndex(x => x && x.uid === uid);
+    if (pIdx >= 0) {
+      if (pIdx > 0) {
+        party.unshift(party.splice(pIdx, 1)[0]);
+      }
+      const lead = party[0];
+      const sp = (typeof SPECIES !== 'undefined' && SPECIES[lead.species]) || {};
+      try { if (typeof SFX !== 'undefined' && SFX.click) SFX.click(); } catch (e) {}
+      try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+      try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+      try { if (typeof showToast === 'function') showToast(`🐾 ตั้ง "${lead.nickname || sp.name || lead.species}" เป็นตัวหลักเดินตามแล้ว!`); } catch (e) {}
+      try { if (typeof openTeamSkillModal === 'function') openTeamSkillModal('pets', uid); } catch (e) {}
+      return true;
+    }
+    const bIdx = box.findIndex(x => x && x.uid === uid);
+    if (bIdx >= 0) {
+      const picked = box.splice(bIdx, 1)[0];
+      const maxPets = (typeof RANKS !== 'undefined' && RANKS[G.rankIdx] && RANKS[G.rankIdx].maxPets) ? RANKS[G.rankIdx].maxPets : 3;
+      if (party.length >= maxPets && party.length > 0) {
+        const displaced = party.pop();
+        box.splice(bIdx, 0, displaced);
+      }
+      party.unshift(picked);
+      const sp = (typeof SPECIES !== 'undefined' && SPECIES[picked.species]) || {};
+      try { if (typeof SFX !== 'undefined' && SFX.click) SFX.click(); } catch (e) {}
+      try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+      try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+      try { if (typeof showToast === 'function') showToast(`🐾 เรียก "${picked.nickname || sp.name || picked.species}" จากคอกมาเป็นตัวหลักเดินตามแล้ว!`); } catch (e) {}
+      try { if (typeof openTeamSkillModal === 'function') openTeamSkillModal('pets', uid); } catch (e) {}
+      return true;
+    }
+    return false;
+  }
+  window.setAnyPetAsLead = setAnyPetAsLead;
+
+  // 4. Follower Motion Puffs & Animated Draw Engine
+  const _puffs = [];
+  let _lastPx = null, _lastPy = null, _faceDir = 1, _puffTick = 0;
+
+  function drawAnimatedFollower(lead, pcx, pcy, petSz) {
+    if (typeof ctx === 'undefined' || !ctx || !lead) return;
+    ensureAllSpeciesSpritesSynced();
+    const img = (typeof spriteImgs !== 'undefined' && spriteImgs) ? spriteImgs[lead.species] : null;
+    const t = (typeof animT !== 'undefined') ? animT : (performance.now() * 0.001);
+    const isMoving = (typeof vis !== 'undefined' && vis && vis.moving > 0);
+    const style = getFollowerAnimStyle(lead.species);
+
+    // Track facing smoothly from movement or vis.petFacing
+    if (typeof vis !== 'undefined' && vis) {
+      if (_lastPx !== null) {
+        const dx = vis.px - _lastPx;
+        if (Math.abs(dx) > 0.008) _faceDir = dx < 0 ? -1 : 1;
+      }
+      if (vis.petFacing === 'left') _faceDir = -1;
+      else if (vis.petFacing === 'right') _faceDir = 1;
+      _lastPx = vis.px;
+      _lastPy = vis.py;
+    }
+
+    // Spawn subtle locomotion puffs while walking
+    if (isMoving) {
+      _puffTick++;
+      if (_puffTick % 9 === 0 && _puffs.length < 14) {
+        _puffs.push({
+          x: pcx - _faceDir * (petSz * 0.18),
+          y: pcy - (style === 'fly' ? petSz * 0.35 : 2),
+          r: style === 'swim' ? 2.6 : 3.2,
+          life: 1.0,
+          style
+        });
+      }
+    }
+
+    // Render active follower puffs
+    for (let i = _puffs.length - 1; i >= 0; i--) {
+      const pf = _puffs[i];
+      pf.life -= 0.045;
+      pf.y -= pf.style === 'swim' ? 0.55 : 0.25;
+      pf.r += 0.12;
+      if (pf.life <= 0) { _puffs.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = pf.life * 0.48;
+      if (pf.style === 'fly') ctx.fillStyle = '#fde68a';
+      else if (pf.style === 'swim') ctx.fillStyle = '#bae6fd';
+      else ctx.fillStyle = '#e7e5e4';
+      ctx.beginPath();
+      ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Compute tailored motion parameters per archetype
+    let offsetY = 0, offsetX = 0, rot = 0, sx = 1, sy = 1, skewX = 0;
+    if (style === 'fly') {
+      const flap = Math.sin(t * (isMoving ? 7.2 : 3.8));
+      offsetY = -9 - flap * (isMoving ? 5.2 : 3.4);
+      rot = isMoving ? (_faceDir * 0.09 + flap * 0.05) : flap * 0.03;
+      sx = 1 + flap * 0.055;
+      sy = 1 - flap * 0.045;
+    } else if (style === 'slither') {
+      const wave = Math.sin(t * (isMoving ? 8.0 : 3.2));
+      offsetX = wave * (isMoving ? 3.8 : 1.5);
+      offsetY = isMoving ? -Math.abs(wave) * 2.4 : Math.sin(t * 2.4) * 1.1;
+      skewX = wave * (isMoving ? 0.14 : 0.055);
+      sx = 1 + Math.abs(wave) * 0.04;
+      sy = 1 - Math.abs(wave) * 0.03;
+    } else if (style === 'swim') {
+      const glide = Math.sin(t * (isMoving ? 6.2 : 2.8));
+      offsetY = -4 - glide * (isMoving ? 4.0 : 2.2);
+      rot = glide * (isMoving ? 0.09 : 0.04);
+      sx = 1 + glide * 0.045;
+      sy = 1 - glide * 0.04;
+    } else if (style === 'hop') {
+      const bounce = Math.sin(t * (isMoving ? 7.4 : 2.6));
+      const hop = isMoving ? Math.abs(bounce) * 9.5 : Math.abs(bounce) * 2.0;
+      offsetY = -hop;
+      rot = isMoving ? bounce * 0.08 : 0;
+      sx = isMoving ? (hop < 2 ? 1.12 : 0.93) : (1 + Math.sin(t * 2.6) * 0.03);
+      sy = isMoving ? (hop < 2 ? 0.88 : 1.09) : (1 - Math.sin(t * 2.6) * 0.03);
+    } else {
+      // 'stride' (quadruped / bipedal walking & trotting)
+      const step = Math.sin(t * (isMoving ? 7.0 : 2.5));
+      const hop = isMoving ? Math.abs(step) * 5.2 : 0;
+      offsetY = isMoving ? -hop : Math.sin(t * 2.5) * 1.1;
+      rot = isMoving ? step * 0.085 : 0;
+      sx = isMoving ? (1 + Math.abs(step) * 0.055) : (1 - Math.sin(t * 2.5) * 0.025);
+      sy = isMoving ? (1 - Math.abs(step) * 0.045) : (1 + Math.sin(t * 2.5) * 0.03);
+    }
+
+    // Dynamic ground shadow (shrinks when higher off the ground)
+    const lift = Math.max(0, -offsetY);
+    const shScale = Math.max(0.58, 1 - lift * 0.028);
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath();
+    ctx.ellipse(pcx + offsetX * 0.4, pcy + 2, petSz * 0.30 * shScale, petSz * 0.12 * shScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (img && img.complete && img.naturalWidth > 0) {
+      const drawSz = Math.max(40, petSz);
+      ctx.save();
+      ctx.translate(pcx + offsetX, pcy + 4 + offsetY);
+      if (skewX) ctx.transform(1, 0, skewX, 1, 0, 0);
+      ctx.rotate(rot);
+      ctx.scale(_faceDir * sx, sy);
+      ctx.drawImage(img, -drawSz / 2, -drawSz, drawSz, drawSz);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.translate(pcx, pcy - petSz * 0.38 + offsetY);
+      ctx.fillStyle = '#f0c259';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(10, petSz * 0.22), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  window.__p83DrawFollower = drawAnimatedFollower;
+
+  // 5. Wrap pushHeroAndPetDrawables cleanly (keeps wagon + hero + dust intact, upgrades pet follower!)
+  if (typeof window.pushHeroAndPetDrawables === 'function' && !window.pushHeroAndPetDrawables.__p83Wrapped) {
+    const _origPush = window.pushHeroAndPetDrawables;
+    const wrappedPush = function (drawables, cam) {
+      const beforeLen = drawables.length;
+      _origPush.apply(this, arguments);
+      // If riding wagon, do nothing (wagon hides pet)
+      if (typeof window.isRidingWagonActive === 'function' && window.isRidingWagonActive()) return;
+      const lead = (typeof G !== 'undefined' && G && G.party) ? G.party[0] : null;
+      if (!lead || !cam || typeof vis === 'undefined') return;
+      // Replace the follower drawable (y === vis.py + 0.78) with our species-animated follower
+      const targetY = vis.py + 0.78;
+      for (let i = beforeLen; i < drawables.length; i++) {
+        if (drawables[i] && Math.abs(drawables[i].y - targetY) < 0.001) {
+          const pcx = cam.ox + (vis.px + 0.5) * cam.tw;
+          const pcy = cam.oy + (vis.py + 0.84) * cam.th;
+          const petSz = (typeof getPetMapSize === 'function') ? getPetMapSize(lead.species) : 44;
+          drawables[i].fn = () => drawAnimatedFollower(lead, pcx, pcy, petSz);
+          break;
+        }
+      }
+    };
+    wrappedPush.__p83Wrapped = true;
+    window.pushHeroAndPetDrawables = wrappedPush;
+  }
+
+  // 6. Wrap evolvePet so newly evolved Stage 2 / Stage 3 sprites sync immediately
+  if (typeof window.evolvePet === 'function' && !window.evolvePet.__p83Wrapped) {
+    const _origEvo = window.evolvePet;
+    const wrappedEvo = function () {
+      const res = _origEvo.apply(this, arguments);
+      ensureAllSpeciesSpritesSynced();
+      return res;
+    };
+    wrappedEvo.__p83Wrapped = true;
+    window.evolvePet = wrappedEvo;
+  }
+
+  // 7. Inject "⭐ ตั้งเป็นตัวหลัก" button into Box (คอกสัตว์) modal cards (rAF-throttled)
+  function injectBoxLeadButtons() {
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const btns = body.querySelectorAll('button[onclick*="moveFromBox("]');
+    if (!btns || !btns.length) return;
+    btns.forEach(btn => {
+      if (btn.dataset.p83LeadAdded) return;
+      const oc = btn.getAttribute('onclick') || '';
+      const m = oc.match(/moveFromBox\(\s*['"]([^'"]+)['"]\s*\)/);
+      if (!m) return;
+      btn.dataset.p83LeadAdded = '1';
+      const uid = m[1];
+      const leadBtn = document.createElement('button');
+      leadBtn.className = 'mini-btn';
+      leadBtn.style.background = 'linear-gradient(135deg,#f59e0b,#fbbf24)';
+      leadBtn.style.color = '#1a1205';
+      leadBtn.style.fontWeight = '800';
+      leadBtn.style.marginLeft = '4px';
+      leadBtn.textContent = '⭐ ตั้งเป็นตัวหลัก';
+      leadBtn.setAttribute('onclick', `event.stopPropagation(); window.setAnyPetAsLead('${uid}')`);
+      if (btn.parentNode) btn.parentNode.insertBefore(leadBtn, btn.nextSibling);
+    });
+  }
+
+  function initP83Observer() {
+    ensureAllSpeciesSpritesSynced();
+    const body = document.getElementById('modal-body');
+    if (body && !body.__p83Obs && typeof MutationObserver !== 'undefined') {
+      let raf = 0;
+      body.__p83Obs = new MutationObserver(() => {
+        if (raf) return;
+        raf = (typeof requestAnimationFrame === 'function')
+          ? requestAnimationFrame(() => { raf = 0; injectBoxLeadButtons(); })
+          : setTimeout(() => { raf = 0; injectBoxLeadButtons(); }, 16);
+      });
+      body.__p83Obs.observe(body, { childList: true, subtree: false });
+    }
+    injectBoxLeadButtons();
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initP83Observer);
+    else initP83Observer();
+  }
+})();
+
+
+// =========================================================================
+// PHASE 84: POST-ENDING AYO1: TRANSFER HANDLER (PART 1 -> PART 2 TRAIPHUM)
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__phase84EndingTransfer) return;
+  window.__phase84EndingTransfer = true;
+
+  function fallbackCopy(box, code) {
+    try {
+      box.value = code;
+      box.style.display = 'block';
+      box.focus();
+      box.select();
+      if (document.execCommand) document.execCommand('copy');
+    } catch (e) {}
+  }
+
+  window.copyEndingAyo1Code = function () {
+    try {
+      if (typeof window.__p74ExportSaveCode !== 'function') {
+        if (typeof showToast === 'function') showToast('⚠️ ยังไม่พร้อมสร้างโค้ด AYO1:');
+        return;
+      }
+      if (typeof saveGame === 'function') saveGame(true);
+      const code = window.__p74ExportSaveCode();
+      const box = document.getElementById('p84-ayo1-box');
+      const st = document.getElementById('p84-ayo1-status');
+      if (box) {
+        box.value = code;
+        box.style.display = 'block';
+      }
+      const onCopied = () => {
+        if (st) {
+          st.style.display = 'block';
+          st.textContent = '✅ คัดลอกโค้ด AYO1: เรียบร้อย! นำไปวางในภาค ๒ (ตำนานไตรภูมิ) เพื่อพาสัตว์คู่หูและของพก ๓ ชิ้นข้ามภพได้เลย';
+        }
+        if (typeof showToast === 'function') showToast('⚖️ คัดลอกโค้ด AYO1: พร้อมส่งต่อสู่ภาค ๒ แล้ว!');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(onCopied).catch(() => {
+          if (box) fallbackCopy(box, code);
+          onCopied();
+        });
+      } else {
+        if (box) fallbackCopy(box, code);
+        onCopied();
+      }
+    } catch (e) {
+      if (typeof showToast === 'function') showToast('❌ สร้างโค้ดไม่สำเร็จ: ' + (e && e.message ? e.message : e));
+    }
+  };
+
+  window.downloadEndingAyo1Txt = function () {
+    try {
+      if (typeof window.__p74ExportSaveCode !== 'function') return;
+      if (typeof saveGame === 'function') saveGame(true);
+      const code = window.__p74ExportSaveCode();
+      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ayothaya_to_traiphum_AYO1.txt';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 300);
+      const st = document.getElementById('p84-ayo1-status');
+      if (st) {
+        st.style.display = 'block';
+        st.textContent = '💾 ดาวน์โหลดไฟล์ ayothaya_to_traiphum_AYO1.txt เรียบร้อยแล้ว!';
+      }
+      if (typeof showToast === 'function') showToast('💾 บันทึกไฟล์โค้ด AYO1: สำหรับภาค ๒ แล้ว!');
+    } catch (e) {
+      if (typeof showToast === 'function') showToast('❌ บันทึกไฟล์ไม่สำเร็จ');
+    }
+  };
+})();
+
+
+// =========================================================================
+// PHASE 86 (v175): 4-PILLAR MASTER POLISH
+// 1) Market Profit Advisor + 1-Tap Pet Stat Comparison
+// 2) 3v3 Combat Feel Popups + Governor Rematch Hard Mode / Boss Rush
+// 3) Codex Milestones (25% / 50% / 75% / 100%) with Permanent Bonuses
+// 4) Random Travel Encounters + Crisp Thai-Gold SVG Element/UI Icons
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__p86Loaded) return;
+  window.__p86Loaded = true;
+
+  function getG() {
+    try { if (typeof G !== 'undefined' && G) return G; } catch (e) {}
+    return (typeof window.G !== 'undefined' && window.G) ? window.G : null;
+  }
+  function getB() {
+    try { if (typeof B !== 'undefined' && B) return B; } catch (e) {}
+    return (typeof window.B !== 'undefined' && window.B) ? window.B : null;
+  }
+
+  // --- CRISP THAI-GOLD SVG ELEMENT & UI ICONS (0 KB network, retina sharp) ---
+  const P86_SVG = {
+    'พสุธา': '<svg class="p86-ico" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2"><path d="M3 19L10 7l4 6 3-4 4 10H3z" fill="rgba(217,119,6,0.22)"/></svg>',
+    'วารี':  '<svg class="p86-ico" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><path d="M12 3C8.5 8 6 11.2 6 14.5a6 6 0 0 0 12 0C18 11.2 15.5 8 12 3z" fill="rgba(56,189,248,0.22)"/></svg>',
+    'อัคคี': '<svg class="p86-ico" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.2"><path d="M12 2c2 4 6 6.2 6 11a6 6 0 1 1-12 0c0-2.8 1.5-5.3 3.5-7 .2 1.8 1 2.8 2 3.2C11.2 6.8 11.5 4.2 12 2z" fill="rgba(251,146,60,0.24)"/></svg>',
+    'เวหา':  '<svg class="p86-ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M4 14c4-6 10-8 16-8-2 6-5 10-11 11-2 .3-4-.8-5-3z" fill="rgba(52,211,153,0.22)"/></svg>',
+    'มนตรา': '<svg class="p86-ico" viewBox="0 0 24 24" fill="rgba(192,132,252,0.28)" stroke="#c084fc" stroke-width="2"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>',
+    'พฤกษา': '<svg class="p86-ico" viewBox="0 0 24 24" fill="rgba(74,222,128,0.25)" stroke="#4ade80" stroke-width="2"><path d="M5 19c2-9 8-14 15-14-1 9-6 14-15 14zm0 0l7-7"/></svg>',
+    crown:   '<svg class="p86-ico" viewBox="0 0 24 24" fill="rgba(251,191,36,0.28)" stroke="#fbbf24" stroke-width="2"><path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z"/></svg>',
+    sword:   '<svg class="p86-ico" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2"><path d="M14.5 4.5L19.5 9.5M4 20l4.5-1.5L19 8l-3-3L5.5 15.5 4 20z"/></svg>',
+    chest:   '<svg class="p86-ico" viewBox="0 0 24 24" fill="rgba(251,191,36,0.25)" stroke="#fbbf24" stroke-width="2"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 12h18M10 12v3h4v-3"/></svg>'
+  };
+  window.P86_SVG = P86_SVG;
+  function elemBadge(el) {
+    const ic = P86_SVG[el] || '';
+    return `<span class="p86-elem-tag">${ic}<span>${el || 'กายภาพ'}</span></span>`;
+  }
+
+  // --- STYLES ---
+  try {
+    const st = document.createElement('style');
+    st.id = 'p86-master-style';
+    st.textContent = `
+      .p86-ico { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+      .p86-elem-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: rgba(255,255,255,0.08); border: 1px solid rgba(251,191,36,0.3); }
+      .p86-card { margin: 8px 0; padding: 10px 11px; border-radius: 12px; background: linear-gradient(135deg, rgba(30,22,52,0.92), rgba(16,13,28,0.95)); border: 1px solid rgba(251,191,36,0.45); color: #fef3c7; }
+      .p86-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .p86-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: rgba(251,191,36,0.22); border: 1px solid rgba(251,191,36,0.6); color: #fde68a; }
+      .p86-btn { padding: 5px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid rgba(251,191,36,0.55); background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1c1205; }
+      .p86-btn-sec { padding: 5px 9px; border-radius: 9px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid rgba(192,132,252,0.55); background: rgba(124,58,237,0.26); color: #ede9fe; }
+      .p86-delta-up { color: #4ade80; font-weight: 800; }
+      .p86-delta-dn { color: #fb7185; font-weight: 800; }
+      .p86-milestone-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; margin-top: 8px; }
+      .p86-ms-item { padding: 7px 8px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); font-size: 11px; }
+      .p86-ms-item.claimed { border-color: rgba(74,222,128,0.55); background: rgba(16,185,129,0.12); }
+      .p86-ms-item.ready { border-color: #fbbf24; background: rgba(251,191,36,0.16); }
+      @keyframes p86Pop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); } 18% { opacity: 1; transform: translate(-50%, -8px) scale(1.06); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(0.98); } }
+      .p86-combat-pop { position: fixed; left: 50%; top: 34%; z-index: 95; pointer-events: none; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.85); animation: p86Pop 0.95s ease-out forwards; }
+      @keyframes p86Shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+      .p86-hit-shake { animation: p86Shake 0.22s ease; }
+      .p86-quick-fab { position: fixed; right: 10px; bottom: 86px; z-index: 42; display: flex; flex-direction: column; gap: 6px; }
+      .p86-fab-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fef3c7; background: linear-gradient(135deg, rgba(24,18,46,0.92), rgba(49,24,78,0.92)); border: 1px solid rgba(251,191,36,0.65); box-shadow: 0 4px 14px rgba(0,0,0,0.45); cursor: pointer; }
+    `;
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  // =========================================================================
+  // PILLAR 1A: MARKET TOP-PROFIT ADVISOR ("กำไรสูงสุด" + 1-CLICK ROUTE)
+  // =========================================================================
+  function getBestMarketDeals(portId) {
+    try {
+      if (typeof GOODS === 'undefined' || typeof PORTS === 'undefined' || typeof getPortPrice !== 'function') return [];
+      const portIds = Object.keys(PORTS);
+      const deals = [];
+      for (let i = 0; i < GOODS.length; i++) {
+        const g = GOODS[i];
+        const buy = getPortPrice(portId, g.id, false);
+        let bestDest = null, bestSell = 0;
+        for (let j = 0; j < portIds.length; j++) {
+          const pid = portIds[j];
+          if (pid === portId) continue;
+          const s = getPortPrice(pid, g.id, true);
+          if (s > bestSell) { bestSell = s; bestDest = PORTS[pid]; }
+        }
+        const profit = bestSell - buy;
+        deals.push({
+          goodId: g.id, goodName: g.name, buy, sell: bestSell, profit,
+          pct: buy > 0 ? Math.round((profit / buy) * 100) : 0,
+          destId: bestDest ? bestDest.id : '', destName: bestDest ? bestDest.name : '-'
+        });
+      }
+      deals.sort((a, b) => b.profit - a.profit);
+      return deals;
+    } catch (e) { return []; }
+  }
+  window.getBestMarketDeals = getBestMarketDeals;
+
+  function decorateMarketModal(portId) {
+    try {
+      const body = document.getElementById('modal-body');
+      if (!body || body.querySelector('.p86-market-advisor')) return;
+      const deals = getBestMarketDeals(portId || (typeof getCurrentPortId === 'function' ? getCurrentPortId() : 'ayothaya'));
+      if (!deals.length) return;
+      const top = deals[0];
+      const box = document.createElement('div');
+      box.className = 'p86-card p86-market-advisor';
+      box.innerHTML = `
+        <div class="p86-row">
+          <span class="p86-pill">${P86_SVG.crown} กำไรสูงสุดจากเมืองนี้</span>
+          <span style="font-size:11px;color:#4ade80;font-weight:800;">+${top.profit} พดด้วง/ชิ้น (+${top.pct}%)</span>
+        </div>
+        <div style="font-size:12.5px;margin-top:5px;line-height:1.45;">
+          ซื้อ <strong>${top.goodName}</strong> (${top.buy} พดด้วง) → ขายที่ <strong style="color:#fde047;">${top.destName}</strong> (${top.sell} พดด้วง)
+        </div>
+        <div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">
+          อันดับ ๒: ${deals[1] ? `${deals[1].goodName} → ${deals[1].destName} (+${deals[1].profit}/ชิ้น)` : '-'}
+        </div>
+      `;
+      const tabBar = body.querySelector('.tab-bar');
+      if (tabBar && tabBar.nextSibling) body.insertBefore(box, tabBar.nextSibling);
+      else body.prepend(box);
+    } catch (e) {}
+  }
+
+  if (typeof window.openMarketModal === 'function' && !window.openMarketModal.__p86Wrapped) {
+    const _origMarket = window.openMarketModal;
+    const wrapped = function (portId, tab) {
+      const safePort = portId || (typeof getCurrentPortId === 'function' ? getCurrentPortId() : 'ayothaya');
+      const args = Array.from(arguments);
+      args[0] = safePort;
+      const res = _origMarket.apply(this, args);
+      if (!tab || tab === 'goods') setTimeout(() => decorateMarketModal(safePort), 0);
+      return res;
+    };
+    wrapped.__p86Wrapped = true;
+    window.openMarketModal = wrapped;
+  }
+
+  // =========================================================================
+  // PILLAR 1B: 1-TAP PET STAT COMPARISON MODAL
+  // =========================================================================
+  function openP86CompareModal(boxIdx) {
+    const G = getG();
+    if (!G || !Array.isArray(G.box) || !G.box[boxIdx]) return;
+    const cand = G.box[boxIdx];
+    const spC = (typeof SPECIES !== 'undefined' && SPECIES[cand.species || cand.speciesId]) || {};
+    const party = Array.isArray(G.party) ? G.party : [];
+
+    function fmtDelta(a, b) {
+      const d = (a || 0) - (b || 0);
+      if (d > 0) return `<span class="p86-delta-up">▲+${d}</span>`;
+      if (d < 0) return `<span class="p86-delta-dn">▼${d}</span>`;
+      return '<span style="color:#94a3b8;">=0</span>';
+    }
+
+    const rows = party.map((m, idx) => {
+      const spM = (typeof SPECIES !== 'undefined' && SPECIES[m.species || m.speciesId]) || {};
+      return `
+        <div class="p86-card" style="padding:8px 10px;">
+          <div class="p86-row">
+            <div><strong>ช่อง ${idx + 1}: ${m.name || spM.name || 'คู่หู'}</strong> <span style="font-size:11px;color:#cbd5e1;">Lv.${m.lv || 1}</span> ${elemBadge(spM.elem)}</div>
+            <button class="p86-btn" onclick="window.__p86SwapBoxToParty(${boxIdx}, ${idx})">สลับแทนตัวนี้</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;font-size:11px;">
+            <div>HP ${fmtDelta(cand.maxHp || cand.hp, m.maxHp || m.hp)}</div>
+            <div>ATK ${fmtDelta(cand.atk, m.atk)}</div>
+            <div>DEF ${fmtDelta(cand.def, m.def)}</div>
+            <div>SPD ${fmtDelta(cand.spd, m.spd)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (typeof window.openModal === 'function') {
+      window.openModal('⚖️ เทียบสเตตัสก่อนสลับเข้าทีม', `
+        <div class="p86-card" style="border-color:#38bdf8;">
+          <div class="p86-row">
+            <strong>${cand.name || spC.name || 'สัตว์ในคลัง'} (Lv.${cand.lv || 1})</strong>
+            ${elemBadge(spC.elem)}
+          </div>
+          <div style="font-size:11.5px;color:#e2e8f0;margin-top:4px;">
+            HP ${cand.maxHp || cand.hp || 0} • ATK ${cand.atk || 0} • DEF ${cand.def || 0} • SPD ${cand.spd || 0}
+          </div>
+        </div>
+        ${rows || '<p style="font-size:12px;color:#cbd5e1;">ยังไม่มีสัตว์ในทีมหลัก</p>'}
+      `);
+    }
+  }
+  window.openP86CompareModal = openP86CompareModal;
+
+  window.__p86SwapBoxToParty = function (boxIdx, partyIdx) {
+    try {
+      const G = getG();
+      if (!G || !G.box || !G.party || !G.box[boxIdx] || !G.party[partyIdx]) return;
+      const tmp = G.party[partyIdx];
+      G.party[partyIdx] = G.box[boxIdx];
+      G.box[boxIdx] = tmp;
+      if (typeof window.showToast === 'function') window.showToast(`🔄 สลับ ${G.party[partyIdx].name || 'คู่หู'} เข้าช่อง ${partyIdx + 1} สำเร็จ!`);
+      if (typeof window.closeModal === 'function') window.closeModal();
+    } catch (e) {}
+  };
+
+  // =========================================================================
+  // PILLAR 2: 3v3 COMBAT FEEL VFX + GOVERNOR REMATCH HARD MODE / BOSS RUSH
+  // =========================================================================
+  function spawnCombatBanner(text, bgCss) {
+    try {
+      if (typeof document === 'undefined') return;
+      const el = document.createElement('div');
+      el.className = 'p86-combat-pop';
+      el.style.background = bgCss;
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => { try { el.remove(); } catch (e) {} }, 980);
+      const bp = document.getElementById('battle-panel');
+      if (bp) {
+        bp.classList.remove('p86-hit-shake');
+        void bp.offsetWidth;
+        bp.classList.add('p86-hit-shake');
+      }
+    } catch (e) {}
+  }
+
+  if (typeof window.calcDamage === 'function' && !window.calcDamage.__p86Wrapped) {
+    const _origCalc = window.calcDamage;
+    const wrappedCalc = function (atkUnit, defUnit, power, elem, pierce) {
+      let res = _origCalc.apply(this, arguments);
+      try {
+        const G = getG();
+        // Apply permanent Codex 50%/100% + Shrine temporary ATK blessing for player units
+        const curB = getB();
+        const isAlly = atkUnit && curB && Array.isArray(curB.allies) && curB.allies.includes(atkUnit);
+        const isDefAlly = defUnit && curB && Array.isArray(curB.allies) && curB.allies.includes(defUnit);
+        let bonusMult = 1.0;
+        if (G) {
+          const ms = Array.isArray(G.codexMilestones) ? G.codexMilestones : [];
+          if (isAlly) {
+            if (ms.includes(100)) bonusMult += 0.12;
+            else if (ms.includes(50)) bonusMult += 0.05;
+            if (G.p86ShrineBuff && G.p86ShrineBuff > 0) bonusMult += 0.15;
+          }
+          if (isDefAlly && ms.includes(50)) bonusMult *= 0.95;
+        }
+        const isAdv = typeof ELEM_ADV !== 'undefined' && elem && defUnit && ELEM_ADV[elem] === defUnit.elem;
+        if (typeof res === 'number') {
+          res = Math.max(1, Math.round(res * bonusMult));
+          if (isAdv) spawnCombatBanner(`🔥 ชนะธาตุ (${elem})! แรงพิเศษ`, 'linear-gradient(135deg,#ea580c,#f59e0b)');
+          else if (res >= 95) spawnCombatBanner('⚡ โจมตีหนักหน่วง!', 'linear-gradient(135deg,#7c3aed,#ec4899)');
+        } else if (res && typeof res.dmg === 'number') {
+          res.dmg = Math.max(1, Math.round(res.dmg * bonusMult));
+          if (res.isCrit || res.crit) spawnCombatBanner(`⚡ คริติคอล! ${res.dmg}`, 'linear-gradient(135deg,#d97706,#ef4444)');
+          else if (isAdv || (res.mult && res.mult > 1.05)) spawnCombatBanner(`🔥 ชนะธาตุ! ${res.dmg}`, 'linear-gradient(135deg,#ea580c,#f59e0b)');
+        }
+      } catch (e) {}
+      return res;
+    };
+    wrappedCalc.__p86Wrapped = true;
+    window.calcDamage = wrappedCalc;
+  }
+
+  function openHardModeArenaModal() {
+    const G = getG();
+    if (!G || typeof PORTS === 'undefined') return;
+    if (!Array.isArray(G.hardGovWins)) G.hardGovWins = [];
+    const defeated = Array.isArray(G.defeatedGovs) ? G.defeatedGovs : [];
+    const govPorts = Object.keys(PORTS).filter(id => PORTS[id] && PORTS[id].gov);
+    const listHtml = govPorts.map(pid => {
+      const p = PORTS[pid], g = p.gov;
+      const unlocked = defeated.includes(pid) || pid === 'ayothaya';
+      const cleared = G.hardGovWins.includes(pid);
+      const hardLv = (g.baseLv || 10) + 12;
+      return `
+        <div class="p86-card" style="padding:8px 10px;opacity:${unlocked ? 1 : 0.55};">
+          <div class="p86-row">
+            <div>
+              <div style="font-size:12.5px;font-weight:800;">${cleared ? '👑 ' : ''}${g.name} <span style="color:#fca5a5;">(ยาก Lv.${hardLv})</span></div>
+              <div style="font-size:10.5px;color:#cbd5e1;">${p.name} • ${elemBadge(g.elem)} • รางวัล 2× พดด้วง</div>
+            </div>
+            ${unlocked
+              ? `<button class="p86-btn" onclick="window.__p86StartHardGov('${pid}')">${cleared ? 'ท้าซ้ำ' : 'ท้าประลอง ⚔️'}</button>`
+              : '<span style="font-size:10.5px;color:#94a3b8;">ชนะระดับปกติก่อน</span>'}
+          </div>
+        </div>
+      `;
+    }).join('');
+    if (typeof window.openModal === 'function') {
+      window.openModal('⚔️ สังเวียนเจ้าเมืองระดับยาก (Rematch Hard Mode)', `
+        <div class="p86-card" style="border-color:#f87171;">
+          <div class="p86-row">
+            <span class="p86-pill">${P86_SVG.sword} พิชิตระดับยากแล้ว ${G.hardGovWins.length}/${govPorts.length} นคร</span>
+          </div>
+          <div style="font-size:11.5px;color:#fecaca;margin-top:4px;">เจ้าเมืองระดับยากมีพลังชีวิต 1.6× และโจมตี 1.35× ชนะรับเงินศึก 2 เท่าและมงกุฎเกียรติยศ!</div>
+        </div>
+        <div style="max-height:52vh;overflow-y:auto;">${listHtml}</div>
+      `);
+    }
+  }
+  window.openHardModeArenaModal = openHardModeArenaModal;
+
+  window.__p86StartHardGov = function (portId) {
+    try {
+      const G = getG();
+      const port = typeof PORTS !== 'undefined' && PORTS[portId];
+      if (!G || !port || !port.gov || typeof window.startBattle !== 'function') return;
+      const g = port.gov;
+      const hardLv = (g.baseLv || 10) + 12;
+      const bossHp = Math.round((240 + hardLv * 24) * 1.6);
+      const bossAtk = Math.round((24 + hardLv * 2.6) * 1.35);
+      const bossDef = Math.round((16 + hardLv * 1.8) * 1.25);
+      if (typeof window.closeModal === 'function') window.closeModal();
+      window.__p86ActiveHardPort = portId;
+      window.startBattle({
+        title: `⚔️ [ระดับยาก] ${g.name}`,
+        canCapture: false,
+        rewardSilver: Math.round((180 + hardLv * 28) * 2),
+        rewardExp: Math.round((140 + hardLv * 22) * 1.8),
+        enemies: [{
+          id: 'hard_' + (g.id || portId), name: `[ยาก] ${g.name}`, img: g.img, elem: g.elem || 'พสุธา',
+          lv: hardLv, hp: bossHp, maxHp: bossHp, mp: 120, maxMp: 120,
+          side: 'enemy', statuses: {}, evading: false,
+          atk: bossAtk, def: bossDef, spd: 18 + Math.floor(hardLv / 2), isBoss: true,
+          skills: ['ram', 'royal_roar', 'stone_hide']
+        }]
+      });
+    } catch (e) {}
+  };
+
+  // Record Hard Mode win & decrement Shrine buff on endBattle
+  if (typeof window.endBattle === 'function' && !window.endBattle.__p86Wrapped) {
+    const _origEnd = window.endBattle;
+    const wrappedEnd = function (won) {
+      const G = getG();
+      let hardReward = false;
+      try {
+        if (won && window.__p86ActiveHardPort && G) {
+          if (!Array.isArray(G.hardGovWins)) G.hardGovWins = [];
+          if (!G.hardGovWins.includes(window.__p86ActiveHardPort)) G.hardGovWins.push(window.__p86ActiveHardPort);
+          hardReward = true;
+        }
+        window.__p86ActiveHardPort = null;
+        if (G && G.p86ShrineBuff > 0) G.p86ShrineBuff--;
+        // Codex 75% passive: restore 25% MP after winning battle
+        if (won && G && Array.isArray(G.codexMilestones) && G.codexMilestones.includes(75) && Array.isArray(G.party)) {
+          G.party.forEach(p => { if (p && p.maxMp) p.mp = Math.min(p.maxMp, (p.mp || 0) + Math.round(p.maxMp * 0.25)); });
+        }
+      } catch (e) {}
+      const ret = _origEnd.apply(this, arguments);
+      if (hardReward && typeof window.showToast === 'function') {
+        try { window.showToast('👑 พิชิตเจ้าเมืองระดับยากสำเร็จ! บันทึกมงกุฎเกียรติยศแล้ว!'); } catch (e) {}
+      }
+      return ret;
+    };
+    wrappedEnd.__p86Wrapped = true;
+    window.endBattle = wrappedEnd;
+  }
+
+  // =========================================================================
+  // PILLAR 3: CODEX MILESTONES (25% / 50% / 75% / 100%)
+  // =========================================================================
+  const CODEX_MILESTONES = [
+    { pct: 25,  title: 'นักสำรวจหิมพานต์',      catchBonus: 8,  silver: 500,  desc: 'จับสัตว์ +8% ถาวร • +500 พดด้วง' },
+    { pct: 50,  title: 'ปราชญ์สัตว์วิเศษ',       catchBonus: 15, silver: 1200, desc: 'จับสัตว์ +15% ถาวร • เครื่องราง ATK/DEF +5%' },
+    { pct: 75,  title: 'ราชันย์แห่งพงไพร',       catchBonus: 22, silver: 2500, desc: 'จับสัตว์ +22% ถาวร • ฟื้น MP 25% หลังศึก' },
+    { pct: 100, title: 'ตำนานผู้พิชิตหิมพานต์',   catchBonus: 35, silver: 5000, desc: 'จับสัตว์ +35% ถาวร • ตราประทับทอง (+12% ATK)' }
+  ];
+  window.CODEX_MILESTONES = CODEX_MILESTONES;
+
+  function getCodexCatchBonus() {
+    const G = getG();
+    const claimed = (G && Array.isArray(G.codexMilestones)) ? G.codexMilestones : [];
+    let best = 0;
+    CODEX_MILESTONES.forEach(m => { if (claimed.includes(m.pct) && m.catchBonus > best) best = m.catchBonus; });
+    return best;
+  }
+  window.getCodexCatchBonus = getCodexCatchBonus;
+
+  window.__p86ClaimCodexMilestone = function (pct) {
+    const G = getG();
+    if (!G || typeof SPECIES === 'undefined') return;
+    if (!G.codex) G.codex = { seen: [], caught: [], claimed: [] };
+    if (!Array.isArray(G.codexMilestones)) G.codexMilestones = [];
+    const total = Object.keys(SPECIES).length || 1;
+    const curPct = Math.round((G.codex.caught.length / total) * 100);
+    const ms = CODEX_MILESTONES.find(x => x.pct === pct);
+    if (!ms || curPct < pct || G.codexMilestones.includes(pct)) return;
+    G.codexMilestones.push(pct);
+    G.silver = (G.silver || 0) + ms.silver;
+    G.codexTitle = ms.title;
+    G.codexCatchBonus = getCodexCatchBonus();
+    if (typeof window.showToast === 'function') window.showToast(`🏆 ปลดล็อกสมุดภาพ ${pct}%: "${ms.title}" (+${ms.silver} พดด้วง)!`);
+    if (typeof window.openCodexModal === 'function') window.openCodexModal();
+  };
+
+  function decorateCodexMilestones() {
+    try {
+      const G = getG();
+      const body = document.getElementById('modal-body');
+      if (!G || !body || body.querySelector('.p86-codex-box') || typeof SPECIES === 'undefined') return;
+      if (!G.codex) G.codex = { seen: [], caught: [], claimed: [] };
+      if (!Array.isArray(G.codexMilestones)) G.codexMilestones = [];
+      const total = Object.keys(SPECIES).length || 1;
+      const caught = G.codex.caught.length;
+      const curPct = Math.min(100, Math.round((caught / total) * 100));
+
+      const items = CODEX_MILESTONES.map(m => {
+        const isClaimed = G.codexMilestones.includes(m.pct);
+        const isReady = !isClaimed && curPct >= m.pct;
+        return `
+          <div class="p86-ms-item ${isClaimed ? 'claimed' : (isReady ? 'ready' : '')}">
+            <div class="p86-row">
+              <strong>${m.pct}% • ${m.title}</strong>
+              ${isClaimed ? '<span style="color:#4ade80;font-weight:800;">✓ รับแล้ว</span>'
+                : (isReady ? `<button class="p86-btn" style="padding:2px 7px;font-size:10px;" onclick="window.__p86ClaimCodexMilestone(${m.pct})">รับรางวัล</button>`
+                : `<span style="color:#94a3b8;font-size:10px;">${curPct}/${m.pct}%</span>`)}
+            </div>
+            <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">${m.desc}</div>
+          </div>
+        `;
+      }).join('');
+
+      const box = document.createElement('div');
+      box.className = 'p86-card p86-codex-box';
+      box.innerHTML = `
+        <div class="p86-row">
+          <span class="p86-pill">${P86_SVG.crown} รางวัลสะสมสมุดภาพ (${curPct}%)</span>
+          <span style="font-size:11px;color:#fde68a;">โบนัสจับสัตว์ถาวร +${getCodexCatchBonus()}%</span>
+        </div>
+        <div class="p86-milestone-grid">${items}</div>
+      `;
+      body.prepend(box);
+    } catch (e) {}
+  }
+
+  if (typeof window.openCodexModal === 'function' && !window.openCodexModal.__p86Wrapped) {
+    const _origCodex = window.openCodexModal;
+    const wrappedCodex = function () {
+      const res = _origCodex.apply(this, arguments);
+      setTimeout(decorateCodexMilestones, 0);
+      return res;
+    };
+    wrappedCodex.__p86Wrapped = true;
+    window.openCodexModal = wrappedCodex;
+  }
+
+  // =========================================================================
+  // PILLAR 4: RANDOM TRAVEL ENCOUNTERS (พ่อค้าเร่ลับ / ศาลเจ้าที่ / หีบสมบัติลายรดน้ำ)
+  // =========================================================================
+  let lastEventTs = 0;
+  function triggerP86TravelEvent(force) {
+    const G = getG();
+    if (!G || typeof window.openModal !== 'function') return false;
+    if (!G.party || !G.party.length) {
+      if (force && typeof window.showToast === 'function') window.showToast('⚠️ รับสัตว์คู่ใจที่จวนเจ้าเมืองก่อนออกสำรวจเหตุการณ์ลับ!');
+      return false;
+    }
+    const now = Date.now();
+    const waitMs = 60000 - (now - lastEventTs);
+    if (lastEventTs > 0 && waitMs > 0) {
+      if (force && typeof window.showToast === 'function') window.showToast(`⏳ รออีก ${Math.ceil(waitMs / 1000)} วินาทีก่อนสำรวจเหตุการณ์ลับรอบถัดไป`);
+      return false;
+    }
+    if (!force && Math.random() > 0.25) return false;
+    lastEventTs = now;
+
+    const roll = Math.floor(Math.random() * 3);
+    if (roll === 0) {
+      // พ่อค้าเร่ลับ
+      window.openModal('🏮 เหตุการณ์สุ่ม: พ่อค้าเร่ลับกลางทาง', `
+        <div class="p86-card">
+          <p style="font-size:12.5px;line-height:1.5;">พ่อค้าเร่ลึกลับเปิดหีบไม้สักเสนอขาย <strong>ชุดสมุนไพรทิพย์ & บ่วงบาศเงิน</strong> ลดพิเศษ 40%!</p>
+          <div class="p86-row" style="margin-top:8px;">
+            <button class="p86-btn" onclick="window.__p86ResolveEvent('merchant')">ซื้อชุดพิเศษ (120 พดด้วง)</button>
+            <button class="p86-btn-sec" onclick="closeModal()">เดินทางต่อ</button>
+          </div>
+        </div>
+      `);
+    } else if (roll === 1) {
+      // ศาลเจ้าที่ขอพร
+      window.openModal('⛩️ เหตุการณ์สุ่ม: ศาลเจ้าที่โบราณกลางป่า', `
+        <div class="p86-card">
+          <p style="font-size:12.5px;line-height:1.5;">ศาลเจ้าที่ลายกนกทองส่องประกายอบอุ่น หากไหว้ขอพรจะฟื้นฟู <strong>HP/MP เต็มทั้งทีม</strong> และรับ <strong>พรพลังโจมตี +15% นาน 3 ศึก</strong>!</p>
+          <div class="p86-row" style="margin-top:8px;">
+            <button class="p86-btn" onclick="window.__p86ResolveEvent('shrine')">🙏 ไหว้ขอพรศาลเจ้าที่ (ฟรี)</button>
+          </div>
+        </div>
+      `);
+    } else {
+      // หีบสมบัติลับลายรดน้ำ
+      const gold = 180 + Math.floor(Math.random() * 270);
+      window.__p86PendingGold = gold;
+      window.openModal('✨ เหตุการณ์สุ่ม: หีบสมบัติลับลายรดน้ำ', `
+        <div class="p86-card">
+          <div class="p86-row">${P86_SVG.chest} <strong>พบหีบสมบัติลายรดน้ำซ่อนอยู่ใต้พุ่มไม้!</strong></div>
+          <p style="font-size:12px;color:#fde68a;margin-top:6px;">ภายในบรรจุเงินพดด้วงโบราณจำนวน <strong>${gold} พดด้วง</strong></p>
+          <button class="p86-btn" style="margin-top:6px;" onclick="window.__p86ResolveEvent('chest')">เปิดรับสมบัติ ✨</button>
+        </div>
+      `);
+    }
+    return true;
+  }
+  window.triggerP86TravelEvent = triggerP86TravelEvent;
+
+  window.__p86ResolveEvent = function (kind) {
+    const G = getG();
+    if (!G) return;
+    if (kind === 'merchant') {
+      if ((G.silver || 0) < 120) {
+        if (typeof window.showToast === 'function') window.showToast('พดด้วงไม่พอ (ต้องใช้ 120 พดด้วง)');
+        return;
+      }
+      G.silver -= 120;
+      if (G.items) { G.items.potion = (G.items.potion || 0) + 3; G.items.rope_silver = (G.items.rope_silver || 0) + 2; }
+      if (typeof window.showToast === 'function') window.showToast('🏮 ซื้อชุดพ่อค้าเร่ลับสำเร็จ! (+3 ยาฟื้นฟู, +2 บ่วงบาศเงิน)');
+    } else if (kind === 'shrine') {
+      if (Array.isArray(G.party)) {
+        G.party.forEach(p => { if (p) { p.hp = p.maxHp || p.hp; p.mp = p.maxMp || p.mp; } });
+      }
+      G.p86ShrineBuff = 3;
+      if (typeof window.showToast === 'function') window.showToast('⛩️ ฟื้นฟู HP/MP เต็มทั้งทีม + รับพร ATK +15% (3 ศึก)!');
+    } else if (kind === 'chest') {
+      const gold = window.__p86PendingGold || 250;
+      G.silver = (G.silver || 0) + gold;
+      if (typeof window.showToast === 'function') window.showToast(`✨ เปิดหีบสมบัติลายรดน้ำ รับ +${gold} พดด้วง!`);
+    }
+    if (typeof window.closeModal === 'function') window.closeModal();
+  };
+
+  // Add subtle compact quick-access buttons for Hard Mode Arena & Travel Event Discovery
+  function mountP86QuickFab() {
+    if (typeof document === 'undefined' || document.getElementById('p86QuickFab')) return;
+    const host = document.getElementById('app') || document.body;
+    const wrap = document.createElement('div');
+    wrap.id = 'p86QuickFab';
+    wrap.className = 'p86-quick-fab';
+    wrap.innerHTML = `
+      <button class="p86-fab-btn" title="สังเวียนเจ้าเมืองระดับยาก" onclick="window.openHardModeArenaModal()">${P86_SVG.sword}<span>สังเวียนยาก</span></button>
+      <button class="p86-fab-btn" title="สำรวจเหตุการณ์สุ่มระหว่างทาง" onclick="window.triggerP86TravelEvent(true)">${P86_SVG.chest}<span>เหตุการณ์ลับ</span></button>
+    `;
+    host.appendChild(wrap);
+  }
+
+  // Sync Quick FAB visibility (hide on Start Screen & Battle Screen)
+  function syncP86FabVisibility() {
+    try {
+      const fab = document.getElementById('p86QuickFab');
+      if (!fab) return;
+      const startEl = document.getElementById('start-screen');
+      const battleEl = document.getElementById('battle-screen');
+      const startVis = startEl && !startEl.classList.contains('hidden') && getComputedStyle(startEl).display !== 'none';
+      const battleVis = battleEl && (battleEl.classList.contains('active') || getComputedStyle(battleEl).display !== 'none');
+      const G = getG();
+      const hasParty = !!(G && Array.isArray(G.party) && G.party.length > 0);
+      fab.style.display = (!startVis && !battleVis && hasParty) ? 'flex' : 'none';
+    } catch (e) {}
+  }
+  window.__p86SyncFab = syncP86FabVisibility;
+
+  // Fix waree_raja (hp 154) -> kochasri (hp 146) evolution stat drop at runtime (without touching frozen game_core.js)
+  try {
+    if (typeof SPECIES !== 'undefined' && SPECIES.kochasri && SPECIES.waree_raja && SPECIES.kochasri.hp < SPECIES.waree_raja.hp) {
+      SPECIES.kochasri.hp = SPECIES.waree_raja.hp + 12; // 166 HP
+    }
+  } catch (e) {}
+
+  // Inject "⚖️ เทียบ" button onto Box cards inside Party/Box modal
+  function injectBoxCompareButtons() {
+    try {
+      const body = document.getElementById('modal-body');
+      const G = getG();
+      if (!body || !G || !Array.isArray(G.box) || !G.box.length) return;
+      const swapBtns = body.querySelectorAll('button[onclick*="moveFromBox"], button[onclick*="boxToParty"], button[onclick*="moveToParty"], button[onclick*="swapBox"]');
+      swapBtns.forEach(btn => {
+        if (btn.dataset.p86CmpAdded) return;
+        const oc = String(btn.getAttribute('onclick') || '');
+        let boxIdx = -1;
+        const mUid = oc.match(/moveFromBox\(['"]([^'"]+)['"]\)/);
+        if (mUid) {
+          boxIdx = G.box.findIndex(x => x && x.uid === mUid[1]);
+        } else {
+          const mNum = oc.match(/\((\d+)/);
+          if (mNum) boxIdx = parseInt(mNum[1], 10);
+        }
+        if (boxIdx < 0 || !G.box[boxIdx]) return;
+        btn.dataset.p86CmpAdded = '1';
+        const cmp = document.createElement('button');
+        cmp.className = 'p86-btn-sec';
+        cmp.style.marginLeft = '4px';
+        cmp.textContent = '⚖️ เทียบ';
+        cmp.setAttribute('onclick', `window.openP86CompareModal(${boxIdx})`);
+        btn.insertAdjacentElement('afterend', cmp);
+      });
+    } catch (e) {}
+  }
+
+  function bootP86V176() {
+    mountP86QuickFab();
+    syncP86FabVisibility();
+    setInterval(syncP86FabVisibility, 500);
+    const body = document.getElementById('modal-body');
+    if (body && typeof MutationObserver !== 'undefined' && !body.__p86CmpObs) {
+      let t = 0;
+      body.__p86CmpObs = new MutationObserver(() => {
+        if (t) return;
+        t = requestAnimationFrame(() => { t = 0; injectBoxCompareButtons(); });
+      });
+      body.__p86CmpObs.observe(body, { childList: true, subtree: false });
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootP86V176);
+    else bootP86V176();
+  }
 })();

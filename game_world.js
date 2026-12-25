@@ -1287,6 +1287,12 @@ window.p28BootV5 = function() {
             <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">เควสตัดสินสุดยอดแห่งเกาะหิมพานต์ • ต้องรวบรวม <b>ตราประทับครบทั้ง 3 ดวง</b> เพื่อปลุกจอมอสูร! (โบนัสครบ 3 ดวง +5,000 🪙)</div>
           </div>
         </div>
+        <div class="card" style="border-color:rgba(255,107,107,0.55);background:linear-gradient(135deg,rgba(48,14,22,0.92),rgba(20,10,24,0.95));margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:800;color:#ff9e9e;letter-spacing:0.3px;">💬 เสียงคำรามของจอมอสูรกุมภกรรณ</div>
+          <div style="font-size:12px;color:#ffe4e6;margin-top:4px;line-height:1.6;font-style:italic;">
+            “เจ้ามนุษย์ผู้โอหัง... เจ้าคิดว่าข้าคือศัตรูของโลกนี้อย่างนั้นหรือ? <b>หากเจ้าปราบข้าลงได้ พลังผนึกแห่งหิมพานต์จะขาดสะบั้น และสมดุลแห่งสามภพจะพังทลาย!</b> จงเตรียมรับผลกรรมที่จะตามมาเถิด!”
+          </div>
+        </div>
         <div class="card" style="border-color:${unlocked?'#6ef09a':'#a85454'};">
           <strong style="color:var(--gold);">🔮 ตราประทับหิมพานต์ (${seals}/3 ดวง)</strong>
           <div style="font-size:12px;margin-top:6px;line-height:1.65;">
@@ -1345,7 +1351,7 @@ window.p28BootV5 = function() {
             }
             if (typeof showCelebration === 'function') {
               showCelebration('👑 จอมวาณิชพิชิตหิมพานต์!', kImg,
-                `ท่านเอาชนะ <b>จอมอสูรกุมภกรรณ</b> สำเร็จ!<br>รับ <b>${(12000 + bonusAll3).toLocaleString()} พดด้วง</b>, <b>15 ชิ้นส่วนหิมพานต์</b>, <b>ผลึกอโนดาต ×1</b> และพลังถาวร <b>MAX HP +80, ATK +10, DEF +10</b>!<br><small style="color:#f3d6ff;">ปลดล็อกโหมด <b>New Game+ / จุติ</b> และการ์ดสรุปการผจญภัยแล้ว!</small>`);
+                `ท่านเอาชนะ <b>จอมอสูรกุมภกรรณ</b> สำเร็จ!<br><div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(48,12,24,0.75);border:1px solid rgba(255,123,123,0.45);color:#ffd6dc;font-size:12px;line-height:1.55;font-style:italic;">“ฮึ... เจ้าทำสำเร็จจนได้... แต่จงจำคำเตือนสุดท้ายของข้าไว้ เมื่อข้าสิ้นฤทธิ์ <b>สมดุลแห่งสามภพจะพังทลาย</b> รอยแยกมิติเบื้องบนและเบื้องล่างจะเปิดออกเพื่อดึงเจ้าไปชดใช้ในอีกไม่ช้า!”</div>รับ <b>${(12000 + bonusAll3).toLocaleString()} พดด้วง</b>, <b>15 ชิ้นส่วนหิมพานต์</b>, <b>ผลึกอโนดาต ×1</b> และพลังถาวร <b>MAX HP +80, ATK +10, DEF +10</b>!<br><small style="color:#f3d6ff;">ปลดล็อกโหมด <b>New Game+ / จุติ</b> และปุ่ม <b>ส่งต่อโค้ด AYO1: สู่ภาค ๒ (ตำนานไตรภูมิ)</b> แล้ว!</small>`);
             }
             if (typeof window.openAdventureSummaryModal === 'function') {
               setTimeout(() => window.openAdventureSummaryModal('kumbhakarna'), 650);
