@@ -31,7 +31,7 @@ window.PHASE10_ASSETS = {"pet_kathing_khwae": "data:image/webp;base64,UklGRlZdAA
     creatureKeys.forEach(k => { preloadMap[k] = A[k]; });
     Object.entries(preloadMap).forEach(([k, uri]) => {
       if (!uri) return;
-      const im = new Image();
+      const im = new Image(); im.decoding = 'async';
       im.src = uri;
       spriteImgs[k] = im;
     });
@@ -370,7 +370,7 @@ window.PHASE10_ASSETS = {"pet_kathing_khwae": "data:image/webp;base64,UklGRlZdAA
   }
   if (window.REGIONAL_NPC_SPRITES && window.REGIONAL_NPC_IMGS && A.npc_laplae_buatong) {
     window.REGIONAL_NPC_SPRITES.npc_laplae_buatong = A.npc_laplae_buatong;
-    const im = new Image();
+    const im = new Image(); im.decoding = 'async';
     im.src = A.npc_laplae_buatong;
     window.REGIONAL_NPC_IMGS.npc_laplae_buatong = im;
   }
@@ -560,8 +560,7 @@ window.PHASE10_ASSETS = {"pet_kathing_khwae": "data:image/webp;base64,UklGRlZdAA
     }, 60);
   }
 
-  console.log('[Phase 10] Installed 16 creatures, Secret City Laplae (Purple Mist + Yaksha Guardian), and 9 Regional Gear items!');
-})();
+  })();
 
 
 // === APPENDED_LAZY_ENDGAME_PATCHES ===

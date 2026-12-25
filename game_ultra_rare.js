@@ -8533,10 +8533,21 @@
     const host = document.getElementById('app') || document.body;
     const wrap = document.createElement('div');
     wrap.id = 'p86QuickFab';
-    wrap.className = 'p86-quick-fab';
+    wrap.className = 'p86-quick-fab p88-fab-collapsed';
+    let savedOpen = false;
+    try { savedOpen = localStorage.getItem('ayothaya_p88_fab_open') === '1'; } catch (e) {}
+    if (savedOpen) wrap.classList.remove('p88-fab-collapsed');
     wrap.innerHTML = `
-      <button class="p86-fab-btn" title="สังเวียนเจ้าเมืองระดับยาก" onclick="window.openHardModeArenaModal()">${P86_SVG.sword}<span>สังเวียนยาก</span></button>
-      <button class="p86-fab-btn" title="สำรวจเหตุการณ์สุ่มระหว่างทาง" onclick="window.triggerP86TravelEvent(true)">${P86_SVG.chest}<span>เหตุการณ์ลับ</span></button>
+      <div class="p88-fab-drawer" id="p88FabDrawer">
+        <button class="p86-fab-btn" title="สลับทีมยกชุด 3 ช่อง (1 แตะ)" onclick="window.openP88PresetModal()"><span>⚡ สลับทีม</span></button>
+        <button class="p86-fab-btn" title="ฟื้นฟูเลือด/MP ทั้งทีมใน 1 แตะ" onclick="window.p89QuickHealParty(false)"><span>💚 ฟื้นทั้งทีม</span></button>
+        <button class="p86-fab-btn" title="คู่มือธาตุ & แก๊งสายฮา 5 สาย" onclick="window.openP89QuickGuide()"><span>🧭 คู่มือธาตุ</span></button>
+        <button class="p86-fab-btn" title="สังเวียนเจ้าเมืองระดับยาก" onclick="window.openHardModeArenaModal()">${P86_SVG.sword}<span>สังเวียนยาก</span></button>
+        <button class="p86-fab-btn" title="สำรวจเหตุการณ์สุ่มระหว่างทาง" onclick="window.triggerP86TravelEvent(true)">${P86_SVG.chest}<span>เหตุการณ์ลับ</span></button>
+      </div>
+      <button id="p88FabToggle" class="p86-fab-btn p88-fab-toggle" title="พับ/กางเมนูลัด" onclick="window.toggleP88QuickFab()">
+        <span id="p88FabToggleIcon">${savedOpen ? '✕ พับ' : '☰ ลัด'}</span>
+      </button>
     `;
     host.appendChild(wrap);
   }
@@ -8544,6 +8555,7 @@
   // Sync Quick FAB visibility (hide on Start Screen & Battle Screen)
   function syncP86FabVisibility() {
     try {
+      if (document.hidden) return;
       const fab = document.getElementById('p86QuickFab');
       if (!fab) return;
       const startEl = document.getElementById('start-screen');
@@ -8613,4 +8625,1314 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootP86V176);
     else bootP86V176();
   }
+})();
+
+
+// =========================================================================
+// PHASE 88 (v177): BOSS TELEGRAPH & 50% PHASE 2 + 3-SLOT TEAM PRESETS + COLLAPSIBLE FAB
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__p88Loaded) return;
+  window.__p88Loaded = true;
+
+  function p88GetG() {
+    if (window.G) return window.G;
+    try { return (0, eval)('typeof G !== "undefined" ? G : null'); } catch (e) { return null; }
+  }
+  function p88GetB() {
+    if (window.B) return window.B;
+    try { return (0, eval)('typeof B !== "undefined" ? B : null'); } catch (e) { return null; }
+  }
+  function p88GetSpecies() {
+    if (window.SPECIES) return window.SPECIES;
+    try { return (0, eval)('typeof SPECIES !== "undefined" ? SPECIES : {}'); } catch (e) { return {}; }
+  }
+
+  // --- A. STYLES FOR TELEGRAPH, PHASE 2, TEAM PRESETS & COLLAPSIBLE FAB ---
+  try {
+    const st = document.createElement('style');
+    st.id = 'p88-style';
+    st.textContent = `
+      .p88-fab-drawer { display: flex; flex-direction: column; gap: 6px; transition: opacity .18s ease, transform .18s ease; }
+      .p86-quick-fab.p88-fab-collapsed .p88-fab-drawer { display: none !important; }
+      .p88-fab-toggle {
+        background: linear-gradient(135deg, rgba(24,20,42,.92), rgba(15,12,28,.96)) !important;
+        border: 1px solid rgba(251,191,36,.6) !important;
+        color: #fde68a !important;
+        padding: 6px 10px !important;
+        font-size: 11px !important;
+        font-weight: 800 !important;
+      }
+      @keyframes p88WarnPulse {
+        0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,.65); border-color: rgba(251,113,133,.95); }
+        50% { box-shadow: 0 0 0 7px rgba(244,63,94,0); border-color: rgba(253,224,71,.95); }
+      }
+      .p88-telegraph-banner {
+        margin: 6px 0;
+        padding: 7px 10px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(127,29,29,.92), rgba(69,10,10,.95));
+        border: 1.5px solid #fb7185;
+        color: #fff1f2;
+        font-size: 12px;
+        line-height: 1.35;
+        animation: p88WarnPulse 1.3s infinite;
+      }
+      .p88-telegraph-banner strong { color: #fde047; }
+      .p88-phase2-pill {
+        display: inline-block;
+        margin-left: 5px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        background: linear-gradient(135deg, #dc2626, #f59e0b);
+        color: #fff;
+      }
+      .p88-counter-hint {
+        outline: 2px solid #fde047 !important;
+        box-shadow: 0 0 12px rgba(253,224,71,.6) !important;
+      }
+      .p88-preset-card {
+        border-radius: 12px;
+        padding: 10px;
+        margin-bottom: 8px;
+        background: rgba(255,255,255,.06);
+        border: 1px solid rgba(251,191,36,.32);
+      }
+      .p88-preset-hdr {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        margin-bottom: 6px;
+      }
+      .p88-preset-pets {
+        display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; font-size: 11px; color: #e2e8f0;
+      }
+      .p88-pet-chip {
+        padding: 2px 7px; border-radius: 999px;
+        background: rgba(15,23,42,.75); border: 1px solid rgba(148,163,184,.35);
+      }
+      .p88-preset-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+      .p88-btn-pri {
+        flex: 1; padding: 6px 10px; border-radius: 8px; border: none; cursor: pointer;
+        background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1c1205;
+        font-size: 12px; font-weight: 800;
+      }
+      .p88-btn-sec {
+        padding: 6px 10px; border-radius: 8px; cursor: pointer;
+        background: rgba(255,255,255,.08); border: 1px solid rgba(251,191,36,.45);
+        color: #fde68a; font-size: 12px; font-weight: 700;
+      }
+    `;
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  // Collapsible Quick FAB toggle
+  window.toggleP88QuickFab = function () {
+    const fab = document.getElementById('p86QuickFab');
+    if (!fab) return;
+    const collapsed = fab.classList.toggle('p88-fab-collapsed');
+    const ic = document.getElementById('p88FabToggleIcon');
+    if (ic) ic.textContent = collapsed ? '☰ ลัด' : '✕ พับ';
+    try { localStorage.setItem('ayothaya_p88_fab_open', collapsed ? '0' : '1'); } catch (e) {}
+  };
+
+  // --- B. BOSS 50% PHASE 2 & 1-TURN ULTIMATE TELEGRAPH ENGINE ---
+  const BOSS_RE = /เจ้าเมือง|บอส|กุมภกรรณ|ราชา|พญา|จอม|สมิงไพร|ขุนพล|แม่ทัพ|อสูร/;
+  function isBossUnit(enemy, B) {
+    if (!enemy) return false;
+    if (B && B.cfg && (B.cfg.isBoss || B.cfg.type === 'governor' || B.cfg.hardMode || B.cfg.governorId)) return true;
+    if (BOSS_RE.test(String(enemy.name || ''))) return true;
+    if ((enemy.maxHp || 0) >= 280) return true;
+    return false;
+  }
+  window.__p88IsBossUnit = isBossUnit;
+
+  function pickBossUltimate(enemy) {
+    const isP2 = !!enemy.__p88Phase2;
+    const elem = enemy.elem || 'อัคคี';
+    const map = {
+      'อัคคี': { name: isP2 ? 'เพลิงโลกันตร์สะเทือนภพ' : 'เพลิงพิโรธเจ้าเมือง', elem: 'อัคคี', status: 'burn', isAoe: true, power: isP2 ? 1.55 : 1.32 },
+      'วารี':  { name: isP2 ? 'มหาคลื่นกลืนสมุทร' : 'คลื่นสึนามิพิโรธ', elem: 'วารี', status: 'slow', isAoe: true, power: isP2 ? 1.50 : 1.28 },
+      'เวหา':  { name: isP2 ? 'พายุสายฟ้าทลายนภา' : 'วายุเฉือนทั้งทัพ', elem: 'เวหา', status: 'bleed', isAoe: true, power: isP2 ? 1.52 : 1.30 },
+      'พสุธา': { name: isP2 ? 'ธรณีพิโรธถล่มนคร' : 'ศิลาถล่มปฐพี', elem: 'พสุธา', status: 'stun', isAoe: true, power: isP2 ? 1.52 : 1.30 }
+    };
+    return map[elem] || { name: isP2 ? 'มหาอาคมทลายทัพ (เฟส ๒)' : 'อาคมพิฆาตทั้งทีม', elem, status: 'burn', isAoe: true, power: isP2 ? 1.55 : 1.30 };
+  }
+
+  function evaluateBossTurn(enemy, B, hooks) {
+    if (!enemy || !B || !isBossUnit(enemy, B)) return { handled: false };
+    const allies = (B.allies || []).filter(u => u && u.hp > 0);
+    if (!allies.length) return { handled: false };
+
+    // 1. Stun interrupts telegraphed charge!
+    if (enemy.statuses && enemy.statuses.stun && enemy.__p88Telegraph) {
+      const brokenName = enemy.__p88Telegraph.name;
+      enemy.__p88Telegraph = null;
+      if (hooks.setLog) hooks.setLog(`💥 ${enemy.name} ติดมึนงง! ขัดจังหวะท่าไม้ตาย "${brokenName}" สำเร็จ!`);
+      if (hooks.toast) hooks.toast(`💥 ขัดจังหวะ "${brokenName}" สำเร็จ!`);
+      return { handled: false }; // let core handle stun skip
+    }
+
+    // 2. Check 50% HP Phase 2 Shift (triggers once when HP <= 50%)
+    const hpRatio = (enemy.hp || 0) / Math.max(1, enemy.maxHp || 1);
+    if (!enemy.__p88Phase2 && enemy.hp > 0 && hpRatio <= 0.50) {
+      enemy.__p88Phase2 = true;
+      enemy.atk = Math.round((enemy.atk || 20) * 1.18);
+      enemy.mp = Math.min(enemy.maxMp || 100, (enemy.mp || 0) + 25);
+      if (enemy.statuses) { delete enemy.statuses.slow; delete enemy.statuses.burn; }
+      const ult = pickBossUltimate(enemy);
+      enemy.__p88Telegraph = ult;
+      enemy.__p88TurnCount = 0;
+      if (hooks.sfxAlert) hooks.sfxAlert();
+      if (hooks.setLog) hooks.setLog(`🔥 ${enemy.name} เข้าสู่เฟส ๒ (<50% HP)! พลังโจมตี +18% และชาร์จท่าไม้ตาย "${ult.name}" เทิร์นหน้า! (รีบกดป้องกัน/ฟื้นฟู!)`);
+      if (hooks.toast) hooks.toast(`🔥 ${enemy.name} เข้าสู่เฟส ๒! เตือนท่าไม้ตาย "${ult.name}" เทิร์นหน้า!`);
+      return { handled: true, action: 'phase2_telegraph', ult };
+    }
+
+    // 3. If boss charged last turn -> UNLEASH TELEGRAPHED ULTIMATE with Guard Counterplay!
+    if (enemy.__p88Telegraph) {
+      const ult = enemy.__p88Telegraph;
+      enemy.__p88Telegraph = null;
+      let guardedCount = 0;
+      allies.forEach(t => {
+        const isGuarded = !!(t.evading || t.guarding || (t.statuses && t.statuses.def_up));
+        const mult = isGuarded ? 0.55 : 1.0; // -45% damage reward for tactical guard/buff!
+        if (isGuarded) guardedCount++;
+        if (hooks.dealHit) {
+          hooks.dealHit(enemy, t, ult.power * mult, ult.elem, false, isGuarded ? null : ult.status, isGuarded ? 0 : 0.45);
+        } else {
+          const raw = Math.max(8, Math.round(((enemy.atk || 25) * ult.power - (t.def || 10) * 0.45) * mult));
+          t.hp = Math.max(0, t.hp - raw);
+        }
+      });
+      if (hooks.setLog) {
+        hooks.setLog(guardedCount > 0
+          ? `💥 ${enemy.name} ปล่อยท่าไม้ตาย "${ult.name}"! (🛡️ ป้องกันทัน ${guardedCount} ตัว ลดดาเมจ -45%!)`
+          : `💥 ${enemy.name} ปล่อยท่าไม้ตาย "${ult.name}" ถล่มทั้งทีม!`);
+      }
+      if (guardedCount > 0 && hooks.toast) hooks.toast(`🛡️ อ่านทางบอสขาด! ลดดาเมจท่าไม้ตาย -45% (${guardedCount} ตัว)`);
+      return { handled: true, action: 'unleash', ult, guardedCount };
+    }
+
+    // 4. Normal boss turn counter -> Telegraph every 2 turns in Phase 2, or every 3 turns in Phase 1
+    enemy.__p88TurnCount = (enemy.__p88TurnCount || 0) + 1;
+    const cadence = enemy.__p88Phase2 ? 2 : 3;
+    if (enemy.__p88TurnCount >= cadence) {
+      enemy.__p88TurnCount = 0;
+      const ult = pickBossUltimate(enemy);
+      enemy.__p88Telegraph = ult;
+      if (hooks.sfxAlert) hooks.sfxAlert();
+      if (hooks.setLog) hooks.setLog(`⚠️ ${enemy.name} กำลังรวบรวมพลังเตรียมใช้ "${ult.name}" เทิร์นหน้า! (แนะนำกด 🛡️ ป้องกัน/บัฟเกราะ หรือล้างดีบัฟ)`);
+      return { handled: true, action: 'telegraph', ult };
+    }
+    return { handled: false };
+  }
+  window.__p88EvaluateBossTurn = evaluateBossTurn;
+
+  // Wrap global runEnemyAI safely
+  if (typeof window.runEnemyAI === 'function' && !window.runEnemyAI.__p88Wrapped) {
+    const _origRunEnemyAI = window.runEnemyAI;
+    const wrappedAI = function (enemy) {
+      try {
+        const B = p88GetB();
+        const res = evaluateBossTurn(enemy, B, {
+          setLog: (msg) => { if (typeof window.setBattleLog === 'function') window.setBattleLog(msg); },
+          toast: (msg) => { if (typeof window.showToast === 'function') window.showToast(msg); },
+          sfxAlert: () => { try { if (window.SFX && typeof window.SFX.alert === 'function') window.SFX.alert(); } catch (e) {} },
+          dealHit: typeof window.dealHit === 'function' ? window.dealHit : null
+        });
+        if (res && res.handled) {
+          try { if (typeof window.syncAllyRefs === 'function') window.syncAllyRefs(); } catch (e) {}
+          try { if (typeof window.renderBattle === 'function') window.renderBattle(); } catch (e) {}
+          const nextFn = typeof window.processNextTurn === 'function' ? window.processNextTurn : null;
+          const delay = typeof window.delayMs === 'function' ? window.delayMs(750) : 750;
+          if (typeof window.scheduleBattleTimer === 'function' && nextFn) {
+            window.scheduleBattleTimer(nextFn, delay);
+          } else if (nextFn) {
+            setTimeout(nextFn, delay);
+          }
+          return;
+        }
+      } catch (e) {}
+      return _origRunEnemyAI.apply(this, arguments);
+    };
+    wrappedAI.__p88Wrapped = true;
+    window.runEnemyAI = wrappedAI;
+  }
+
+  // Inject pulsing Telegraph Warning Banner & Counter Hint into Battle UI
+  function renderP88TelegraphUI() {
+    try {
+      const B = p88GetB();
+      const panel = document.getElementById('battle-panel') || document.getElementById('battle-screen');
+      if (!panel) return;
+      const old = panel.querySelector('#p88TelegraphBanner');
+      if (old) old.remove();
+      panel.querySelectorAll('.p88-counter-hint').forEach(el => el.classList.remove('p88-counter-hint'));
+      if (!B || !Array.isArray(B.enemies)) return;
+
+      const charging = B.enemies.filter(e => e && e.hp > 0 && e.__p88Telegraph);
+      if (!charging.length) return;
+      const b = charging[0];
+      const banner = document.createElement('div');
+      banner.id = 'p88TelegraphBanner';
+      banner.className = 'p88-telegraph-banner';
+      banner.innerHTML = `⚠️ <strong>เตือนท่าไม้ตายล่วงหน้า ๑ เทิร์น:</strong> ${b.name}${b.__p88Phase2 ? '<span class="p88-phase2-pill">เฟส ๒</span>' : ''} กำลังชาร์จ <strong>"${b.__p88Telegraph.name}"</strong> — กด <strong>ป้องกัน / บัฟเกราะ / ล้างดีบัฟ</strong> เพื่อลดดาเมจ -45%!`;
+      const anchor = document.getElementById('battle-log') || document.getElementById('enemy-row') || panel.firstChild;
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(banner, anchor);
+
+      // Highlight Guard / Defend / Heal buttons as Smart Counter Hint
+      const cmds = document.getElementById('battle-commands') || panel;
+      cmds.querySelectorAll('button').forEach(btn => {
+        const txt = btn.textContent || '';
+        if (/ป้องกัน|หลบ|เกราะ|ฟื้นฟู|ล้าง|ฮีล|Guard|Defend/i.test(txt)) {
+          btn.classList.add('p88-counter-hint');
+        }
+      });
+    } catch (e) {}
+  }
+
+  if (typeof window.renderBattle === 'function' && !window.renderBattle.__p88Wrapped) {
+    const _origRenderBattle = window.renderBattle;
+    const wrappedRB = function () {
+      const r = _origRenderBattle.apply(this, arguments);
+      renderP88TelegraphUI();
+      return r;
+    };
+    wrappedRB.__p88Wrapped = true;
+    window.renderBattle = wrappedRB;
+  }
+  if (typeof window.renderBattleCommands === 'function' && !window.renderBattleCommands.__p88Wrapped) {
+    const _origRBC = window.renderBattleCommands;
+    const wrappedRBC = function () {
+      const r = _origRBC.apply(this, arguments);
+      renderP88TelegraphUI();
+      return r;
+    };
+    wrappedRBC.__p88Wrapped = true;
+    window.renderBattleCommands = wrappedRBC;
+  }
+
+  // --- C. 3-SLOT TEAM PRESET SYSTEM (1-TAP FULL PARTY SWAP) ---
+  const DEFAULT_PRESET_NAMES = [
+    '🐾 ชุด ๑: ทีมฟาร์มแก๊งสายฮา',
+    '⚔️ ชุด ๒: ทีมล่าบอสเจ้าเมือง',
+    '🧭 ชุด ๓: ทีมสำรวจ/จับสัตว์'
+  ];
+  const COMEDY_IDS = new Set([
+    'pet_maew_som', 'evo_maew_emperor',
+    'pet_kai_jae', 'evo_kai_fa_suwan',
+    'pet_ueng_ang', 'evo_khangkhok_thong',
+    'pet_khingkue_muan', 'evo_maha_naga_pathapi',
+    'pet_nok_krachok_nguang', 'evo_wihok_sawan_suwan'
+  ]);
+
+  function ensurePresets(G) {
+    if (!G) return [];
+    if (!Array.isArray(G.p88Presets) || G.p88Presets.length < 3) {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('ayothaya_p88_presets') || 'null'); } catch (e) {}
+      if (Array.isArray(saved) && saved.length >= 3) {
+        G.p88Presets = saved.slice(0, 3);
+      } else {
+        G.p88Presets = DEFAULT_PRESET_NAMES.map(name => ({ name, uids: [], species: [] }));
+      }
+    }
+    return G.p88Presets;
+  }
+  function persistPresets(G) {
+    try { localStorage.setItem('ayothaya_p88_presets', JSON.stringify(G.p88Presets || [])); } catch (e) {}
+    try { if (typeof window.saveGame === 'function') window.saveGame(); } catch (e) {}
+  }
+
+  window.p88SavePreset = function (slotIdx) {
+    const G = p88GetG();
+    if (!G || !Array.isArray(G.party) || !G.party.length) {
+      if (typeof window.showToast === 'function') window.showToast('⚠️ ยังไม่มีสัตว์ในทีมหลักให้บันทึก!');
+      return false;
+    }
+    const presets = ensurePresets(G);
+    const s = presets[slotIdx];
+    if (!s) return false;
+    s.uids = G.party.map(p => p && p.uid).filter(Boolean);
+    s.species = G.party.map(p => p && p.species).filter(Boolean);
+    persistPresets(G);
+    if (typeof window.showToast === 'function') window.showToast(`💾 บันทึกทีมปัจจุบันลง "${s.name}" แล้ว!`);
+    if (typeof document !== 'undefined' && document.getElementById('p88PresetModalWrap')) window.openP88PresetModal();
+    return true;
+  };
+
+  // Safe 1-Tap Full Party Swap (strictly conserves party + box count, zero dupes/loss)
+  function applyPetOrder(G, targetRefs) {
+    if (!G || !Array.isArray(G.party)) return 0;
+    if (!Array.isArray(G.box)) G.box = [];
+    const pool = [...G.party, ...G.box];
+    const maxParty = Math.max(3, G.party.length);
+    const chosen = [];
+    const usedSet = new Set();
+
+    targetRefs.forEach(ref => {
+      if (chosen.length >= maxParty) return;
+      const idx = pool.findIndex((p, i) => !usedSet.has(i) && p === ref);
+      if (idx !== -1) { usedSet.add(idx); chosen.push(pool[idx]); }
+    });
+    if (!chosen.length) return 0;
+    const remaining = pool.filter((_, i) => !usedSet.has(i));
+    G.party = chosen;
+    G.box = remaining;
+    try { if (typeof window.saveGame === 'function') window.saveGame(); } catch (e) {}
+    try { if (typeof window.renderHud === 'function') window.renderHud(); } catch (e) {}
+    try { if (typeof window.updateHud === 'function') window.updateHud(); } catch (e) {}
+    return chosen.length;
+  }
+
+  window.p88LoadPreset = function (slotIdx) {
+    const G = p88GetG();
+    if (!G || !Array.isArray(G.party)) return false;
+    const presets = ensurePresets(G);
+    const s = presets[slotIdx];
+    if (!s || (!s.uids.length && !s.species.length)) {
+      if (typeof window.showToast === 'function') window.showToast('⚠️ ช่องนี้ยังว่างอยู่ กด "บันทึกทีมปัจจุบัน" ก่อนครับ');
+      return false;
+    }
+    const pool = [...G.party, ...(G.box || [])];
+    const picked = [];
+    const used = new Set();
+    // Match by UID first, then fallback to species
+    s.uids.forEach(uid => {
+      const i = pool.findIndex((p, idx) => !used.has(idx) && p && p.uid === uid);
+      if (i !== -1) { used.add(i); picked.push(pool[i]); }
+    });
+    if (picked.length < s.species.length) {
+      s.species.forEach(sp => {
+        if (picked.length >= 3) return;
+        const i = pool.findIndex((p, idx) => !used.has(idx) && p && p.species === sp);
+        if (i !== -1) { used.add(i); picked.push(pool[i]); }
+      });
+    }
+    const count = applyPetOrder(G, picked);
+    if (!count) {
+      if (typeof window.showToast === 'function') window.showToast('⚠️ ไม่พบสัตว์ที่บันทึกไว้ในทีมหรือ Box แล้ว');
+      return false;
+    }
+    if (typeof window.showToast === 'function') window.showToast(`⚡ สลับยกชุด "${s.name}" สำเร็จ (${count} ตัว)!`);
+    if (typeof document !== 'undefined' && document.getElementById('p88PresetModalWrap')) window.openP88PresetModal();
+    return true;
+  };
+
+  window.p88AutoFill = function (mode) {
+    const G = p88GetG();
+    if (!G || !Array.isArray(G.party)) return false;
+    const pool = [...G.party, ...(G.box || [])].filter(Boolean);
+    if (!pool.length) return false;
+    let sorted = [];
+    if (mode === 'comedy') {
+      sorted = pool.filter(p => COMEDY_IDS.has(p.species)).sort((a, b) => (b.lv || 1) - (a.lv || 1));
+      if (!sorted.length) {
+        if (typeof window.showToast === 'function') window.showToast('🐾 ยังไม่มีสัตว์แก๊งสายฮาในทีม/Box เลย!');
+        return false;
+      }
+      // Fill remaining slots up to 3 with strongest non-comedy pets if < 3 comedy pets owned
+      const rest = pool.filter(p => !sorted.includes(p)).sort((a, b) => ((b.atk || 0) + (b.maxHp || 0) / 4) - ((a.atk || 0) + (a.maxHp || 0) / 4));
+      sorted = [...sorted, ...rest].slice(0, 3);
+    } else {
+      // Highest combat power for Boss Hunting
+      sorted = [...pool].sort((a, b) => ((b.atk || 0) * 2 + (b.def || 0) + (b.maxHp || 0) * 0.35 + (b.lv || 1) * 5) - ((a.atk || 0) * 2 + (a.def || 0) + (a.maxHp || 0) * 0.35 + (a.lv || 1) * 5)).slice(0, 3);
+    }
+    const count = applyPetOrder(G, sorted);
+    if (typeof window.showToast === 'function') {
+      window.showToast(mode === 'comedy' ? `🐾 จัดทีมแก๊งสายฮาอัตโนมัติครบ ${count} ตัว!` : `⚔️ จัดทีมพลังสูงสุดล่าบอสครบ ${count} ตัว!`);
+    }
+    if (typeof document !== 'undefined' && document.getElementById('p88PresetModalWrap')) window.openP88PresetModal();
+    return true;
+  };
+
+  window.openP88PresetModal = function () {
+    const G = p88GetG();
+    const SP = p88GetSpecies();
+    if (!G) return;
+    const presets = ensurePresets(G);
+    const pool = [...(G.party || []), ...(G.box || [])];
+    const petLabel = (p) => {
+      if (!p) return '?';
+      const nm = (SP[p.species] && SP[p.species].name) || p.name || p.species;
+      return `${nm} Lv.${p.lv || 1}`;
+    };
+    const curHtml = (G.party || []).map(p => `<span class="p88-pet-chip">${petLabel(p)}</span>`).join('') || '<span class="p88-pet-chip">ยังไม่มีสัตว์</span>';
+
+    const cardsHtml = presets.map((s, idx) => {
+      const chips = (s.uids.length ? s.uids : s.species).map((idOrSp, i) => {
+        const found = pool.find(p => p && (p.uid === idOrSp || p.species === idOrSp));
+        if (found) return `<span class="p88-pet-chip">${petLabel(found)}</span>`;
+        const spName = (SP[s.species[i]] && SP[s.species[i]].name) || s.species[i] || 'ว่าง';
+        return `<span class="p88-pet-chip">${spName}</span>`;
+      }).join('') || '<span class="p88-pet-chip" style="opacity:.6">ยังไม่ได้บันทึกทีม</span>';
+      return `
+        <div class="p88-preset-card">
+          <div class="p88-preset-hdr">
+            <strong style="color:#fde68a;font-size:13px">${s.name}</strong>
+          </div>
+          <div class="p88-preset-pets">${chips}</div>
+          <div class="p88-preset-actions">
+            <button class="p88-btn-pri" onclick="window.p88LoadPreset(${idx})">⚡ สลับใช้ทีมนี้</button>
+            <button class="p88-btn-sec" onclick="window.p88SavePreset(${idx})">💾 บันทึกทีมปัจจุบัน</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const html = `
+      <div id="p88PresetModalWrap">
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">
+          ทีมปัจจุบัน: <div class="p88-preset-pets" style="margin-top:4px">${curHtml}</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button class="p88-btn-sec" style="flex:1" onclick="window.p88AutoFill('comedy')">🐾 จัดแก๊งสายฮาออโต้</button>
+          <button class="p88-btn-sec" style="flex:1" onclick="window.p88AutoFill('boss')">⚔️ จัดทีมล่าบอสออโต้</button>
+        </div>
+        ${cardsHtml}
+      </div>
+    `;
+    if (typeof window.openModal === 'function') {
+      window.openModal('⚡ สลับทีมยกชุด (Team Presets)', html);
+    }
+  };
+
+  // Inject "⚡ สลับทีมยกชุด" button into Party/Box modal cleanly
+  function injectPartyPresetShortcut() {
+    try {
+      const body = document.getElementById('modal-body');
+      if (!body || body.querySelector('#p88PartyPresetBtn')) return;
+      const isPartyOrBox = !!body.querySelector('button[onclick*="moveFromBox"], button[onclick*="moveToBox"], button[onclick*="setLead"]');
+      if (!isPartyOrBox) return;
+      const bar = document.createElement('div');
+      bar.style.cssText = 'margin-bottom:8px;display:flex;gap:6px;';
+      bar.innerHTML = `<button id="p88PartyPresetBtn" class="p88-btn-pri" onclick="window.openP88PresetModal()">⚡ สลับทีมยกชุด 3 ช่อง (1 แตะ)</button>`;
+      body.insertBefore(bar, body.firstChild);
+    } catch (e) {}
+  }
+
+  function bootP88() {
+    const body = document.getElementById('modal-body');
+    if (body && typeof MutationObserver !== 'undefined' && !body.__p88Obs) {
+      let t = 0;
+      body.__p88Obs = new MutationObserver(() => {
+        if (t) return;
+        t = requestAnimationFrame(() => { t = 0; injectPartyPresetShortcut(); });
+      });
+      body.__p88Obs.observe(body, { childList: true, subtree: false });
+    }
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootP88);
+    else bootP88();
+  }
+})();
+
+
+// =========================================================================
+// PHASE 89 (v178): 1-TAP QUICK HEAL + 2X BATTLE SPEED + QUICK GUIDE
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__p89Loaded) return;
+  window.__p89Loaded = true;
+
+  function p89GetG() {
+    if (typeof window.G !== 'undefined' && window.G) return window.G;
+    try { if (typeof G !== 'undefined' && G) return G; } catch (e) {}
+    return null;
+  }
+
+  // Inject compact Phase 89 styles
+  try {
+    const st = document.createElement('style');
+    st.id = 'p89-qol-style';
+    st.textContent = `
+      .p89-spd-btn {
+        display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;
+        font-size:11px;font-weight:800;cursor:pointer;border:1px solid rgba(251,191,36,.55);
+        background:rgba(15,23,42,.82);color:#fde68a;margin-left:6px;
+      }
+      .p89-spd-btn.fast {
+        background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1c1205;border-color:#fef08a;
+      }
+      body.p89-speed-2x #battle-panel,
+      body.p89-speed-2x #battle-panel * {
+        transition-duration: 0.12s !important;
+        animation-duration: 0.25s !important;
+      }
+      .p89-guide-card {
+        border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:10px;
+        background:rgba(15,23,42,.68);margin-bottom:8px;font-size:12px;line-height:1.5;
+      }
+      .p89-row { display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07); }
+      .p89-row:last-child { border-bottom:none; }
+    `;
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  // --- A. 1-TAP QUICK PARTY HEAL & AUTO-HEAL AFTER BATTLE ---
+  let autoHealOn = false;
+  try { autoHealOn = localStorage.getItem('ayothaya_p89_autoheal') === '1'; } catch (e) {}
+
+  window.toggleP89AutoHeal = function () {
+    autoHealOn = !autoHealOn;
+    try { localStorage.setItem('ayothaya_p89_autoheal', autoHealOn ? '1' : '0'); } catch (e) {}
+    if (typeof window.showToast === 'function') {
+      window.showToast(autoHealOn ? '🩺 เปิดเติมเลือดออโต้หลังจบศึกแล้ว!' : '🩺 ปิดเติมเลือดออโต้หลังจบศึกแล้ว');
+    }
+    return autoHealOn;
+  };
+
+  window.p89QuickHealParty = function (silentIfFull) {
+    const G = p89GetG();
+    if (!G || !Array.isArray(G.party)) return { healed: 0, potionsUsed: 0, elixirsUsed: 0 };
+    if (window.B && !window.B.over) {
+      if (!silentIfFull && typeof window.showToast === 'function') window.showToast('ใช้ฟื้นฟูทั้งทีมด่วนได้หลังจบการต่อสู้ครับ');
+      return { healed: 0, potionsUsed: 0, elixirsUsed: 0 };
+    }
+    const members = [];
+    if (G.hero && typeof G.hero.hp === 'number' && typeof G.hero.maxHp === 'number') members.push(G.hero);
+    for (let i = 0; i < G.party.length; i++) {
+      if (G.party[i]) members.push(G.party[i]);
+    }
+    const needsHp = members.some(m => (m.hp || 0) < (m.maxHp || 1));
+    const needsMp = members.some(m => typeof m.mp === 'number' && typeof m.maxMp === 'number' && m.mp < m.maxMp);
+    if (!needsHp && !needsMp) {
+      if (!silentIfFull && typeof window.showToast === 'function') window.showToast('💚 ทีมพลังเต็มเปี่ยมอยู่แล้วครับ!');
+      return { healed: 0, potionsUsed: 0, elixirsUsed: 0 };
+    }
+
+    const inTown = G.scene === 'town' || G.inTown === true || String(G.mode || '').toLowerCase() === 'town';
+    let potionsUsed = 0, elixirsUsed = 0, healedCount = 0;
+
+    if (inTown) {
+      const fee = (G.silver || 0) >= 30 ? 30 : 0;
+      if (fee > 0) G.silver -= fee;
+      members.forEach(m => {
+        if ((m.hp || 0) < (m.maxHp || 1)) { m.hp = m.maxHp; healedCount++; }
+        if (typeof m.mp === 'number' && typeof m.maxMp === 'number') m.mp = m.maxMp;
+      });
+      if (typeof window.updateHUD === 'function') try { window.updateHUD(); } catch (e) {}
+      if (typeof window.showToast === 'function') {
+        window.showToast(fee > 0 ? `💚 พักฟื้นในเมืองเต็ม 100% (-${fee} พดด้วง)` : '💚 พักฟื้นในเมืองเต็ม 100% ฟรี!');
+      }
+      return { healed: healedCount, potionsUsed: 0, elixirsUsed: 0, inTown: true };
+    }
+
+    if (!G.inv) G.inv = {};
+    // Use potions for HP (60 HP per potion)
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
+      while ((m.hp || 0) < (m.maxHp || 1) && (G.inv.potion || 0) > 0) {
+        G.inv.potion--;
+        potionsUsed++;
+        m.hp = Math.min(m.maxHp, (m.hp || 0) + 60);
+        healedCount++;
+      }
+      while (typeof m.mp === 'number' && typeof m.maxMp === 'number' && m.mp < m.maxMp && (G.inv.elixir || 0) > 0) {
+        G.inv.elixir--;
+        elixirsUsed++;
+        m.mp = Math.min(m.maxMp, m.mp + 30);
+      }
+    }
+    if (typeof window.updateHUD === 'function') try { window.updateHUD(); } catch (e) {}
+    if (typeof window.showToast === 'function') {
+      if (potionsUsed > 0 || elixirsUsed > 0) {
+        window.showToast(`💚 ฟื้นฟูทีมสำเร็จ! ใช้ยาสมุนไพร ${potionsUsed} / น้ำอมฤต ${elixirsUsed} ขวด`);
+      } else if (!silentIfFull) {
+        window.showToast('⚠️ ยาสมุนไพรหมดกระเป๋าแล้ว! แวะซื้อที่ตลาดเมืองหรือกลับเมืองเพื่อพักฟื้น');
+      }
+    }
+    return { healed: healedCount, potionsUsed, elixirsUsed, inTown: false };
+  };
+
+  // Hook endBattle for optional Auto-Heal after victory
+  if (typeof window.endBattle === 'function' && !window.endBattle.__p89Wrapped) {
+    const _origEnd = window.endBattle;
+    const wrapped = function (won) {
+      const ret = _origEnd.apply(this, arguments);
+      try {
+        if (won && autoHealOn) {
+          const G = p89GetG();
+          const low = G && Array.isArray(G.party) && G.party.some(m => m && (m.hp || 0) < (m.maxHp || 1) * 0.6);
+          if (low) setTimeout(() => { try { window.p89QuickHealParty(true); } catch (e) {} }, 350);
+        }
+      } catch (e) {}
+      return ret;
+    };
+    wrapped.__p89Wrapped = true;
+    window.endBattle = wrapped;
+  }
+
+  // --- B. 1x / 2x BATTLE SPEED TOGGLE ---
+  let battleSpeed = 1;
+  try { battleSpeed = localStorage.getItem('ayothaya_p89_speed') === '2' ? 2 : 1; } catch (e) {}
+
+  function applySpeedClass() {
+    try {
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.toggle('p89-speed-2x', battleSpeed === 2);
+      }
+    } catch (e) {}
+  }
+  applySpeedClass();
+
+  // Safely halve battle-only setTimeout delays when 2x is active (never below 120ms)
+  if (typeof window.setTimeout === 'function' && !window.__p89TimeoutWrapped) {
+    const _nativeSetTimeout = window.setTimeout.bind(window);
+    window.__p89TimeoutWrapped = true;
+    window.setTimeout = function (fn, delay) {
+      let d = delay;
+      if (battleSpeed === 2 && window.B && !window.B.over && typeof d === 'number' && d >= 220 && d <= 2000) {
+        d = Math.max(120, Math.round(d * 0.5));
+      }
+      const rest = Array.prototype.slice.call(arguments, 2);
+      return _nativeSetTimeout.apply(window, [fn, d].concat(rest));
+    };
+  }
+
+  window.toggleP89BattleSpeed = function () {
+    battleSpeed = battleSpeed === 2 ? 1 : 2;
+    try { localStorage.setItem('ayothaya_p89_speed', String(battleSpeed)); } catch (e) {}
+    applySpeedClass();
+    const btn = typeof document !== 'undefined' ? document.getElementById('p89SpeedBtn') : null;
+    if (btn) {
+      btn.textContent = battleSpeed === 2 ? '⏩ ความเร็ว 2x' : '▶ ความเร็ว 1x';
+      btn.classList.toggle('fast', battleSpeed === 2);
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast(battleSpeed === 2 ? '⏩ เปิดโหมดต่อสู้เร่งความเร็ว 2x แล้ว!' : '▶ กลับสู่ความเร็วปกติ 1x');
+    }
+    return battleSpeed;
+  };
+  window.getP89BattleSpeed = function () { return battleSpeed; };
+
+  function injectBattleSpeedButton() {
+    try {
+      const panel = document.getElementById('battle-panel');
+      if (!panel || panel.querySelector('#p89SpeedBtn')) return;
+      const hdr = panel.querySelector('.battle-top, .row-between, .p77-badge') || panel.firstElementChild;
+      const btn = document.createElement('button');
+      btn.id = 'p89SpeedBtn';
+      btn.type = 'button';
+      btn.className = 'p89-spd-btn' + (battleSpeed === 2 ? ' fast' : '');
+      btn.textContent = battleSpeed === 2 ? '⏩ ความเร็ว 2x' : '▶ ความเร็ว 1x';
+      btn.onclick = window.toggleP89BattleSpeed;
+      if (hdr && hdr.parentNode) hdr.appendChild(btn);
+      else panel.insertBefore(btn, panel.firstChild);
+    } catch (e) {}
+  }
+
+  // --- C. 1-TAP ELEMENTAL + COMEDY-5 + BOSS PHASE 2 QUICK GUIDE ---
+  const COMEDY_FIVE = [
+    { base: 'pet_maew_som', evo: 'evo_maew_emperor', name: 'แมวส้มวัดอโยธยา → จักรพรรดิแมวส้ม', elem: 'พสุธา' },
+    { base: 'pet_kai_jae', evo: 'evo_kai_fa_suwan', name: 'ไก่แจ้ขันเก้อ → พญาไก่ฟ้าสุวรรณ', elem: 'เวหา' },
+    { base: 'pet_ueng_ang', evo: 'evo_khangkhok_thong', name: 'อึ่งอ่างพองลม → พญาคางคกทอง', elem: 'วารี' },
+    { base: 'pet_khingkue_muan', evo: 'evo_maha_naga_pathapi', name: 'กิ้งกือม้วนกลม → พญามหานาคปฐพี', elem: 'พสุธา' },
+    { base: 'pet_nok_krachok_nguang', evo: 'evo_wihok_sawan_suwan', name: 'นกกระจอกขี้เซา → พญาวิหคสุวรรณ', elem: 'เวหา' }
+  ];
+
+  window.openP89QuickGuide = function () {
+    const G = p89GetG();
+    const owned = new Set();
+    if (G) {
+      [...(G.party || []), ...(G.box || [])].forEach(p => { if (p && (p.species || p.id)) owned.add(p.species || p.id); });
+    }
+    const rows = COMEDY_FIVE.map(c => {
+      const hasEvo = owned.has(c.evo);
+      const hasBase = owned.has(c.base);
+      const st = hasEvo ? '🌟 ร่างเทพแล้ว' : (hasBase ? '✅ มีร่างต้น' : '⬜ ยังไม่พบ');
+      return `<div class="p89-row"><span><strong>${c.name}</strong> <small style="opacity:.75">(${c.elem})</small></span><span style="white-space:nowrap;font-weight:700">${st}</span></div>`;
+    }).join('');
+    const html = `
+      <div class="p89-guide-card">
+        <div style="font-weight:800;color:#fcd34d;margin-bottom:4px">⚔️ แผนภูมิแพ้–ชนะ ๔ ธาตุ</div>
+        <div>🔥 <strong>อัคคี</strong> ชนะ 🍃 <strong>เวหา</strong> • 🍃 <strong>เวหา</strong> ชนะ 🪨 <strong>พสุธา</strong></div>
+        <div>🪨 <strong>พสุธา</strong> ชนะ 💧 <strong>วารี</strong> • 💧 <strong>วารี</strong> ชนะ 🔥 <strong>อัคคี</strong></div>
+      </div>
+      <div class="p89-guide-card">
+        <div style="font-weight:800;color:#fcd34d;margin-bottom:4px">🛡️ รับมือบอส Phase 2 (HP ≤ 50%)</div>
+        <div>เมื่อขึ้นป้ายเตือนท่าไม้ตายในเทิร์นถัดไป ให้กด <strong>ตั้งรับ/ป้องกัน</strong> เพื่อลดดาเมจ <strong>-45%</strong> หรือใช้ท่า <strong>มึนงง/สตัน</strong> ขัดจังหวะบอสได้ทันที!</div>
+      </div>
+      <div class="p89-guide-card">
+        <div style="font-weight:800;color:#fcd34d;margin-bottom:4px">🐾 แก๊งสายฮา ๕ สาย (วิวัฒน์ Lv.35 → เบญจเทพ +30% ATK/DEF)</div>
+        ${rows}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="p88-btn-pri" style="flex:1" onclick="window.p89QuickHealParty(false)">💚 ฟื้นฟูทั้งทีมด่วน</button>
+        <button class="p88-btn-sec" style="flex:1" onclick="window.toggleP89AutoHeal();window.openP89QuickGuide()">🩺 เติมเลือดออโต้: ${autoHealOn ? 'เปิด' : 'ปิด'}</button>
+      </div>
+    `;
+    if (typeof window.openModal === 'function') window.openModal('🧭 คู่มือธาตุ • บอส • แก๊งสายฮา', html);
+  };
+
+  function bootP89() {
+    applySpeedClass();
+    const bp = document.getElementById('battle-panel');
+    if (bp && typeof MutationObserver !== 'undefined' && !bp.__p89Obs) {
+      let t = 0;
+      bp.__p89Obs = new MutationObserver(() => {
+        if (t) return;
+        t = requestAnimationFrame(() => { t = 0; injectBattleSpeedButton(); });
+      });
+      bp.__p89Obs.observe(bp, { childList: true, subtree: false });
+    }
+    injectBattleSpeedButton();
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootP89);
+    else bootP89();
+  }
+})();
+
+
+// =========================================================================
+// PHASE 90: COMPLETE SYSTEM BALANCE PATCH (ITEMS + ECONOMY + SKILLS) v179
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__p90Balanced) return;
+  window.__p90Balanced = true;
+
+  function applyBalancePatch() {
+    // 1. ITEM PRICE & SCALING BALANCE (Fix ambrosia vs anodat_nectar inversion & late-game catch/evo pricing)
+    try {
+      const IT = (typeof ITEMS !== 'undefined' ? ITEMS : window.ITEMS);
+      if (IT) {
+        if (IT.ambrosia) {
+          IT.ambrosia.price = 2800;
+          IT.ambrosia.desc = '[ร้านลับ] ฟื้น HP/MP ทั้งทีม 100% + ซ่อมเรือ +25% (สมดุลราคา v179)';
+        }
+        if (IT.anodat_nectar) {
+          IT.anodat_nectar.price = 1600;
+        }
+        if (IT.celestial_salve) {
+          IT.celestial_salve.price = 850;
+        }
+        if (IT.rope_gold) {
+          IT.rope_gold.price = 1400;
+        }
+        if (IT.relic_royal) {
+          IT.relic_royal.price = 4200;
+        }
+        if (IT.anodat_crystal) {
+          IT.anodat_crystal.price = 7200;
+        }
+        if (IT.potion) {
+          IT.potion.desc = 'ฟื้น HP 60 หน่วย (หรืออย่างน้อย 25% MaxHP ช่วงเลเวลสูง)';
+        }
+        if (IT.elixir) {
+          IT.elixir.desc = 'ฟื้น MP 35 หน่วย (หรืออย่างน้อย 35% MaxMP)';
+        }
+      }
+    } catch (e) {}
+
+    // 2. SKILL POWER, MP & SHOP PRICE BALANCE (Make paid & endgame skills worth their MP/cost)
+    try {
+      const SK = (typeof SKILLS !== 'undefined' ? SKILLS : window.SKILLS);
+      if (SK) {
+        if (SK.drain_blade)        { SK.drain_blade.power = 1.75; SK.drain_blade.healPct = 0.30; SK.drain_blade.price = 5800; SK.drain_blade.desc = 'ฟันดูดปราณ (1.75x) + ฟื้น HP 30% จากดาเมจ'; }
+        if (SK.flame_blade)        { SK.flame_blade.power = 2.05; SK.flame_blade.price = 4800; SK.flame_blade.desc = 'ดาบเพลิงเผาผลาญ (2.05x) + โอกาสเผาไหม้'; }
+        if (SK.wind_blade)         { SK.wind_blade.price = 2800; }
+        if (SK.diamond_ward)       { SK.diamond_ward.price = 4200; }
+        if (SK.water_regen)        { SK.water_regen.price = 4000; }
+        if (SK.himmapan_cut)       { SK.himmapan_cut.mp = 26; }
+        if (SK.ayothaya_sovereign) { SK.ayothaya_sovereign.mp = 30; }
+        if (SK.kailash_breaker)    { SK.kailash_breaker.mp = 28; }
+        if (SK.thunder_call)       { SK.thunder_call.mp = 22; }
+        if (SK.lanna_tempest)      { SK.lanna_tempest.mp = 24; }
+        if (SK.solar_mandala)      { SK.solar_mandala.mp = 25; }
+      }
+    } catch (e) {}
+
+    // 3. POTION / ELIXIR LATE-GAME PERCENTAGE FLOOR HOOK
+    try {
+      if (typeof window.useBattleItem === 'function' && !window.useBattleItem.__p90Wrapped) {
+        const _origUseItem = window.useBattleItem;
+        const wrappedUse = function (itemId, targetIdx) {
+          const ret = _origUseItem.apply(this, arguments);
+          try {
+            const b = window.B;
+            if (b && Array.isArray(b.allies)) {
+              const t = b.allies[typeof targetIdx === 'number' ? targetIdx : 0];
+              if (t && t.hp > 0) {
+                if (itemId === 'potion') {
+                  const pctFloor = Math.round((t.maxHp || 200) * 0.25);
+                  if (pctFloor > 60) t.hp = Math.min(t.maxHp, t.hp + (pctFloor - 60));
+                } else if (itemId === 'elixir') {
+                  const mpFloor = Math.round((t.maxMp || 80) * 0.35);
+                  if (mpFloor > 30) t.mp = Math.min(t.maxMp, t.mp + (mpFloor - 30));
+                }
+              }
+            }
+          } catch (e) {}
+          return ret;
+        };
+        wrappedUse.__p90Wrapped = true;
+        window.useBattleItem = wrappedUse;
+      }
+    } catch (e) {}
+
+    // 4. BATTLE SILVER SCALING BALANCE (Bring combat income closer to trade income without inflation)
+    try {
+      if (typeof window.endBattle === 'function' && !window.endBattle.__p90SilverWrapped) {
+        const _origEnd = window.endBattle;
+        const wrappedEnd = function (won) {
+          let extraCombatSilver = 0;
+          try {
+            const b = window.B;
+            const g = (typeof G !== 'undefined' ? G : window.G);
+            if (won && b && g && Array.isArray(b.enemies) && b.enemies.length) {
+              const avgLv = b.enemies.reduce((s, e) => s + ((e && e.lv) || 1), 0) / b.enemies.length;
+              if (avgLv >= 10) {
+                extraCombatSilver = Math.min(450, Math.round(avgLv * 5.5));
+                g.silver = (g.silver || 0) + extraCombatSilver;
+              }
+            }
+          } catch (e) {}
+          const ret = _origEnd.apply(this, arguments);
+          if (extraCombatSilver > 0 && typeof window.showToast === 'function') {
+            try { window.showToast(`⚖️ โบนัสสมดุลศึก (Lv สูง): +${extraCombatSilver} พดด้วง`); } catch (e) {}
+          }
+          return ret;
+        };
+        wrappedEnd.__p90SilverWrapped = true;
+        window.endBattle = wrappedEnd;
+      }
+    } catch (e) {}
+  }
+
+  applyBalancePatch();
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyBalancePatch);
+  } else {
+    setTimeout(applyBalancePatch, 120);
+  }
+  window.__p90ApplyBalance = applyBalancePatch;
+})();
+
+
+// =========================================================================
+// PHASE 91 (v180): BOSS TELEGRAPH WARNING + BOX QUICK FILTER + LARGE FONT
+// =========================================================================
+(function () {
+  if (typeof window === 'undefined' || window.__p91Loaded) return;
+  window.__p91Loaded = true;
+
+  const LF_KEY = 'ayothaya_large_font';
+
+  // --- 1. STYLES (Boss Telegraph Banner, Box Filter Pills, Large Font Mode) ---
+  function injectP91Styles() {
+    if (document.getElementById('p91-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'p91-styles';
+    st.textContent = `
+      @keyframes p91PulseWarn {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); border-color: rgba(251, 191, 36, 0.85); }
+        50% { box-shadow: 0 0 14px 2px rgba(239, 68, 68, 0.8); border-color: rgba(248, 113, 113, 1); }
+      }
+      .p91-boss-warn {
+        margin: 6px 0;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(127, 29, 29, 0.92), rgba(154, 52, 18, 0.92));
+        border: 1.5px solid rgba(251, 191, 36, 0.9);
+        color: #fef3c7;
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1.4;
+        text-align: center;
+        animation: p91PulseWarn 1.3s ease-in-out infinite;
+      }
+      .p91-box-bar {
+        display: flex; flex-direction: column; gap: 6px;
+        padding: 8px; margin-bottom: 8px; border-radius: 12px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(251, 191, 36, 0.28);
+      }
+      .p91-pill-row {
+        display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+      }
+      .p91-pill {
+        padding: 4px 9px; border-radius: 999px;
+        font-size: 11px; font-weight: 700; cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        transition: all 0.14s ease;
+      }
+      .p91-pill.active {
+        background: linear-gradient(135deg, #f59e0b, #fbbf24);
+        color: #1c1917; border-color: #fef08a; font-weight: 800;
+      }
+      .p91-sort-btn {
+        margin-left: auto; padding: 4px 9px; border-radius: 8px;
+        font-size: 11px; font-weight: 800; cursor: pointer;
+        border: 1px solid rgba(56, 189, 248, 0.5);
+        background: rgba(14, 116, 144, 0.35); color: #bae6fd;
+      }
+      .p91-sort-btn.active {
+        background: rgba(56, 189, 248, 0.3); color: #fff; border-color: #7dd3fc;
+      }
+      /* Large Font Accessibility Mode (45+ & Low-Vision Friendly, 0px overflow) */
+      html.p91-large-font body { font-size: 16px !important; }
+      html.p91-large-font #modal-body,
+      html.p91-large-font .card,
+      html.p91-large-font #battle-log,
+      html.p91-large-font .battle-log {
+        font-size: 15px !important;
+        line-height: 1.5 !important;
+      }
+      html.p91-large-font #modal-body div[style*="font-size:11px"],
+      html.p91-large-font #modal-body div[style*="font-size: 11px"],
+      html.p91-large-font #modal-body span[style*="font-size:11px"],
+      html.p91-large-font #modal-body small {
+        font-size: 13.5px !important;
+        line-height: 1.45 !important;
+      }
+      html.p91-large-font button,
+      html.p91-large-font .btn-primary,
+      html.p91-large-font .btn-secondary,
+      html.p91-large-font .tab-btn,
+      html.p91-large-font .p91-pill {
+        font-size: 14px !important;
+      }
+      html.p91-large-font .p91-boss-warn { font-size: 14px !important; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function isLargeFontOn() {
+    try { return localStorage.getItem(LF_KEY) === '1' || localStorage.getItem('ayothaya_font_size') === 'large'; } catch (e) { return false; }
+  }
+  function setLargeFont(enabled) {
+    try { localStorage.setItem(LF_KEY, enabled ? '1' : '0'); localStorage.setItem('ayothaya_font_size', enabled ? 'large' : 'normal'); if (typeof window.applyLargeFontMode === 'function') window.applyLargeFontMode(!!enabled); } catch (e) {}
+    if (document.documentElement) {
+      document.documentElement.classList.toggle('p91-large-font', !!enabled);
+    }
+  }
+  window.__p91SetLargeFont = setLargeFont;
+  window.__p91IsLargeFontOn = isLargeFontOn;
+
+  // --- 2. BOSS TELEGRAPH / CHARGE TURN WARNING ---
+  function isBossEnemy(enemy, battle) {
+    if (!enemy) return false;
+    if (enemy.isBoss) return true;
+    if (battle && (battle.isBoss || battle.type === 'boss' || battle.type === 'gov')) return true;
+    if ((enemy.maxHp || 0) >= 450) return true;
+    return /บอส|เจ้าเมือง|พญา|ยักษ์|กุมภกรรณ|ท้าว|อสูร|จอม/.test(String(enemy.name || ''));
+  }
+
+  function renderBossChargeBanner() {
+    try {
+      const panel = document.getElementById('battle-panel') || document.getElementById('battle-commands');
+      if (!panel) return;
+      const old = document.getElementById('p91BossWarnBanner');
+      const b = window.B;
+      const chargedBoss = b && Array.isArray(b.enemies)
+        ? b.enemies.find(e => e && e.hp > 0 && e.__p91Charged)
+        : null;
+      if (!chargedBoss) {
+        if (old) old.remove();
+        return;
+      }
+      const msg = `⚠️ ${chargedBoss.name} กำลังรวบรวมอาคม! เทิร์นหน้าจะฟาดท่าใหญ่ทั้งทีม — แนะนำกด "หลบ/ป้องกัน" หรือ "ฟื้นฟู"`;
+      if (old) {
+        old.textContent = msg;
+      } else {
+        const div = document.createElement('div');
+        div.id = 'p91BossWarnBanner';
+        div.className = 'p91-boss-warn';
+        div.textContent = msg;
+        const cmdBox = document.getElementById('battle-commands') || document.getElementById('battle-log');
+        if (cmdBox && cmdBox.parentNode) cmdBox.parentNode.insertBefore(div, cmdBox);
+        else panel.prepend(div);
+      }
+    } catch (e) {}
+  }
+  window.__p91RenderBossWarn = renderBossChargeBanner;
+
+  function wrapBattleTelegraph() {
+    if (typeof window.runEnemyAI === 'function' && !window.runEnemyAI.__p91Wrapped) {
+      const origAI = window.runEnemyAI;
+      const wrappedAI = function (enemy) {
+        try {
+          const b = window.B;
+          if (b && enemy && enemy.hp > 0 && isBossEnemy(enemy, b)) {
+            const targets = typeof window.livingUnits === 'function'
+              ? window.livingUnits(b.allies)
+              : (Array.isArray(b.allies) ? b.allies.filter(u => u && u.hp > 0) : []);
+            if (!targets.length) return origAI.apply(this, arguments);
+
+            enemy.__p91TurnCount = (enemy.__p91TurnCount || 0) + 1;
+
+            // Phase A: Unleash telegraphed ultimate on the turn after charging
+            if (enemy.__p91Charged) {
+              enemy.__p91Charged = false;
+              let guardedCount = 0;
+              targets.forEach(t => {
+                const guarded = !!(t.evading || t.defending || (t.buffs && t.buffs.def_up > 0));
+                if (guarded) guardedCount++;
+                const power = guarded ? 0.59 : 1.18;
+                if (typeof window.dealHit === 'function') {
+                  window.dealHit(enemy, t, power, enemy.elem || 'อัคคี', false, null, 0);
+                } else {
+                  const raw = Math.max(8, Math.round(((enemy.atk || 40) * power) - ((t.def || 15) * 0.45)));
+                  t.hp = Math.max(0, t.hp - raw);
+                }
+                if (guarded && typeof window.spawnFloat === 'function') {
+                  try { window.spawnFloat(t.id, '🛡️ ลดดาเมจท่าใหญ่!', '#6ef09a'); } catch (e) {}
+                }
+              });
+              if (typeof window.setBattleLog === 'function') {
+                const suffix = guardedCount > 0 ? ` (🛡️ ป้องกันรับมือสำเร็จ ${guardedCount} ตัว!)` : '!';
+                window.setBattleLog(`💥 ${enemy.name} ปล่อยท่าใหญ่มหาอาคมถล่มทั้งทีม${suffix}`);
+              }
+              if (typeof window.syncAllyRefs === 'function') window.syncAllyRefs();
+              if (typeof window.renderBattle === 'function') window.renderBattle();
+              renderBossChargeBanner();
+              if (typeof window.scheduleBattleTimer === 'function' && typeof window.processNextTurn === 'function') {
+                const ms = typeof window.delayMs === 'function' ? window.delayMs(700) : 700;
+                window.scheduleBattleTimer(window.processNextTurn, ms);
+              }
+              return;
+            }
+
+            // Phase B: Charge turn every 3rd action (turn 2, 5, 8...)
+            if (enemy.__p91TurnCount % 3 === 2) {
+              enemy.__p91Charged = true;
+              enemy.mp = Math.min(enemy.maxMp || 100, (enemy.mp || 0) + 12);
+              if (typeof window.spawnBattleVfx === 'function') {
+                try { window.spawnBattleVfx(enemy.id, 'fire'); } catch (e) {}
+              }
+              if (typeof window.spawnFloat === 'function') {
+                try { window.spawnFloat(enemy.id, '⚠️ ชาร์จท่าใหญ่!', '#fbbf24'); } catch (e) {}
+              }
+              if (typeof window.setBattleLog === 'function') {
+                window.setBattleLog(`⚠️ ${enemy.name} กำลังรวบรวมอาคม! เทิร์นหน้าจะฟาดท่าใหญ่ทั้งทีม (แนะนำกดหลบ/ป้องกัน หรือฟื้นฟู)`);
+              }
+              if (typeof window.syncAllyRefs === 'function') window.syncAllyRefs();
+              if (typeof window.renderBattle === 'function') window.renderBattle();
+              renderBossChargeBanner();
+              if (typeof window.scheduleBattleTimer === 'function' && typeof window.processNextTurn === 'function') {
+                const ms = typeof window.delayMs === 'function' ? window.delayMs(760) : 760;
+                window.scheduleBattleTimer(window.processNextTurn, ms);
+              }
+              return;
+            }
+          }
+        } catch (e) {}
+        const res = origAI.apply(this, arguments);
+        renderBossChargeBanner();
+        return res;
+      };
+      wrappedAI.__p91Wrapped = true;
+      window.runEnemyAI = wrappedAI;
+    }
+
+    if (typeof window.renderBattle === 'function' && !window.renderBattle.__p91Wrapped) {
+      const origRB = window.renderBattle;
+      const wrappedRB = function () {
+        const res = origRB.apply(this, arguments);
+        renderBossChargeBanner();
+        return res;
+      };
+      wrappedRB.__p91Wrapped = true;
+      window.renderBattle = wrappedRB;
+    }
+  }
+
+  // --- 3. BOX QUICK FILTER & SORT BAR ---
+  const boxFilterState = { filter: 'all', sortLv: false };
+
+  function canPetEvolve(p, sp) {
+    if (!p || !sp) return false;
+    return !!(sp.evoLv && p.lv >= sp.evoLv && (sp.evoNormal || sp.evoRelic));
+  }
+
+  function applyBoxFilterToDom() {
+    const body = document.getElementById('modal-body');
+    if (!body || !window.G || !Array.isArray(window.G.box)) return;
+    const spMap = window.SPECIES || {};
+    const cards = Array.from(body.querySelectorAll('.card.row-between')).filter(el => el.querySelector('button[onclick*="moveFromBox"]'));
+    if (!cards.length) return;
+
+    const container = cards[0].parentNode;
+    const items = cards.map((el, idx) => {
+      const btn = el.querySelector('button[onclick*="moveFromBox"]');
+      const m = btn ? btn.getAttribute('onclick').match(/moveFromBox\('([^']+)'\)/) : null;
+      const uid = m ? m[1] : '';
+      const pet = window.G.box.find(x => x && x.uid === uid) || null;
+      const sp = pet ? spMap[pet.species] : null;
+      return {
+        el, idx, pet, sp,
+        lv: pet ? (pet.lv || 1) : 1,
+        elem: sp ? (sp.elem || '') : '',
+        evoReady: canPetEvolve(pet, sp)
+      };
+    });
+
+    if (boxFilterState.sortLv) {
+      items.sort((a, b) => (b.lv - a.lv) || (a.idx - b.idx));
+    } else {
+      items.sort((a, b) => a.idx - b.idx);
+    }
+
+    let shown = 0;
+    items.forEach(item => {
+      let ok = true;
+      if (boxFilterState.filter === 'evo') ok = item.evoReady;
+      else if (boxFilterState.filter !== 'all') ok = item.elem === boxFilterState.filter;
+      item.el.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+      container.appendChild(item.el);
+    });
+
+    const cntEl = document.getElementById('p91BoxCount');
+    if (cntEl) cntEl.textContent = `แสดง ${shown} / ${items.length} ตัว`;
+
+    let emptyNotice = document.getElementById('p91BoxEmpty');
+    if (shown === 0) {
+      if (!emptyNotice) {
+        emptyNotice = document.createElement('div');
+        emptyNotice.id = 'p91BoxEmpty';
+        emptyNotice.className = 'card';
+        emptyNotice.style.cssText = 'text-align:center; color:var(--muted); font-size:12px;';
+        emptyNotice.textContent = 'ไม่พบสัตว์เลี้ยงที่ตรงเงื่อนไขตัวกรองนี้';
+        container.appendChild(emptyNotice);
+      }
+      emptyNotice.style.display = '';
+    } else if (emptyNotice) {
+      emptyNotice.style.display = 'none';
+    }
+  }
+
+  function injectBoxFilterBar() {
+    const body = document.getElementById('modal-body');
+    if (!body || !window.G || !Array.isArray(window.G.box) || !window.G.box.length) return;
+    if (document.getElementById('p91BoxBar')) { applyBoxFilterToDom(); return; }
+
+    const firstBoxCard = Array.from(body.querySelectorAll('.card.row-between')).find(el => el.querySelector('button[onclick*="moveFromBox"]'));
+    if (!firstBoxCard) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'p91BoxBar';
+    bar.className = 'p91-box-bar';
+
+    const filters = [
+      { id: 'all', label: 'ทั้งหมด' },
+      { id: 'evo', label: '🌟 พร้อมวิวัฒน์' },
+      { id: 'พสุธา', label: 'พสุธา' },
+      { id: 'วารี', label: 'วารี' },
+      { id: 'อัคคี', label: 'อัคคี' },
+      { id: 'เวหา', label: 'เวหา' }
+    ];
+
+    bar.innerHTML = `
+      <div class="p91-pill-row" style="justify-content:space-between;">
+        <span id="p91BoxCount" style="font-size:11px; color:#fcd34d; font-weight:800;">แสดง ${window.G.box.length} / ${window.G.box.length} ตัว</span>
+        <button type="button" id="p91SortLvBtn" class="p91-sort-btn ${boxFilterState.sortLv ? 'active' : ''}">
+          ${boxFilterState.sortLv ? 'เรียง: เลเวลสูงสุด ⬆️' : 'เรียงตามเลเวล ⬆️'}
+        </button>
+      </div>
+      <div class="p91-pill-row">
+        ${filters.map(f => `<button type="button" class="p91-pill ${boxFilterState.filter === f.id ? 'active' : ''}" data-p91-filter="${f.id}">${f.label}</button>`).join('')}
+      </div>
+    `;
+
+    firstBoxCard.parentNode.insertBefore(bar, firstBoxCard);
+
+    bar.querySelectorAll('[data-p91-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        boxFilterState.filter = btn.getAttribute('data-p91-filter');
+        bar.querySelectorAll('[data-p91-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        applyBoxFilterToDom();
+      });
+    });
+
+    const sortBtn = document.getElementById('p91SortLvBtn');
+    if (sortBtn) {
+      sortBtn.addEventListener('click', () => {
+        boxFilterState.sortLv = !boxFilterState.sortLv;
+        sortBtn.classList.toggle('active', boxFilterState.sortLv);
+        sortBtn.textContent = boxFilterState.sortLv ? 'เรียง: เลเวลสูงสุด ⬆️' : 'เรียงตามเลเวล ⬆️';
+        applyBoxFilterToDom();
+      });
+    }
+
+    applyBoxFilterToDom();
+  }
+
+  function wrapBoxModal() {
+    if (typeof window.openTeamSkillModal === 'function' && !window.openTeamSkillModal.__p91Wrapped) {
+      const orig = window.openTeamSkillModal;
+      const wrapped = function (tab) {
+        const res = orig.apply(this, arguments);
+        if (tab === 'box') {
+          try { injectBoxFilterBar(); } catch (e) {}
+        }
+        return res;
+      };
+      wrapped.__p91Wrapped = true;
+      window.openTeamSkillModal = wrapped;
+    }
+  }
+
+  // --- 4. LARGE FONT TOGGLE IN SETTINGS ---
+  function injectLargeFontCard() {
+    const body = document.getElementById('modal-body');
+    if (!body || document.getElementById('p91LargeFontCard')) return;
+    const on = isLargeFontOn();
+    const card = document.createElement('div');
+    card.id = 'p91LargeFontCard';
+    card.className = 'card row-between';
+    card.style.cssText = 'margin-top:8px; border:1px solid rgba(251,191,36,0.45); background:rgba(30,41,59,0.75);';
+    card.innerHTML = `
+      <div style="padding-right:8px;">
+        <div style="font-weight:800; color:#fde68a;">🔤 โหมดตัวอักษรใหญ่ (สบายตา)</div>
+        <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">ขยายขนาดฟอนต์เมนู กล่องสัตว์ และข้อความต่อสู้ให้ชัดเจนขึ้น (เหมาะกับวัย 45+ และจอเล็ก)</div>
+      </div>
+      <button type="button" id="p91LargeFontBtn" class="${on ? 'btn-primary' : 'btn-secondary'}" style="white-space:nowrap; min-width:86px;">
+        ${on ? 'เปิดอยู่ ✓' : 'ปิดอยู่'}
+      </button>
+    `;
+    body.prepend(card);
+    const btn = document.getElementById('p91LargeFontBtn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const next = !isLargeFontOn();
+        setLargeFont(next);
+        btn.className = next ? 'btn-primary' : 'btn-secondary';
+        btn.textContent = next ? 'เปิดอยู่ ✓' : 'ปิดอยู่';
+        if (typeof window.showToast === 'function') {
+          window.showToast(next ? '🔤 เปิดโหมดตัวอักษรใหญ่แล้ว (อ่านสบายตาขึ้น!)' : '🔤 กลับสู่ขนาดตัวอักษรปกติแล้ว');
+        }
+      });
+    }
+  }
+
+  function wrapSettingsLargeFont() {
+    if (typeof window.openSettingsModal === 'function' && !window.openSettingsModal.__p91Wrapped) {
+      const orig = window.openSettingsModal;
+      const wrapped = function () {
+        const res = orig.apply(this, arguments);
+        try { injectLargeFontCard(); } catch (e) {}
+        return res;
+      };
+      wrapped.__p91Wrapped = true;
+      window.openSettingsModal = wrapped;
+    }
+  }
+
+  function bootP91() {
+    injectP91Styles();
+    if (isLargeFontOn()) setLargeFont(true);
+    wrapBattleTelegraph();
+    wrapBoxModal();
+    wrapSettingsLargeFont();
+  }
+
+  bootP91();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootP91);
+  else setTimeout(bootP91, 150);
 })();
