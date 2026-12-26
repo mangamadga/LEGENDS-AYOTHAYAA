@@ -2320,17 +2320,18 @@ function getNextObjectiveInfo() {
     };
   }
   if (!G.kumbhakarnaDefeated) {
-    return {
-      short: 'มุ่งสู่เกาะลับหิมพานต์ • ปราบบอสกุมภกรรณ (Lv.68+)',
-      detail: 'พิชิตเจ้าเมืองครบทั้ง 14/14 นครแล้ว! ล่องเรือสู่ <b>เกาะลับหิมพานต์</b> เพื่อเผชิญหน้า <b>กุมภกรรณ</b> และปลดล็อกเขาไกรลาส',
-      recLv: 68
-    };
+    const missing = [];
+    if (!(G.hermitDone || []).includes('hq_3')) missing.push('ผ่านบททดสอบหลักของพระฤาษีให้ครบ 3 ป่า');
+    if (!G.samingDefeated) {
+      if ((G.shamanDoneCount || 0) < 3) missing.push('ส่งเควสหมอผีให้ครบ 3 ครั้ง');
+      missing.push('ปราบสมิงไพร');
+    }
+    if (missing.length) return {short: missing[0], detail: missing.join(' • ') + ' แล้วไปเกาะลับหิมพานต์', recLv: 72};
+    return {short: 'เกาะลับหิมพานต์ • กุมภกรรณ Lv.' + MAX_LV, detail: 'ตราครบทั้ง 3 แล้ว ล่องเรือไปท้ากุมภกรรณเพื่อเปิดทางขึ้นเขาไกรลาส', recLv: MAX_LV};
   }
-  return {
-    short: 'ไต่เขาไกรลาส 5 ขั้น (Lv.70–82) & ล่าคัมภีร์สัตว์หิมพานต์',
-    detail: 'พิชิตเจ้าเมืองครบ 14/14 นครแล้ว! ท้าทาย <b>เขาไกรลาส 5 ขั้น (Lv.70–82)</b> ที่ปุ่ม 🏔️ ไกรลาส และเก็บสะสมสัตว์หิมพานต์ให้ครบคัมภีร์',
-    recLv: 70
-  };
+  const cleared = G.kailashCleared || 0;
+  if (cleared >= 5) return {short: 'พิชิตเขาไกรลาสครบ 5 ขั้นแล้ว',detail: G.storyActs?.act_4 ? 'สำรวจโลกต่อหรือเริ่มจุติใหม่' : 'เปิดเมนูเนื้อเรื่องเพื่อทำองก์ที่เหลือ',recLv: MAX_LV};
+  return {short: 'เขาไกรลาส ขั้นที่ ' + (cleared + 1),detail: 'พิชิตแล้ว ' + cleared + '/5 ขั้น • บอสขั้นสุดท้าย Lv.82',recLv: Math.min(MAX_LV,70+3*cleared)};
 }
 
 function openQuestCompassModal() {

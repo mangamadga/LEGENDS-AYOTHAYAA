@@ -2,7 +2,7 @@
 // ดึงไฟล์ล่าสุดจาก GitHub Pages เสมอเมื่อมีเน็ต และสลับใช้แคชอัตโนมัติเมื่อออฟไลน์
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v186';
+const CACHE_NAME = 'ayothaya-nf-v186-fix1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -157,7 +157,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith('ayothaya-nf-') && key !== CACHE_NAME)
             .map((oldKey) => caches.delete(oldKey))
         )
       )
@@ -182,10 +182,10 @@ self.addEventListener('fetch', (event) => {
         return networkRes;
       })
       .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((cached) => {
+        caches.open(CACHE_NAME).then(cache => cache.match(req, { ignoreSearch: true })).then((cached) => {
           if (cached) return cached;
           if (req.mode === 'navigate') {
-            return caches.match('./index.html');
+            return caches.open(CACHE_NAME).then(cache => cache.match('./index.html')).then(page => page || new Response('Offline', {status:503}));
           }
           return new Response('Offline', { status: 503, statusText: 'Offline' });
         })

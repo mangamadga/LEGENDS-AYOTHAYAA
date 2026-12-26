@@ -6009,7 +6009,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       <div class="card" style="border-color:#ff9e6b; background:linear-gradient(180deg,#331e16,#1f120d);">
         <strong style="color:#ffd18a; font-size:12.5px;">🔒 ยังไม่ปลดล็อกทางขึ้นเขาไกรลาส (ต้องพิชิตโลกก่อน)</strong>
         <div style="font-size:11px; color:#ebd6be; margin-top:5px; line-height:1.6;">
-          • 🏯 พิชิตเจ้าเมืองครบทั้ง 9 เมือง: <b style="color:${govDone ? '#6ef09a' : '#ff9e9e'};">${govDone ? '✅ ครบ 9/9 เมืองแล้ว' : govCount + '/9 เมือง'}</b><br>
+          • 🏯 พิชิตเจ้าเมืองอย่างน้อย 9 จาก 14 นคร <b>${govCount}/14 ${govDone ? '✅' : ''}</b><br>
           • 👹 พิชิตจอมอสูรกุมภกรรณ (เกาะลับหิมพานต์): <b style="color:${bossDone ? '#6ef09a' : '#ff9e9e'};">${bossDone ? '✅ พิชิตแล้ว' : '🔒 ยังไม่พิชิต'}</b>
         </div>
       </div>`;
@@ -6022,7 +6022,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         ? `<span class="tag" style="background:linear-gradient(90deg,#8a1828,#c97a16); color:#fff3b0; border:1px solid #ffd86b;">⚡ Lv.${f.lv} ทะลุเพดาน!</span>`
         : `<span class="tag" style="background:#4b2f66; color:#f0d4ff;">Lv.${f.lv}</span>`;
       const lockText = !worldUnlocked
-        ? '🔒 พิชิตเจ้าเมือง 9/9 และกุมภกรรณเพื่อปลดล็อก'
+        ? '🔒 พิชิตเจ้าเมือง อย่างน้อย 9 นคร และกุมภกรรณเพื่อปลดล็อก'
         : `🔒 พิชิตขั้นที่ ${f.floor - 1} เพื่อปลดล็อก`;
 
       return `<div class="card" style="border-color:${cleared ? '#6ef09a' : f.limitBreak && unlocked ? '#ff944d' : unlocked ? '#c58bff' : '#4a3d30'}; background:${unlocked ? (f.limitBreak ? 'linear-gradient(180deg,#381826,#1e0d16)' : 'linear-gradient(180deg,#2a1c36,#1a1222)') : '#1a1410'}; opacity:${unlocked ? 1 : 0.65};">
@@ -6077,7 +6077,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     const f = window.KAILASH_FLOORS[floorIdx];
     if (!f) return;
     if (!window.isKailashWorldUnlocked()) {
-      showToast('🔒 ต้องพิชิตเจ้าเมืองครบ 9/9 เมือง และปราบกุมภกรรณก่อนจึงจะขึ้นเขาไกรลาสได้!');
+      showToast('🔒 ต้องพิชิตเจ้าเมืองอย่างน้อย 9 นคร และปราบกุมภกรรณก่อนจึงจะขึ้นเขาไกรลาสได้!');
       return;
     }
     if (f.floor > 1 && (G.kailashCleared || 0) < (f.floor - 1)) {
@@ -12184,7 +12184,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         const maxPetLv = Math.max(0, ...(G.party || []).map(p => p.lv || 1));
         return govs >= 2 || maxPetLv >= 12;
       },
-      reqText: 'พิชิตเจ้าเมืองอย่างน้อย 2/9 นคร หรือฝึกสัตว์คู่ใจถึง Lv.12',
+      reqText: 'พิชิตเจ้าเมืองอย่างน้อย 2 จาก 14 นคร หรือฝึกสัตว์คู่ใจถึง Lv.12',
       rewardText: '1,200 🪙 + บ่วงอาคมเงิน ×2',
       claim: () => {
         G.silver += 1200;
@@ -12200,7 +12200,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       speaker: 'พระยาอาคมทมิฬ (คู่ปรับหลัก)',
       storyText: '“ฮึ... เจ้าพ่อค้าอโยธยาที่กล้ามาขวางแผนของข้า! ข้าคือพระยาอาคมทมิฬ ผู้จะปลดปล่อยพลังอสูรแห่งหิมพานต์ หากเจ้ามั่นใจในสัตว์คู่ใจของตน จงเข้ามาประลองกับข้าเดี๋ยวนี้!”',
       checkReady: () => (G.defeatedGovs || []).length >= 5,
-      reqText: 'พิชิตเจ้าเมืองครบ 5/9 นคร แล้วกดท้าประลอง “พระยาอาคมทมิฬ” (Lv.32)',
+      reqText: 'พิชิตเจ้าเมืองครบ 5 จาก 14 นคร แล้วกดท้าประลอง “พระยาอาคมทมิฬ” (Lv.32)',
       hasBoss: true,
       bossKey: 'rival_dark_sage',
       bossLabel: '⚔️ ท้าประลอง พระยาอาคมทมิฬ (Lv.32)',
@@ -12219,7 +12219,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       speaker: 'พระฤาษีตาไฟแห่งหิมพานต์',
       storyText: '“แม้เจ้าจะขับไล่พระยาอาคมทมิฬได้ แต่มันได้แอบคลายผนึกใจกลางเกาะลับหิมพานต์ไปแล้ว! จงพิชิตและรวมใจเจ้าเมืองทั้ง 9 นครให้ครบถ้วน เพื่อเปิดทางสู่บัลลังก์สระอโนดาต!”',
       checkReady: () => (G.defeatedGovs || []).length >= 9,
-      reqText: 'พิชิตเจ้าเมืองครบทั้ง 9/9 นคร (อ่าวไทย + ทะเลอันดามัน + ทะเลหิมพานต์)',
+      reqText: 'พิชิตเจ้าเมืองอย่างน้อย 9 จาก 14 นคร',
       rewardText: '4,000 🪙 + บ่วงนาคบาศทองคำ ×1 + น้ำอมฤต ×3',
       claim: () => {
         G.silver += 4000;
@@ -12256,6 +12256,10 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
   window.launchStoryBoss = function(bossKey) {
     if (!G || !G.party || !G.party.length) return showToast('⚠️ กรุณารับสัตว์คู่ใจก่อนเข้าสู่ศึกเนื้อเรื่อง!');
+    ensureStoryState();
+    const act = MAIN_STORY_ACTS.find(a => a.hasBoss && a.bossKey === bossKey);
+    if (!act || !G.storyActs['act_' + (act.act - 1)] || !act.checkReady()) return showToast('ยังไม่ครบเงื่อนไขขององก์นี้');
+    if (G.storyBossDefeated[bossKey] || G.storyActs[act.id]) return showToast('พิชิตบอสประจำองก์แล้ว');
     closeModal();
     if (bossKey === 'rival_dark_sage') {
       const rival = {
@@ -12308,6 +12312,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     ensureStoryState();
     const act = MAIN_STORY_ACTS.find(a => a.id === actId);
     if (!act || G.storyActs[actId]) return;
+    if (act.act > 1 && !G.storyActs['act_' + (act.act - 1)]) return showToast('โปรดผ่านองก์ก่อนหน้าก่อน');
     if (act.hasBoss && !G.storyBossDefeated[act.bossKey]) {
       return showToast('⚠️ ต้องปราบบอสประจำองก์ก่อนจึงจะรับรางวัลจบองก์ได้!');
     }
@@ -16682,13 +16687,13 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     ['องก์ที่ ๑: รุ่งอรุณแห่งพ่อค้าอโยธยา', 'Act I: Dawn of the Ayothaya Merchant'],
     ['จุดเริ่มต้นของการค้าและร่องรอยผนึกหิมพานต์', 'Begin your trade journey and uncover signs of the Himmapan Seal'],
     ['ออกญาอโยธยา: “พ่อค้าหนุ่ม/แม่หญิงเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”', 'Governor of Ayothaya: "Young merchant... The ancient seal of Lake Anodat trembles. Himmapan beasts grow restless and pirates roam the gulf. Train your companions, build your trade renown, and defeat your first Governor to prove your worth!"'],
-    ['พิชิตเจ้าเมืองอย่างน้อย 2/9 นคร หรือฝึกสัตว์คู่ใจถึง Lv.12', 'Defeat at least 2/9 Governors or train a companion to Lv.12'],
+    ['พิชิตเจ้าเมืองอย่างน้อย 2 จาก 14 นคร หรือฝึกสัตว์คู่ใจถึง Lv.12', 'Defeat at least 2 of 14 Governors or train a companion to Lv.12'],
     ['องก์ที่ ๒: เงาอาคมแห่งเจ็ดคาบสมุทร', 'Act II: Shadow Sorcery of the Seven Peninsulas'],
     ['เผชิญหน้าคู่ปรับ “พระยาอาคมทมิฬ” ผู้อยู่เบื้องหลังความปั่นป่วน', 'Confront your rival, "Lord Dark-Arcana", mastermind behind the chaos'],
-    ['พิชิตเจ้าเมืองครบ 5/9 นคร แล้วกดท้าประลอง “พระยาอาคมทมิฬ” (Lv.32)', 'Defeat 5/9 Governors, then challenge "Lord Dark-Arcana" (Lv.32)'],
+    ['พิชิตเจ้าเมืองครบ 5 จาก 14 นคร แล้วกดท้าประลอง “พระยาอาคมทมิฬ” (Lv.32)', 'Defeat 5 of 14 Governors, then challenge "Lord Dark-Arcana" (Lv.32)'],
     ['องก์ที่ ๓: ตราผนึกแห่งสระอโนดาต', 'Act III: The Seal of Lake Anodat'],
     ['รวบรวมบารมีหัวเมืองและปลดรหัสตำนานหิมพานต์', 'Unite the realm’s renown and unlock the ancient Himmapan mystery'],
-    ['พิชิตเจ้าเมืองครบทั้ง 9/9 นคร (อ่าวไทย + ทะเลอันดามัน + ทะเลหิมพานต์)', 'Defeat all 9/9 Governors (Gulf of Siam + Andaman + Himmapan Sea)'],
+    ['พิชิตเจ้าเมืองอย่างน้อย 9 จาก 14 นคร', 'Defeat at least 9 of 14 Governors'],
     ['องก์ที่ ๔ (บทอวสาน): ศึกตัดสินบัลลังก์หิมพานต์', 'Act IV (Finale): Throne of Himmapan'],
     ['โค่น “ท้าวหิมพานต์อสูรราช” ปิดตำนานและขึ้นสู่หอเกียรติยศ', 'Vanquish the "Himmapan Asura Overlord" and ascend to the Hall of Fame'],
     ['ผ่านองก์ที่ ๓ (พิชิตเจ้าเมืองครบ 9 นคร) แล้วท้าชน “ท้าวหิมพานต์อสูรราช” (Lv.76)', 'Clear Act III (9 Governors), then face the "Himmapan Asura Overlord" (Lv.76)'],
@@ -16750,7 +16755,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     ['ยังไม่ปลดล็อกทางขึ้นเขาไกรลาส (ต้องพิชิตโลกก่อน)', 'Kailash Ascent Locked (Conquer the realm first)'],
     ['พิชิตจอมอสูรกุมภกรรณ (เกาะลับหิมพานต์):', 'Defeat Demon Lord Kumbhakarna (Himmapan Isle):'],
     ['ยังไม่พิชิต', 'Not Cleared'],
-    ['พิชิตเจ้าเมือง 9/9 และกุมภกรรณเพื่อปลดล็อก', 'Defeat 9/9 Governors & Kumbhakarna to unlock'],
+    ['พิชิตเจ้าเมือง อย่างน้อย 9 นคร และกุมภกรรณเพื่อปลดล็อก', 'Defeat at least 9 Governors & Kumbhakarna to unlock'],
     ['ขั้นที่ 1: เชิงเขาวายุเวหา', 'Tier 1: Skywind Foothills'],
     ['พญาสุบรรณอัคคี (เวหา)', 'Flame Garuda General (Sky)'],
     ['จ้าวขุนพลครุฑเพลิงผู้เฝ้าประตูเชิงเขาไกรลาส ปีกทองคำกระพือพายุอัคคีเผาผลาญผู้บุกรุก', 'Blazing Garuda warden guarding Kailash Gate with golden firestorm wings.'],
