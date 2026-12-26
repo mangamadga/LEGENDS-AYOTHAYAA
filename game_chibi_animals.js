@@ -1,7 +1,8 @@
 // =========================================================================
-// PHASE 97 (v186): ALL 92 CHIBI 4x4 REAL-WALKING ANIMAL SPRITE SHEETS
+// PHASE 97 (v186-fix4): ALL 92 CHIBI 4x4 REAL-WALKING ANIMAL SPRITE SHEETS
 // Mangamadga Studio — ตํานานหิมพานต์ (LEGENDS: AYOTHAYA)
 // External lazy-priority loader (keeps frozen game_core.js untouched!)
+// Auto-fallback: tries './sprites/walk/' first, seamlessly falls back to './'
 // Format: 384x384 RGBA WebP (4 cols x 4 rows: Down, Left, Right, Up)
 // =========================================================================
 (function () {
@@ -9,7 +10,9 @@
   if (typeof window === 'undefined' || window.__p97Chibi92Init) return;
   window.__p97Chibi92Init = true;
 
-  const BASE_PATH = './sprites/walk/';
+  const BASE_PATHS = ['./sprites/walk/', './'];
+  let preferredPathIdx = 0; // Automatically switches to 1 ('./') if GitHub root layout is detected
+
   const SPECIES_92 = ["boar", "buntu", "cobra", "crab", "croc", "evo_chalam_asura", "evo_erawan", "evo_kai_fa_suwan", "evo_khangkhok_thong", "evo_maew_emperor", "evo_maha_naga_pathapi", "evo_mahingsa", "evo_pu_sila", "evo_saming_plerng", "evo_wihok_sawan_suwan", "hawk", "hera", "karavek", "kilen", "kochasri", "kraisorn", "kruta", "matchanu", "pet_chalam_wan", "pet_chang_phlai", "pet_chang_sido", "pet_hasdiling", "pet_hemaraj", "pet_hong_thong", "pet_kai_jae", "pet_kai_luang", "pet_kathing_khwae", "pet_khingkue_muan", "pet_kilen_mok_lanna", "pet_kinnaree", "pet_kochasi_songkhwae", "pet_krathing_pa", "pet_kumpa_sila", "pet_kwang_pha", "pet_liangpha", "pet_luk_garuda_fa", "pet_luk_hong_phraruang", "pet_luk_mangkorn_din", "pet_luk_singha_lanna", "pet_ma_nai", "pet_ma_silalaeng", "pet_maew_som", "pet_makara_samut", "pet_maninmangkorn", "pet_mi_khon_doi", "pet_mi_khwai", "pet_mom_lanna", "pet_muek_yak", "pet_naga_morakot", "pet_naga_samut", "pet_nak_sila_kan", "pet_narasingha", "pet_nok_kok", "pet_nok_krachok_nguang", "pet_nok_yung_sukhothai", "pet_sinha_sukhothai", "pet_somsed", "pet_sua_dam", "pet_sua_daow_songkhwae", "pet_suwan_hong_sukhothai", "pet_suwan_makara", "pet_tao_thale", "pet_ueng_ang", "pet_waree_kunchon", "pet_wihok_sairung_phit", "ray", "sakun_kraisorn", "shark", "suphanna", "tiger", "tinna", "ur_erawan_kaew", "ur_evo_garuda_suriyawong", "ur_evo_kilen_niramit", "ur_evo_naga_chakkrawan", "ur_evo_singha_wayuphak", "ur_garuda_noi", "ur_hong_plerng", "ur_kilen_chan", "ur_kinnara_saeng", "ur_kotchasi_thong", "ur_matcha_mani", "ur_naga_dara", "ur_singha_mekha", "ur_thep_paksa", "waree_raja", "waree"];
   const SPECIES_SET = new Set(SPECIES_92);
   const loadedMap = Object.create(null);   // id -> Image (only stored once decoded ok)
@@ -36,21 +39,43 @@
     if (pendingMap[speciesId] || failedMap[speciesId]) return null;
     pendingMap[speciesId] = true;
 
+    const firstIdx = preferredPathIdx;
+    const order = [firstIdx, 1 - firstIdx];
     const im = new Image();
     im.decoding = 'async';
-    im.onload = function () {
-      pendingMap[speciesId] = false;
-      if (im.naturalWidth >= 256 && im.naturalWidth === im.naturalHeight) {
-        loadedMap[speciesId] = im;
-        const target = getSpriteImgs();
-        if (target) target[speciesId + '_walk'] = im;
-      }
-    };
-    im.onerror = function () {
-      pendingMap[speciesId] = false;
-      failedMap[speciesId] = true;
-    };
-    im.src = BASE_PATH + speciesId + '_walk.webp';
+
+    function tryPath(step) {
+      const pathIdx = order[step];
+      const srcUrl = BASE_PATHS[pathIdx] + speciesId + '_walk.webp';
+
+      im.onload = function () {
+        if (im.naturalWidth >= 256 && im.naturalWidth === im.naturalHeight) {
+          preferredPathIdx = pathIdx;
+          pendingMap[speciesId] = false;
+          loadedMap[speciesId] = im;
+          const target = getSpriteImgs();
+          if (target) target[speciesId + '_walk'] = im;
+        } else if (step + 1 < order.length) {
+          tryPath(step + 1);
+        } else {
+          pendingMap[speciesId] = false;
+          failedMap[speciesId] = true;
+        }
+      };
+
+      im.onerror = function () {
+        if (step + 1 < order.length) {
+          tryPath(step + 1);
+        } else {
+          pendingMap[speciesId] = false;
+          failedMap[speciesId] = true;
+        }
+      };
+
+      im.src = srcUrl;
+    }
+
+    tryPath(0);
     return im;
   }
 
@@ -112,9 +137,11 @@
 
   // Expose diagnostic & manual hook
   window.__v186ChibiAnimals = {
+    version: 'v186-fix4',
     total: SPECIES_92.length,
     ids: SPECIES_92,
     ensure: ensureChibiWalk,
+    activeBasePath: function () { return BASE_PATHS[preferredPathIdx]; },
     loadedCount: function () { return Object.keys(loadedMap).length; },
     failedCount: function () { return Object.keys(failedMap).length; },
     prioritizeActiveTeam: prioritizeActiveTeam
