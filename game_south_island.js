@@ -25,7 +25,7 @@
         elem: 'วารี',
         tier: 'mythic',
         catchBase: 0.24,
-        hp: 158, atk: 31, def: 24, spd: 26,
+        hp: 158, mp: 74, atk: 31, def: 24, spd: 26,
         skills: ['water_jet', 'aqua_fang', 'wave_crash', 'monsoon', 'hera_deluge', 'heal_pulse'],
         img: P26_ASSETS.pet_naga_samut,
         field: '🌊 แหวกคลื่นสมุทร',
@@ -37,7 +37,7 @@
         elem: 'พสุธา',
         tier: 'mythic',
         catchBase: 0.26,
-        hp: 176, atk: 30, def: 30, spd: 18,
+        hp: 176, mp: 62, atk: 30, def: 30, spd: 18,
         skills: ['earth_fang', 'tail_whip', 'rend_bite', 'tusk_gore', 'pincer_crush', 'wave_crash'],
         img: P26_ASSETS.pet_kumpa_sila,
         field: '🪨 เกราะปะการังศิลา',
@@ -49,7 +49,7 @@
         elem: 'วารี',
         tier: 'legend',
         catchBase: 0.16,
-        hp: 192, atk: 35, def: 28, spd: 27,
+        hp: 192, mp: 84, atk: 35, def: 28, spd: 27,
         skills: ['hera_deluge', 'monsoon', 'wave_crash', 'earth_fang', 'rend_bite', 'heal_pulse'],
         img: P26_ASSETS.pet_suwan_makara,
         field: '🐉 บารมีวังนาคราช',
@@ -4444,8 +4444,119 @@
 })();
 /* === END PHASE 46 (v96) === */
 
+// === v187-fix10: Auto-repair NaN / missing MP on South Island & saved pets ===
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || window.__v187MpRepairInit) return;
+  window.__v187MpRepairInit = true;
+  const SOUTH_IDS = { pet_naga_samut: 74, pet_kumpa_sila: 62, pet_suwan_makara: 84 };
 
+  function ensureSpeciesMpDefaults() {
+    if (typeof SPECIES === 'undefined' || !SPECIES) return;
+    Object.keys(SPECIES).forEach(function (id) {
+      const sp = SPECIES[id];
+      if (!sp) return;
+      if (!Number.isFinite(sp.mp) || sp.mp <= 0) {
+        sp.mp = SOUTH_IDS[id] || 54;
+      }
+    });
+  }
 
+  function repairUnitMp(u) {
+    if (!u) return false;
+    const spId = u.species || (u.ref && u.ref.species);
+    const sp = (spId && typeof SPECIES !== 'undefined' && SPECIES) ? SPECIES[spId] : null;
+    const lv = Math.max(1, Number(u.lv || (u.ref && u.ref.lv) || 1) || 1);
+    const baseMp = (sp && Number.isFinite(sp.mp) && sp.mp > 0) ? sp.mp : (SOUTH_IDS[spId] || 54);
+    const expectedMaxMp = Math.max(20, Math.round(baseMp * (1 + (lv - 1) * 0.14)));
+    let fixed = false;
 
+    const badMax = !Number.isFinite(u.maxMp) || u.maxMp <= 0 || (SOUTH_IDS[spId] && lv >= 2 && u.maxMp <= 25);
+    if (badMax) {
+      u.maxMp = expectedMaxMp;
+      u.mp = expectedMaxMp;
+      fixed = true;
+    } else if (!Number.isFinite(u.mp) || u.mp < 0) {
+      u.mp = u.maxMp;
+      fixed = true;
+    } else if (u.mp > u.maxMp) {
+      u.mp = u.maxMp;
+      fixed = true;
+    }
+    if (u.ref && u.ref !== u) {
+      if (repairUnitMp(u.ref)) fixed = true;
+      if (fixed) {
+        u.maxMp = u.ref.maxMp;
+        u.mp = Math.min(u.ref.maxMp, Number.isFinite(u.mp) ? u.mp : u.ref.mp);
+      }
+    }
+    return fixed;
+  }
 
+  function repairAllPetMp() {
+    try {
+      ensureSpeciesMpDefaults();
+      const g = (typeof G !== 'undefined' && G) ? G : window.G;
+      let changed = false;
+      if (g) {
+        if (g.hero && (!Number.isFinite(g.hero.maxMp) || g.hero.maxMp <= 0 || !Number.isFinite(g.hero.mp))) {
+          g.hero.maxMp = Number.isFinite(g.hero.maxMp) && g.hero.maxMp > 0 ? g.hero.maxMp : 60;
+          g.hero.mp = Number.isFinite(g.hero.mp) ? Math.max(0, Math.min(g.hero.maxMp, g.hero.mp)) : g.hero.maxMp;
+          changed = true;
+        }
+        if (Array.isArray(g.party)) g.party.forEach(function (p) { if (repairUnitMp(p)) changed = true; });
+        if (Array.isArray(g.box)) g.box.forEach(function (p) { if (repairUnitMp(p)) changed = true; });
+      }
+      const b = (typeof B !== 'undefined' && B) ? B : window.B;
+      if (b) {
+        if (Array.isArray(b.allies)) b.allies.forEach(function (u) { if (repairUnitMp(u)) changed = true; });
+        if (Array.isArray(b.enemies)) b.enemies.forEach(function (u) { if (repairUnitMp(u)) changed = true; });
+      }
+      return changed;
+    } catch (e) {
+      return false;
+    }
+  }
 
+  window.__repairAllPetMp = repairAllPetMp;
+
+  function repairAndPersist() {
+    const changed = repairAllPetMp();
+    if (changed && typeof saveGame === 'function') {
+      try { saveGame(true); } catch (e) {}
+    }
+    return changed;
+  }
+
+  function wrapBattleCmdMpGuard() {
+    if (window.BATTLE_CMD_PIPELINE && !window.__v187MpBattlePipe) {
+      window.__v187MpBattlePipe = true;
+      window.BATTLE_CMD_PIPELINE.register('v187_fix12_mp_guard', {
+        before: function () { repairAllPetMp(); }
+      }, 1);
+    }
+    if (window.HUD_PIPELINE && !window.__v187MpHudPipe) {
+      window.__v187MpHudPipe = true;
+      window.HUD_PIPELINE.register('v187_fix12_mp_hud_guard', {
+        before: function () { repairAndPersist(); }
+      }, 1);
+    }
+    if (typeof window.renderBattleCommands === 'function' && !window.renderBattleCommands.__v187MpGuard) {
+      const _orig = window.renderBattleCommands;
+      const wrapped = function () {
+        repairAllPetMp();
+        return _orig.apply(this, arguments);
+      };
+      wrapped.__v187MpGuard = true;
+      window.renderBattleCommands = wrapped;
+      try { renderBattleCommands = wrapped; } catch (e) {}
+    }
+  }
+
+  ensureSpeciesMpDefaults();
+  repairAndPersist();
+  wrapBattleCmdMpGuard();
+  setTimeout(function () { repairAndPersist(); wrapBattleCmdMpGuard(); }, 250);
+  setTimeout(function () { repairAndPersist(); wrapBattleCmdMpGuard(); }, 1000);
+  setInterval(repairAllPetMp, 2000);
+})();
