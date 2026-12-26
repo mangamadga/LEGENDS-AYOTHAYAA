@@ -1,9 +1,9 @@
 // ตำนานหิมพานต์ (LEGENDS: AYOTHAYA) — Network-First + On-Demand Media Service Worker (PWA Ready)
 // ดึงไฟล์โค้ดล่าสุดจาก GitHub Pages เสมอเมื่อมีเน็ต และสลับใช้แคชอัตโนมัติเมื่อออฟไลน์
-// สไปร์ทเดิน 92 ตัว (*_walk.webp ทั้งใต้ sprites/walk/ และ root) และเพลงประกอบ (*.mp3) แคชแบบ on-demand เมื่อถูกใช้งาน
+// สไปร์ทเดินครบทั้ง 121 ตัว (*_walk.webp ทั้งใต้ sprites/walk/ และ root) และเพลงประกอบ (*.mp3) แคชแบบ on-demand เมื่อถูกใช้งาน
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v187-fix2';
+const CACHE_NAME = 'ayothaya-nf-v187-chibi121-clean';
 
 // Precache เฉพาะไฟล์แกนหลักตอนติดตั้ง SW (รวม game_boss_tactics.js ของ v187)
 const CORE_ASSETS = [
@@ -68,7 +68,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // On-demand Cache-First สำหรับสไปร์ทเดิน 92 ตัว (*_walk.webp) และเพลง (*.mp3)
+  // On-demand Cache-First สำหรับสไปร์ทเดินครบทั้ง 121 ตัว (*_walk.webp) และเพลง (*.mp3)
   if (isOnDemandAsset(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
