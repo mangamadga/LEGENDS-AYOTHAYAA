@@ -7897,14 +7897,52 @@
       btn.dataset.p83LeadAdded = '1';
       const uid = m[1];
       const leadBtn = document.createElement('button');
-      leadBtn.className = 'mini-btn';
-      leadBtn.style.background = 'linear-gradient(135deg,#f59e0b,#fbbf24)';
-      leadBtn.style.color = '#1a1205';
-      leadBtn.style.fontWeight = '800';
-      leadBtn.style.marginLeft = '4px';
-      leadBtn.textContent = '⭐ ตั้งเป็นตัวหลัก';
+      leadBtn.className = 'mini-btn p83-lead-btn';
+      leadBtn.style.cssText = 'background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1205;font-weight:800;margin:0;padding:5px 7px;font-size:10.5px;white-space:nowrap;width:100%;text-align:center;box-sizing:border-box;';
+      leadBtn.textContent = '⭐ ตั้งหลัก';
       leadBtn.setAttribute('onclick', `event.stopPropagation(); window.setAnyPetAsLead('${uid}')`);
-      if (btn.parentNode) btn.parentNode.insertBefore(leadBtn, btn.nextSibling);
+      const parent = btn.parentNode;
+      if (parent) {
+        // Stack right-side action buttons cleanly in a compact column so they NEVER overflow the card!
+        parent.style.display = 'flex';
+        parent.style.flexDirection = 'column';
+        parent.style.gap = '4px';
+        parent.style.alignItems = 'stretch';
+        parent.style.flexShrink = '0';
+        parent.style.minWidth = '78px';
+        parent.style.maxWidth = '92px';
+        btn.style.margin = '0';
+        btn.style.width = '100%';
+        btn.style.padding = '5px 7px';
+        btn.style.fontSize = '10.5px';
+        btn.style.whiteSpace = 'nowrap';
+        btn.style.boxSizing = 'border-box';
+        // Keep card container safely clipped & allow info column to flex without squishing
+        const card = parent.parentNode;
+        if (card && card.style) {
+          card.style.overflow = 'hidden';
+          card.style.gap = '8px';
+          if (card.children && card.children.length >= 2) {
+            const infoCol = card.children[1];
+            if (infoCol && infoCol !== parent && infoCol.style) {
+              infoCol.style.minWidth = '0';
+              infoCol.style.flex = '1 1 auto';
+            }
+          }
+        }
+        // Remove duplicate "เทียบ" button if another compare button already exists inside the same card
+        if (card) {
+          const cmpBtns = card.querySelectorAll('button');
+          let cmpSeen = 0;
+          cmpBtns.forEach(cb => {
+            if ((cb.textContent || '').includes('เทียบ')) {
+              cmpSeen++;
+              if (cmpSeen > 1) cb.style.display = 'none';
+            }
+          });
+        }
+        parent.insertBefore(leadBtn, btn.nextSibling);
+      }
     });
   }
 

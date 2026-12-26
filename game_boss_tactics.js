@@ -135,6 +135,32 @@
       .p98-pill-row {
         display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
       }
+
+      /* v187-fix3: Fix #zone-banner & #quest-compass vertical overlap on Thai mobile fonts */
+      #zone-banner {
+        top: 6px !important;
+        padding: 3px 10px !important;
+        line-height: 1.25 !important;
+      }
+      #map-stage #quest-compass {
+        top: 36px !important;
+        padding: 3px 10px !important;
+        line-height: 1.25 !important;
+      }
+      #map-stage.canvas-wrap-clean-2 #quest-compass {
+        top: 6px !important;
+      }
+      body.large-font-mode #map-stage #quest-compass,
+      body.font-large #map-stage #quest-compass {
+        top: 40px !important;
+      }
+      #map-stage #sea-compass {
+        top: 66px !important;
+      }
+      #map-stage.canvas-wrap-clean-2 #sea-compass {
+        top: 36px !important;
+      }
+
       .p98-badge {
         display: inline-flex; align-items: center; gap: 3px;
         padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700;
@@ -413,7 +439,7 @@
 
   // Expose diagnostic hook
   window.__v187BossTactics = {
-    version: 'v187',
+    version: 'v187-fix3',
     kailashCycles: KAILASH_CYCLES,
     counterOf: COUNTER_OF,
     getBossUltimateProfile: getBossUltimateProfile,
@@ -421,6 +447,7 @@
     installHooks: installHooks
   };
 
+  ensureStyles();
   installHooks();
   if (typeof document !== 'undefined' && document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', installHooks);
