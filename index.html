@@ -4936,7 +4936,7 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
 </div>
 
 <script src="./game_core.js"></script>
-<script src="./game_world.js?v=187f12"></script>
+<script src="./game_world.js?v=187f14"></script>
 
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{fetch('./sw.js',{method:'HEAD',cache:'no-store'}).then(r=>{if(r&&r.ok)return navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{if(reg&&reg.update)reg.update();});}).catch(()=>{});});}</script>
 <script>
@@ -15584,11 +15584,9 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       rewardText: '+3,500 🪙 + ผลึกอโนดาต ×1 + ยันต์กันแตก ×1',
       grant() {
         G.silver += 3500;
-        G.gearMaterials = G.gearMaterials || {};
-        G.gearMaterials.anodat_crystal = (G.gearMaterials.anodat_crystal || 0) + 1;
-        G.gearMats = G.gearMats || {};
-        G.gearMats.anodat_crystal = (G.gearMats.anodat_crystal || 0) + 1;
-        G.items.wards = (G.items.wards || 0) + 1;
+        G.items = G.items || {};
+        G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 1;
+        G.gearWards = (G.gearWards || 0) + 1;
       }
     },
     {
@@ -15610,12 +15608,10 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       rewardText: '+6,000 🪙 + บ่วงทอง ×2 + ผลึกอโนดาต ×2 + น้ำอมฤต ×2',
       grant() {
         G.silver += 6000;
+        G.items = G.items || {};
         G.items.rope_gold = (G.items.rope_gold || 0) + 2;
-        G.gearMaterials = G.gearMaterials || {};
-        G.gearMaterials.anodat_crystal = (G.gearMaterials.anodat_crystal || 0) + 2;
-        G.gearMats = G.gearMats || {};
-        G.gearMats.anodat_crystal = (G.gearMats.anodat_crystal || 0) + 2;
-        G.items.ambrosia = (G.items.ambrosia || 0) + 2;
+        G.items.anodat_crystal = (G.items.anodat_crystal || 0) + 2;
+        G.items.elixir = (G.items.elixir || 0) + 2;
       }
     }
   ];
@@ -19168,7 +19164,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         id:'sc_laplae_1', scene:'town_laplae', x:5, y:16, kind:'chest',
         name:'หีบผ้าซิ่นทองเมืองลับแล',
         rewardText:'6,000 🪙 + ผลึกอโนดาต ×1 + ยันต์กันแตก ×2',
-        grant(){ G.silver += 6000; G.gearMats.anodat_crystal = (G.gearMats.anodat_crystal||0) + 1; G.items.protect_charm = (G.items.protect_charm||0) + 2; }
+        grant(){ G.silver += 6000; G.items.anodat_crystal = (G.items.anodat_crystal||0) + 1; G.gearWards = (G.gearWards||0) + 2; }
       },
       {
         id:'sc_ftrain_1', scene:'forest_training', x:2, y:8, kind:'chest',
@@ -19186,13 +19182,13 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         id:'sc_sea_andaman_1', scene:'sea_andaman', x:10, y:14, kind:'chest',
         name:'หีบไข่มุกจมทะเลอันดามัน',
         rewardText:'3,200 🪙 + เกล็ดนาคา ×2 + ยันต์กันแตก ×2',
-        grant(){ G.silver += 3200; G.gearMats.naga_scale = (G.gearMats.naga_scale||0) + 2; G.items.protect_charm = (G.items.protect_charm||0) + 2; }
+        grant(){ G.silver += 3200; G.gearMats.naga_scale = (G.gearMats.naga_scale||0) + 2; G.gearWards = (G.gearWards||0) + 2; }
       },
       {
         id:'sc_sea_himmapan_1', scene:'sea_himmapan', x:10, y:14, kind:'chest',
         name:'หีบราชนาวีทะเลหิมพานต์',
         rewardText:'5,000 🪙 + ผลึกอโนดาต ×1 + บ่วงนาคบาศทองคำ ×2',
-        grant(){ G.silver += 5000; G.gearMats.anodat_crystal = (G.gearMats.anodat_crystal||0) + 1; G.items.rope_gold = (G.items.rope_gold||0) + 2; }
+        grant(){ G.silver += 5000; G.items.anodat_crystal = (G.items.anodat_crystal||0) + 1; G.items.rope_gold = (G.items.rope_gold||0) + 2; }
       }
     ];
     addSecrets.forEach(s => { if (!existingIds.has(s.id)) window.WORLD_SECRETS.push(s); });
@@ -19201,7 +19197,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 </script>
 
 
-<script src="./game_ultra_rare.js?v=187f12"></script>
+<script src="./game_ultra_rare.js?v=187f14"></script>
 
 <!-- ==================== PHASE 18 / v43: COLLECTION QUESTS & CODEX PAGE COMPLETION OVERHAUL ==================== -->
 <script>
@@ -23495,8 +23491,8 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 </script>
 
 
-<script src="./game_south_island.js?v=187f12"></script>
-<script src="./game_chibi_animals.js?v=187f12"></script>
-<script src="./game_boss_tactics.js?v=187f12"></script>
+<script src="./game_south_island.js?v=187f14"></script>
+<script src="./game_chibi_animals.js?v=187f14"></script>
+<script src="./game_boss_tactics.js?v=187f14"></script>
 </body>
 </html>

@@ -6848,27 +6848,10 @@
   }
   window.__p78OpenSecretSpot = openSecretSpotModal;
 
-  // --- 7. Floating HD Landmark Button (Only on map view, hidden when modal/battle open) ---
+  // --- 7. Floating HD Landmark Button (Removed in v187-fix14 to keep mobile HUD clean) ---
   function syncSpotButton() {
-    let btn = document.getElementById('p78SpotBtn');
-    const modalOpen = document.querySelector('#modal-backdrop.open, #battle-screen.open, #modal-overlay.show, .modal.active, #battle-screen.active');
-    const appEl = document.getElementById('app');
-    const onStart = appEl && (appEl.classList.contains('on-start') || appEl.classList.contains('in-title'));
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'p78SpotBtn';
-      btn.className = 'p78-spot-btn';
-      btn.title = 'สำรวจศาลเจ้าที่/ป้ายไม้เก่า (ตำนานเงาลับ & รอยเท้าสัตว์เทพ)';
-      btn.addEventListener('click', openSecretSpotModal);
-      (document.getElementById('map-stage') || document.getElementById('app') || document.body).appendChild(btn);
-    }
-    if (modalOpen || onStart) { btn.style.display = 'none'; return; }
-    btn.style.display = 'flex';
-    const ls = ensureLoreState();
-    const pid = getCurrentPlaceId();
-    const isNew = !ls.foundPorts.includes(pid);
-    const imgSrc = (window.P76_PROPS && window.P76_PROPS.shrine) || '';
-    btn.innerHTML = `${imgSrc ? `<img src="${imgSrc}" alt="" />` : '<span>⛩️</span>'}<span>เงาลับ</span>${isNew ? '<span class="p78-dot"></span>' : ''}`;
+    const btn = document.getElementById('p78SpotBtn');
+    if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
   }
 
   // --- 8. Inject 100% Codex Completion Card inside openCodexModal ---

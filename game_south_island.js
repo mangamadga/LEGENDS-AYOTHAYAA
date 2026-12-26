@@ -4499,9 +4499,37 @@
       const g = (typeof G !== 'undefined' && G) ? G : window.G;
       let changed = false;
       if (g) {
-        if (g.hero && (!Number.isFinite(g.hero.maxMp) || g.hero.maxMp <= 0 || !Number.isFinite(g.hero.mp))) {
-          g.hero.maxMp = Number.isFinite(g.hero.maxMp) && g.hero.maxMp > 0 ? g.hero.maxMp : 60;
-          g.hero.mp = Number.isFinite(g.hero.mp) ? Math.max(0, Math.min(g.hero.maxMp, g.hero.mp)) : g.hero.maxMp;
+        if (g.hero) {
+          if (!Number.isFinite(g.hero.maxMp) || g.hero.maxMp <= 0 || !Number.isFinite(g.hero.mp) || g.hero.mp > g.hero.maxMp) {
+            g.hero.maxMp = Number.isFinite(g.hero.maxMp) && g.hero.maxMp > 0 ? g.hero.maxMp : 60;
+            g.hero.mp = Number.isFinite(g.hero.mp) ? Math.max(0, Math.min(g.hero.maxMp, g.hero.mp)) : g.hero.maxMp;
+            changed = true;
+          }
+          if (Number.isFinite(g.hero.maxHp) && g.hero.maxHp > 0 && (!Number.isFinite(g.hero.hp) || g.hero.hp > g.hero.maxHp)) {
+            g.hero.hp = Number.isFinite(g.hero.hp) ? Math.min(g.hero.maxHp, g.hero.hp) : g.hero.maxHp;
+            changed = true;
+          }
+        }
+        // Migrate any stranded reward keys from pre-fix13 chests/bounties
+        if (g.gearMats && g.gearMats.anodat_crystal > 0) {
+          g.items = g.items || {};
+          g.items.anodat_crystal = (g.items.anodat_crystal || 0) + g.gearMats.anodat_crystal;
+          delete g.gearMats.anodat_crystal;
+          changed = true;
+        }
+        if (g.items && g.items.protect_charm > 0) {
+          g.gearWards = (g.gearWards || 0) + g.items.protect_charm;
+          delete g.items.protect_charm;
+          changed = true;
+        }
+        if (g.items && g.items.wards > 0) {
+          g.gearWards = (g.gearWards || 0) + g.items.wards;
+          delete g.items.wards;
+          changed = true;
+        }
+        if (g.items && g.items.ambrosia > 0) {
+          g.items.elixir = (g.items.elixir || 0) + g.items.ambrosia;
+          delete g.items.ambrosia;
           changed = true;
         }
         if (Array.isArray(g.party)) g.party.forEach(function (p) { if (repairUnitMp(p)) changed = true; });
