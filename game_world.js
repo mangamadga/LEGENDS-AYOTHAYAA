@@ -358,7 +358,7 @@ window.p28BootV5 = function() {
             if (Math.hypot(x - (rt.hermit ? rt.hermit.x : 6.5), y - (rt.hermit ? rt.hermit.y : 6.2)) <= 1.6) {
               return { skipCore: true, skipAfter: true, result: { type: 'forest_hermit', label: '🧘 เพิงฤาษีฝึกตนกลางไพร' } };
             }
-            return { skipCore: true, skipAfter: true, result: null };
+            return { skipCore: true, skipAfter: false, result: null };
           }
         }
       }, 10);
