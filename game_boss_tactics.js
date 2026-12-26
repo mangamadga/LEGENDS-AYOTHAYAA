@@ -170,15 +170,18 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
+  function getB() {
+    try { if (typeof B !== 'undefined' && B) return B; } catch (e) {}
+    return window.B || null;
+  }
+
   function renderTacticalBanner() {
     try {
       ensureStyles();
-      const b = window.B;
-      const oldP91 = document.getElementById('p91-boss-warn');
-      if (oldP91) oldP91.style.display = 'none';
-      const existing = document.getElementById('p98-tactics-bar');
+      document.querySelectorAll('#p98-tactics-bar, .p98-tactics-bar').forEach(el => el.remove());
+      const b = getB();
+      const existing = null;
       if (!b || !Array.isArray(b.enemies)) {
-        if (existing) existing.remove();
         return;
       }
 
@@ -199,13 +202,15 @@
       if (!panel) return;
 
       let html = '';
-      charging.forEach(e => {
+      charging.slice(0, 1).forEach(e => {
         const prof = e.__p98Ult || getBossUltimateProfile(e);
         const em = ELEM_META[prof.elem] || { icon: '💥' };
-        const brokenNote = e.__p98Broken ? ' <span style="color:#6ee7b7;">(⚡ลดพลังแล้ว -20%!)</span>' : '';
-        html += `<div style="color:#fde68a;font-weight:700;">⚠️ ${e.name} กำลังร่าย「${em.icon} ${prof.name}」${brokenNote}</div>`;
-        html += `<div style="color:#fed7aa;font-size:10.5px;">แนะนำกด <b>หลบหลีก</b> หรือ <b>บัฟเกราะ (🛡️+)</b> เทิร์นหน้า เพื่อลดดาเมจ 55% + สวนกลับ <b>ATK+ & +10 MP</b></div>`;
+        const brokenNote = e.__p98Broken ? ' <span style="color:#6ee7b7;">(⚡-20%)</span>' : '';
+        html += `<div style="color:#fde68a;font-weight:700;font-size:11px;line-height:1.25;">⚠️ ${e.name} ร่าย「${em.icon} ${prof.name}」${brokenNote} — กด <b>หลบ/บัฟเกราะ</b> (-55% + ATK+ & +10MP)</div>`;
       });
+      if (charging.length) {
+        document.querySelectorAll('#p88TelegraphBanner, .p88-telegraph-banner, #p91BossWarnBanner, .p91-boss-warn').forEach(el => el.remove());
+      }
 
       if (kailashBosses.length) {
         const pills = kailashBosses.map(e => {
@@ -225,7 +230,7 @@
       div.innerHTML = html;
       if (!existing) {
         const logEl = document.getElementById('battle-log');
-        if (logEl && logEl.parentNode === panel) panel.insertBefore(div, logEl.nextSibling);
+        if (logEl && logEl.parentNode) logEl.parentNode.insertBefore(div, logEl);
         else panel.prepend(div);
       }
     } catch (e) {}
@@ -233,7 +238,8 @@
 
   function installHooks() {
     // 1) Wrap calcDamage for Kailash Elemental Resistance / Counter-Break
-    if (typeof window.calcDamage === 'function' && !window.calcDamage.__p98Wrapped) {
+    if (typeof window.calcDamage === 'function' && !window.__p98CalcInstalled) {
+      window.__p98CalcInstalled = true;
       const origCalc = window.calcDamage;
       const wrappedCalc = function (atkUnit, defUnit, power, elem, pierce) {
         const res = origCalc.apply(this, arguments);
@@ -278,20 +284,46 @@
     }
 
     // 2) Wrap runEnemyAI for 1-Turn Named Telegraph + Tactical Guard Reward + Kailash Shift
-    if (typeof window.runEnemyAI === 'function' && !window.runEnemyAI.__p98Wrapped) {
+    if (typeof window.runEnemyAI === 'function' && !window.__p98AIInstalled) {
+      window.__p98AIInstalled = true;
       const origAI = window.runEnemyAI;
       const wrappedAI = function (enemy) {
         try {
-          const b = window.B;
+          const b = getB();
           if (b && enemy && enemy.hp > 0 && isBossUnit(enemy, b)) {
             const targets = typeof window.livingUnits === 'function'
               ? window.livingUnits(b.allies)
               : (Array.isArray(b.allies) ? b.allies.filter(u => u && u.hp > 0) : []);
             if (!targets.length) return origAI.apply(this, arguments);
 
-            // Prevent legacy Phase 91 from double-charging on the same boss
+            // Prevent legacy Phase 88 & Phase 91 from double-charging on the same boss
             enemy.__p91Charged = false;
             enemy.__p91TurnCount = 0;
+            enemy.__p88Telegraph = null;
+            enemy.__p88TurnCount = 0;
+
+            // Stun interrupts active charge and skips boss turn cleanly!
+            if (enemy.statuses && enemy.statuses.stun) {
+              if (enemy.__p98Charged) {
+                const brokenName = (enemy.__p98Ult && enemy.__p98Ult.name) ? enemy.__p98Ult.name : 'ท่าใหญ่';
+                enemy.__p98Charged = false;
+                enemy.__p98Broken = false;
+                enemy.__p98Ult = null;
+                if (typeof window.setBattleLog === 'function') {
+                  window.setBattleLog(`💥 ${enemy.name} ติดมึนงง! ขัดจังหวะ「${brokenName}」สำเร็จ!`);
+                }
+                if (typeof window.showToast === 'function') {
+                  window.showToast(`💥 ขัดจังหวะ「${brokenName}」สำเร็จ!`);
+                }
+              }
+              if (typeof window.renderBattle === 'function') window.renderBattle();
+              renderTacticalBanner();
+              if (typeof window.scheduleBattleTimer === 'function' && typeof window.processNextTurn === 'function') {
+                const ms = typeof window.delayMs === 'function' ? window.delayMs(650) : 650;
+                window.scheduleBattleTimer(window.processNextTurn, ms);
+              }
+              return;
+            }
 
             const kFloor = getKailashFloor(enemy);
             if (kFloor) initKailashElemIfNeeded(enemy);
@@ -393,7 +425,8 @@
     }
 
     // 3) Wrap renderUnitCard to inject boss telegraph & elemental badges directly on unit card
-    if (typeof window.renderUnitCard === 'function' && !window.renderUnitCard.__p98Wrapped) {
+    if (typeof window.renderUnitCard === 'function' && !window.__p98CardInstalled) {
+      window.__p98CardInstalled = true;
       const origCard = window.renderUnitCard;
       const wrappedCard = function (u, isTarget, enemyIdx) {
         let html = origCard.apply(this, arguments);
@@ -425,7 +458,8 @@
     }
 
     // 4) Wrap renderBattle to keep tactical banner synced
-    if (typeof window.renderBattle === 'function' && !window.renderBattle.__p98Wrapped) {
+    if (typeof window.renderBattle === 'function' && !window.__p98RenderInstalled) {
+      window.__p98RenderInstalled = true;
       const origRB = window.renderBattle;
       const wrappedRB = function () {
         const res = origRB.apply(this, arguments);
@@ -439,7 +473,7 @@
 
   // Expose diagnostic hook
   window.__v187BossTactics = {
-    version: 'v187-fix3',
+    version: 'v187-fix7',
     kailashCycles: KAILASH_CYCLES,
     counterOf: COUNTER_OF,
     getBossUltimateProfile: getBossUltimateProfile,
