@@ -3,9 +3,9 @@
 // สไปร์ทเดิน 92 ตัว (*_walk.webp ทั้งใต้ sprites/walk/ และ root) และเพลงประกอบ (*.mp3) แคชแบบ on-demand เมื่อถูกใช้งาน
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v186-fix4';
+const CACHE_NAME = 'ayothaya-nf-v187-clean';
 
-// Precache เฉพาะไฟล์แกนหลักตอนติดตั้ง SW (ไม่บล็อกด้วยสไปร์ท 92 ตัวและเพลง)
+// Precache เฉพาะไฟล์แกนหลักตอนติดตั้ง SW (รวม game_boss_tactics.js ของ v187)
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   './game_ultra_rare.js',
   './game_south_island.js',
   './game_chibi_animals.js',
+  './game_boss_tactics.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

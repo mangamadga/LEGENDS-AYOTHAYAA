@@ -43,6 +43,7 @@
     const order = [firstIdx, 1 - firstIdx];
     const im = new Image();
     im.decoding = 'async';
+    im.__isChibi92 = true;
 
     function tryPath(step) {
       const pathIdx = order[step];
@@ -137,7 +138,7 @@
 
   // Expose diagnostic & manual hook
   window.__v186ChibiAnimals = {
-    version: 'v186-fix4',
+    version: 'v187-fix1',
     total: SPECIES_92.length,
     ids: SPECIES_92,
     ensure: ensureChibiWalk,
@@ -147,7 +148,20 @@
     prioritizeActiveTeam: prioritizeActiveTeam
   };
 
+  function wrapRenderDioramaForChibi() {
+    if (typeof window.renderDiorama === 'function' && !window.renderDiorama.__p97ChibiWrapped) {
+      const _orig = window.renderDiorama;
+      const wrapped = function () {
+        enforceActiveLead();
+        return _orig.apply(this, arguments);
+      };
+      wrapped.__p97ChibiWrapped = true;
+      window.renderDiorama = wrapped;
+    }
+  }
+
   function boot() {
+    wrapRenderDioramaForChibi();
     prioritizeActiveTeam();
     enforceActiveLead();
     setTimeout(pumpQueue, 450);
