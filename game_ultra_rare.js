@@ -6138,7 +6138,7 @@
       } catch (e) {}
     }
     syncProps();
-    setInterval(syncProps, 1200);
+    // v187-fix16: removed idle 1200ms polling loop (prop layouts are empty)
   }
 
   // B. Offline Game-Icons.net-styled Vector SVG UI & Element Icon Upgrade
@@ -6248,29 +6248,35 @@
   }
 
   let _giRaf = 0;
-  function scheduleIconUpgrade() {
+  const _giPendingRoots = new Set();
+  function scheduleIconUpgrade(root) {
+    _giPendingRoots.add(root || document);
     if (_giRaf) return;
+    const flush = () => {
+      _giRaf = 0;
+      const roots = Array.from(_giPendingRoots);
+      _giPendingRoots.clear();
+      for (const r of roots) {
+        try { upgradeElementIcons(r); } catch (e) {}
+      }
+    };
     _giRaf = (typeof requestAnimationFrame === 'function')
-      ? requestAnimationFrame(() => { _giRaf = 0; upgradeElementIcons(document); })
-      : setTimeout(() => { _giRaf = 0; upgradeElementIcons(document); }, 16);
+      ? requestAnimationFrame(flush)
+      : setTimeout(flush, 16);
   }
 
   function bootP76v155() {
     mountPropOverlay();
-    try { scheduleIconUpgrade(); } catch (e) {}
+    try { scheduleIconUpgrade(document); } catch (e) {}
     const mb = document.getElementById('modal-body');
     if (mb && !mb.__p76v155Obs) {
-      mb.__p76v155Obs = new MutationObserver(() => {
-        try { scheduleIconUpgrade(); } catch (e) {}
-      });
+      mb.__p76v155Obs = new MutationObserver(() => scheduleIconUpgrade(mb));
       mb.__p76v155Obs.observe(mb, { childList: true, subtree: false });
     }
-    const bc = document.getElementById('battle-commands') || document.getElementById('battle-screen');
+    const bc = document.getElementById('battle-commands');
     if (bc && !bc.__p76v155Obs) {
-      bc.__p76v155Obs = new MutationObserver(() => {
-        try { scheduleIconUpgrade(); } catch (e) {}
-      });
-      bc.__p76v155Obs.observe(bc, { childList: true, subtree: true });
+      bc.__p76v155Obs = new MutationObserver(() => scheduleIconUpgrade(bc));
+      bc.__p76v155Obs.observe(bc, { childList: true, subtree: false });
     }
   }
 
@@ -6920,19 +6926,15 @@
   function attachP78() {
     syncSpotButton();
     injectCodexCompletionCard();
-    const obsTarget = document.body;
-    if (obsTarget && typeof MutationObserver !== 'undefined' && !obsTarget.__p78Obs) {
-      obsTarget.__p78Obs = new MutationObserver(() => {
+    const mb = document.getElementById('modal-body');
+    if (mb && typeof MutationObserver !== 'undefined' && !mb.__p78Obs) {
+      mb.__p78Obs = new MutationObserver(() => {
         if (_p78Raf) return;
         _p78Raf = (typeof requestAnimationFrame === 'function')
-          ? requestAnimationFrame(() => { _p78Raf = 0; syncSpotButton(); injectCodexCompletionCard(); })
-          : setTimeout(() => { _p78Raf = 0; syncSpotButton(); injectCodexCompletionCard(); }, 16);
+          ? requestAnimationFrame(() => { _p78Raf = 0; injectCodexCompletionCard(); })
+          : setTimeout(() => { _p78Raf = 0; injectCodexCompletionCard(); }, 16);
       });
-      obsTarget.__p78Obs.observe(obsTarget, { childList: true, subtree: false });
-      ['modal-backdrop', 'battle-screen', 'app'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) obsTarget.__p78Obs.observe(el, { attributes: true, attributeFilter: ['class'] });
-      });
+      mb.__p78Obs.observe(mb, { childList: true, subtree: false });
     }
   }
 
@@ -8701,7 +8703,10 @@
   function bootP86V176() {
     mountP86QuickFab();
     syncP86FabVisibility();
-    setInterval(syncP86FabVisibility, 500);
+    if (window.HUD_PIPELINE) {
+      window.HUD_PIPELINE.register('p86_fab_sync', { after: syncP86FabVisibility }, 85);
+    }
+    setInterval(() => { if (!document.hidden) syncP86FabVisibility(); }, 1500);
     const body = document.getElementById('modal-body');
     if (body && typeof MutationObserver !== 'undefined' && !body.__p86CmpObs) {
       let t = 0;

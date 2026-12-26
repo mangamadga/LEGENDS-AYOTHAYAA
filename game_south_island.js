@@ -4586,5 +4586,324 @@
   wrapBattleCmdMpGuard();
   setTimeout(function () { repairAndPersist(); wrapBattleCmdMpGuard(); }, 250);
   setTimeout(function () { repairAndPersist(); wrapBattleCmdMpGuard(); }, 1000);
-  setInterval(repairAllPetMp, 2000);
+  setTimeout(repairAllPetMp, 1500); // v187-fix16: runtime repairs handled by HUD_PIPELINE & BATTLE_CMD_PIPELINE
+})();
+
+// === V187_FIX15_BATTLE_CODEX_BADGE_AND_DUPLICATE_DELIVER ===
+(function initV187Fix15BattleBadgeAndDupDeliver() {
+  if (window.__v187Fix15Init) return;
+  window.__v187Fix15Init = true;
+
+  // 1) Inject sleek CSS styles for Battle Uncaught/Owned badges & Box Deliver button
+  if (typeof document !== 'undefined' && !document.getElementById('v187-fix15-style')) {
+    const st = document.createElement('style');
+    st.id = 'v187-fix15-style';
+    st.textContent = `
+      .v187-new-pet-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        color: #1c1208;
+        background: linear-gradient(135deg, #fde047, #f59e0b);
+        border: 1px solid #fef08a;
+        box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+        white-space: nowrap;
+        animation: v187NewPulse 1.8s ease-in-out infinite;
+      }
+      @keyframes v187NewPulse {
+        0%, 100% { box-shadow: 0 0 6px rgba(250, 204, 21, 0.45); transform: scale(1); }
+        50% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.85); transform: scale(1.03); }
+      }
+      .v187-owned-pet-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 1px 5px;
+        border-radius: 999px;
+        font-size: 9px;
+        font-weight: 700;
+        color: #bbf7d0;
+        background: rgba(22, 101, 52, 0.48);
+        border: 1px solid rgba(74, 222, 128, 0.42);
+        white-space: nowrap;
+      }
+      .v187-box-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        align-items: stretch;
+        flex-shrink: 0;
+      }
+      .v187-deliver-btn {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(180, 83, 9, 0.34));
+        border: 1px solid rgba(251, 191, 36, 0.65);
+        color: #fde68a;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.12s ease, filter 0.12s ease;
+      }
+      .v187-deliver-btn:active { transform: scale(0.95); }
+      .v187-dup-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        border-radius: 10px;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.38);
+        color: #fef3c7;
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // 2) Helper: Check if species is already owned or registered as caught in codex
+  window.isSpeciesOwnedOrCaught = function(speciesId) {
+    if (!speciesId || typeof G === 'undefined' || !G) return false;
+    if (G.codex && Array.isArray(G.codex.caught) && G.codex.caught.includes(speciesId)) return true;
+    if (Array.isArray(G.party) && G.party.some(p => p && p.species === speciesId)) return true;
+    if (Array.isArray(G.box) && G.box.some(p => p && p.species === speciesId)) return true;
+    return false;
+  };
+
+  // 3) Battle Enemy Card Badge: "✨ ยังไม่มี" vs "✓ มีแล้ว" for catchable wild enemies
+  if (typeof window.renderUnitCard === 'function' && !window.__v187Fix15UnitCardWrapped) {
+    window.__v187Fix15UnitCardWrapped = true;
+    const _prevRenderUnitCard = window.renderUnitCard;
+    window.renderUnitCard = function(u, isTarget, enemyIdx) {
+      let html = _prevRenderUnitCard.apply(this, arguments);
+      try {
+        const isCatchableWild = Boolean(
+          u && u.side === 'enemy' && u.hp > 0 && u.isPet && !u.isBoss &&
+          typeof B !== 'undefined' && B && B.cfg && B.cfg.kind === 'wild' &&
+          u.species && typeof SPECIES !== 'undefined' && SPECIES[u.species]
+        );
+        if (isCatchableWild) {
+          const owned = window.isSpeciesOwnedOrCaught(u.species);
+          const badgeHtml = owned
+            ? `<span class="v187-owned-pet-badge" title="มีสายพันธุ์นี้แล้ว">✓ มีแล้ว</span>`
+            : `<span class="v187-new-pet-badge" title="ยังไม่เคยจับสายพันธุ์นี้!">✨ ยังไม่มี</span>`;
+          // Insert right next to weak-elem-badge if present, otherwise right before HP bar
+          if (html.includes('class="weak-elem-badge"')) {
+            html = html.replace(/(<span class="weak-elem-badge"[^>]*>.*?<\/span>)/, `$1 ${badgeHtml}`);
+          } else {
+            html = html.replace(
+              '<div class="bar-wrap">',
+              `<div style="display:flex;align-items:center;gap:4px;margin-top:2px;flex-wrap:wrap;">${badgeHtml}</div><div class="bar-wrap">`
+            );
+          }
+        }
+      } catch (e) {}
+      return html;
+    };
+  }
+
+  // 4) Duplicate Pet Delivery ("ส่งมอบสำนักหลวง") Valuation by Rarity + Level
+  window.getDuplicatePetDeliverValue = function(pet) {
+    const sp = (pet && typeof SPECIES !== 'undefined' && SPECIES[pet.species]) ? SPECIES[pet.species] : null;
+    const rarity = String((sp && sp.rarity) || '');
+    const lv = Math.max(1, Number((pet && pet.lv) || 1));
+
+    if (/ตำนาน|เทวะ|เทพ/.test(rarity)) {
+      return {
+        tier: 'ตำนาน/เทวะ',
+        silver: 4500 + lv * 25,
+        bonusItem: { key: 'anodat_crystal', qty: 1, label: '💎 ผลึกอโนดาต ×1' }
+      };
+    }
+    if (/หายาก/.test(rarity)) {
+      return {
+        tier: 'หายากยิ่ง',
+        silver: 1800 + lv * 20,
+        bonusItem: { key: 'elixir', qty: 1, label: '💧 น้ำอมฤต MP ×1' }
+      };
+    }
+    if (/วิเศษ|ขั้น 2|ทะเลลึก|พงไพร/.test(rarity)) {
+      return {
+        tier: 'สัตว์วิเศษ/ขั้น 2',
+        silver: 650 + lv * 15,
+        bonusItem: { key: 'potion', qty: 1, label: '🧪 ยาสมุนไพร ×1' }
+      };
+    }
+    return {
+      tier: 'พื้นถิ่น/ทั่วไป',
+      silver: 200 + lv * 10,
+      bonusItem: null
+    };
+  };
+
+  function getSpeciesCounts() {
+    const counts = {};
+    if (typeof G === 'undefined' || !G) return counts;
+    [...(G.party || []), ...(G.box || [])].forEach(p => {
+      if (p && p.species) counts[p.species] = (counts[p.species] || 0) + 1;
+    });
+    return counts;
+  }
+
+  function isPetOnCaravanEscort(uid) {
+    if (!uid || typeof G === 'undefined' || !G || !G.caravan || !Array.isArray(G.caravan.active)) return false;
+    return G.caravan.active.some(a => a && a.escortUid === uid);
+  }
+
+  window.canDeliverDuplicatePet = function(uid) {
+    if (!uid || typeof G === 'undefined' || !G || !Array.isArray(G.box)) return false;
+    const pet = G.box.find(p => p && p.uid === uid);
+    if (!pet) return false;
+    if (isPetOnCaravanEscort(uid)) return false;
+    const counts = getSpeciesCounts();
+    return (counts[pet.species] || 0) >= 2;
+  };
+
+  window.confirmDeliverDuplicatePet = function(uid) {
+    if (typeof G === 'undefined' || !G || !Array.isArray(G.box)) return;
+    const pet = G.box.find(p => p && p.uid === uid);
+    if (!pet) return typeof showToast === 'function' && showToast('ไม่พบสัตว์เลี้ยงตัวนี้ในคอก');
+    if (isPetOnCaravanEscort(uid)) {
+      return typeof showToast === 'function' && showToast('🐪 สัตว์ตัวนี้กำลังคุ้มกันคาราวานอยู่ ยังส่งมอบไม่ได้');
+    }
+    const counts = getSpeciesCounts();
+    const totalSame = counts[pet.species] || 0;
+    if (totalSame < 2) {
+      return typeof showToast === 'function' && showToast('🛡️ เหลือตัวนี้เป็นตัวสุดท้ายของสายพันธุ์แล้ว ไม่สามารถส่งมอบได้');
+    }
+    const sp = (typeof SPECIES !== 'undefined' && SPECIES[pet.species]) || { name: pet.species, img: '', rarity: 'ทั่วไป' };
+    const val = window.getDuplicatePetDeliverValue(pet);
+    const displayName = pet.nickname ? `${pet.nickname} (${sp.name})` : sp.name;
+    const bonusRow = val.bonusItem
+      ? `<div style="margin-top:4px;color:#93c5fd;">ของสมนาคุณเพิ่ม: <strong>${val.bonusItem.label}</strong></div>`
+      : '';
+
+    const html = `
+      <div class="card" style="text-align:center;padding:14px;">
+        ${sp.img ? `<img src="${sp.img}" style="width:68px;height:68px;object-fit:contain;margin-bottom:6px;">` : ''}
+        <div style="font-size:15px;font-weight:800;color:#fde68a;">${displayName} • Lv.${pet.lv}</div>
+        <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">ระดับ: <strong>${sp.rarity || val.tier}</strong></div>
+        <div style="font-size:11.5px;color:#86efac;margin-top:4px;">มีสายพันธุ์นี้ทั้งหมด ${totalSame} ตัว (หลังส่งมอบจะเหลือ ${totalSame - 1} ตัว)</div>
+        <div style="margin-top:10px;padding:10px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.4);">
+          <div style="font-size:13px;color:#fef08a;">สินน้ำใจจากสำนักหลวง: <strong>+${val.silver.toLocaleString()} พดด้วง</strong></div>
+          ${bonusRow}
+        </div>
+        <div style="font-size:10.5px;color:#94a3b8;margin-top:8px;">หากสวมใส่เครื่องรางไว้ ระบบจะถอดคืนเข้ากระเป๋าให้อัตโนมัติ</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-secondary" style="flex:1;" onclick="openTeamSkillModal('box')">← กลับไปที่คอก</button>
+        <button class="btn" style="flex:1.4;background:linear-gradient(135deg,#d97706,#b45309);color:#fff;" onclick="window.executeDeliverDuplicatePet('${pet.uid}')">💰 ยืนยันส่งมอบ</button>
+      </div>
+    `;
+    if (typeof openModal === 'function') openModal('🏛️ ส่งมอบสัตว์ซ้ำเข้าสำนักหลวง', html);
+  };
+
+  window.executeDeliverDuplicatePet = function(uid) {
+    if (typeof G === 'undefined' || !G || !Array.isArray(G.box)) return false;
+    const idx = G.box.findIndex(p => p && p.uid === uid);
+    if (idx < 0) return false;
+    if (!window.canDeliverDuplicatePet(uid)) {
+      if (typeof showToast === 'function') showToast('🛡️ ไม่สามารถส่งมอบตัวนี้ได้ (เหลือตัวสุดท้ายหรือติดภารกิจคาราวาน)');
+      if (typeof openTeamSkillModal === 'function') openTeamSkillModal('box');
+      return false;
+    }
+    const pet = G.box[idx];
+    const sp = (typeof SPECIES !== 'undefined' && SPECIES[pet.species]) || { name: pet.species };
+    const val = window.getDuplicatePetDeliverValue(pet);
+
+    // Return any equipped gear safely before removing pet from box
+    try { if (typeof p26ReturnGear === 'function') p26ReturnGear(pet); } catch (e) {}
+    G.box.splice(idx, 1);
+
+    G.silver = (Number(G.silver) || 0) + val.silver;
+    if (val.bonusItem) {
+      G.items = G.items || {};
+      G.items[val.bonusItem.key] = (Number(G.items[val.bonusItem.key]) || 0) + val.bonusItem.qty;
+    }
+
+    try { if (typeof SFX !== 'undefined' && (SFX.coin || SFX.click)) (SFX.coin || SFX.click)(); } catch (e) {}
+    try { if (typeof saveGame === 'function') saveGame(true); } catch (e) {}
+    try { if (typeof updateHUD === 'function') updateHUD(); } catch (e) {}
+    if (typeof showToast === 'function') {
+      const bonusTxt = val.bonusItem ? ` + ${val.bonusItem.label}` : '';
+      showToast(`🏛️ ส่งมอบ ${sp.name} Lv.${pet.lv} สำเร็จ! รับ +${val.silver.toLocaleString()} พดด้วง${bonusTxt}`);
+    }
+    if (typeof openTeamSkillModal === 'function') openTeamSkillModal('box');
+    return true;
+  };
+
+  // 5) Inject "💰 ส่งมอบ" buttons into Box tab of openTeamSkillModal
+  function enhanceBoxTabWithDeliverButtons() {
+    try {
+      const body = document.getElementById('modal-body');
+      if (!body || typeof G === 'undefined' || !G || !Array.isArray(G.box)) return;
+      const boxTabActive = body.querySelector('.tab-btn.active[onclick*="openTeamSkillModal(\'box\')"]');
+      if (!boxTabActive) return;
+
+      const counts = getSpeciesCounts();
+      let dupEligible = 0;
+
+      G.box.forEach(p => {
+        if (!p || !p.uid) return;
+        const moveBtn = body.querySelector(`button[onclick*="moveFromBox('${p.uid}')"]`);
+        if (!moveBtn) return;
+        const card = moveBtn.closest('.card');
+        if (!card || card.querySelector('.v187-deliver-btn')) return;
+
+        const isDup = (counts[p.species] || 0) >= 2;
+        if (!isDup || isPetOnCaravanEscort(p.uid)) return;
+
+        dupEligible += 1;
+        const val = window.getDuplicatePetDeliverValue(p);
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'v187-deliver-btn';
+        delBtn.textContent = `💰 ส่งมอบ (+${val.silver.toLocaleString()})`;
+        delBtn.title = `ส่งมอบสัตว์ซ้ำเข้าสำนักหลวง รับ +${val.silver.toLocaleString()} พดด้วง${val.bonusItem ? ' และ ' + val.bonusItem.label : ''}`;
+        delBtn.onclick = () => window.confirmDeliverDuplicatePet(p.uid);
+
+        // Group "นำเข้าทีม" and "💰 ส่งมอบ" cleanly in a vertical action stack
+        if (!moveBtn.parentNode.classList.contains('v187-box-actions')) {
+          const wrap = document.createElement('div');
+          wrap.className = 'v187-box-actions';
+          moveBtn.parentNode.insertBefore(wrap, moveBtn);
+          wrap.appendChild(moveBtn);
+          wrap.appendChild(delBtn);
+        } else {
+          moveBtn.parentNode.appendChild(delBtn);
+        }
+      });
+
+      if (dupEligible > 0 && !body.querySelector('.v187-dup-banner')) {
+        const banner = document.createElement('div');
+        banner.className = 'v187-dup-banner';
+        banner.innerHTML = `<span>🏛️</span><span>มีสัตว์ซ้ำส่งมอบสำนักหลวงได้ <strong>${dupEligible} ตัว</strong> — รับพดด้วงและของสมนาคุณตามความหายาก (ระบบล็อกตัวสุดท้ายของสายพันธุ์ไว้ให้ปลอดภัย)</span>`;
+        const firstCard = body.querySelector('.card');
+        if (firstCard && firstCard.parentNode) {
+          firstCard.parentNode.insertBefore(banner, firstCard);
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (typeof window.openTeamSkillModal === 'function' && !window.__v187Fix15TeamWrapped) {
+    window.__v187Fix15TeamWrapped = true;
+    const _prevOpenTeam = window.openTeamSkillModal;
+    window.openTeamSkillModal = function(tab, selectedPetUid) {
+      const res = _prevOpenTeam.apply(this, arguments);
+      if (tab === 'box') {
+        enhanceBoxTabWithDeliverButtons();
+        setTimeout(enhanceBoxTabWithDeliverButtons, 30);
+      }
+      return res;
+    };
+  }
 })();

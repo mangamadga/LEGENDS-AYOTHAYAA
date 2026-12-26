@@ -219,7 +219,7 @@
     setTimeout(pumpQueue, 450);
     setTimeout(wrapRenderDioramaForChibi, 650);
     setTimeout(wrapPushHeroAndPetForChibi, 650);
-    setInterval(enforceActiveLead, 1500);
+    setInterval(() => { if (typeof document === 'undefined' || !document.hidden) enforceActiveLead(); }, 1500);
     if (typeof window.addEventListener === 'function') {
       window.addEventListener('online', retryFailed);
     }
