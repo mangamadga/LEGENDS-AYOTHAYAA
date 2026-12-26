@@ -8770,15 +8770,15 @@
         50% { box-shadow: 0 0 0 7px rgba(244,63,94,0); border-color: rgba(253,224,71,.95); }
       }
       .p88-telegraph-banner {
-        margin: 6px 0;
-        padding: 7px 10px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, rgba(127,29,29,.92), rgba(69,10,10,.95));
-        border: 1.5px solid #fb7185;
+        margin: 3px 0;
+        padding: 5px 9px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, rgba(127,29,29,.90), rgba(69,10,10,.94));
+        border: 1px solid #fb7185;
         color: #fff1f2;
-        font-size: 12px;
-        line-height: 1.35;
-        animation: p88WarnPulse 1.3s infinite;
+        font-size: 11px;
+        line-height: 1.25;
+        animation: p88WarnPulse 1.8s infinite;
       }
       .p88-telegraph-banner strong { color: #fde047; }
       .p88-phase2-pill {
@@ -8965,12 +8965,11 @@
   // Inject pulsing Telegraph Warning Banner & Counter Hint into Battle UI
   function renderP88TelegraphUI() {
     try {
+      document.querySelectorAll('#p88TelegraphBanner, .p88-telegraph-banner').forEach(el => el.remove());
       const B = p88GetB();
       const panel = document.getElementById('battle-panel') || document.getElementById('battle-screen');
       if (!panel) return;
-      const old = panel.querySelector('#p88TelegraphBanner');
-      if (old) old.remove();
-      panel.querySelectorAll('.p88-counter-hint').forEach(el => el.classList.remove('p88-counter-hint'));
+      document.querySelectorAll('.p88-counter-hint').forEach(el => el.classList.remove('p88-counter-hint'));
       if (!B || !Array.isArray(B.enemies)) return;
 
       const charging = B.enemies.filter(e => e && e.hp > 0 && e.__p88Telegraph);
@@ -8979,7 +8978,7 @@
       const banner = document.createElement('div');
       banner.id = 'p88TelegraphBanner';
       banner.className = 'p88-telegraph-banner';
-      banner.innerHTML = `⚠️ <strong>เตือนท่าไม้ตายล่วงหน้า ๑ เทิร์น:</strong> ${b.name}${b.__p88Phase2 ? '<span class="p88-phase2-pill">เฟส ๒</span>' : ''} กำลังชาร์จ <strong>"${b.__p88Telegraph.name}"</strong> — กด <strong>ป้องกัน / บัฟเกราะ / ล้างดีบัฟ</strong> เพื่อลดดาเมจ -45%!`;
+      banner.innerHTML = `⚠️ <strong>${b.name}</strong>${b.__p88Phase2 ? '<span class="p88-phase2-pill">เฟส ๒</span>' : ''} ชาร์จ <strong>"${b.__p88Telegraph.name}"</strong> — กด <strong>ป้องกัน/บัฟเกราะ</strong> (-45%)`;
       const anchor = document.getElementById('battle-log') || document.getElementById('enemy-row') || panel.firstChild;
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(banner, anchor);
 
@@ -9728,29 +9727,22 @@
 
   function renderBossChargeBanner() {
     try {
+      document.querySelectorAll('#p91BossWarnBanner, .p91-boss-warn').forEach(el => el.remove());
+      if (document.getElementById('p88TelegraphBanner')) return;
       const panel = document.getElementById('battle-panel') || document.getElementById('battle-commands');
       if (!panel) return;
-      const old = document.getElementById('p91BossWarnBanner');
       const b = window.B;
       const chargedBoss = b && Array.isArray(b.enemies)
         ? b.enemies.find(e => e && e.hp > 0 && e.__p91Charged)
         : null;
-      if (!chargedBoss) {
-        if (old) old.remove();
-        return;
-      }
-      const msg = `⚠️ ${chargedBoss.name} กำลังรวบรวมอาคม! เทิร์นหน้าจะฟาดท่าใหญ่ทั้งทีม — แนะนำกด "หลบ/ป้องกัน" หรือ "ฟื้นฟู"`;
-      if (old) {
-        old.textContent = msg;
-      } else {
-        const div = document.createElement('div');
-        div.id = 'p91BossWarnBanner';
-        div.className = 'p91-boss-warn';
-        div.textContent = msg;
-        const cmdBox = document.getElementById('battle-commands') || document.getElementById('battle-log');
-        if (cmdBox && cmdBox.parentNode) cmdBox.parentNode.insertBefore(div, cmdBox);
-        else panel.prepend(div);
-      }
+      if (!chargedBoss) return;
+      const div = document.createElement('div');
+      div.id = 'p91BossWarnBanner';
+      div.className = 'p91-boss-warn';
+      div.textContent = `⚠️ ${chargedBoss.name} กำลังชาร์จท่าใหญ่ — กด "หลบ/ป้องกัน" หรือ "ฟื้นฟู"`;
+      const cmdBox = document.getElementById('battle-commands') || document.getElementById('battle-log');
+      if (cmdBox && cmdBox.parentNode) cmdBox.parentNode.insertBefore(div, cmdBox);
+      else panel.prepend(div);
     } catch (e) {}
   }
   window.__p91RenderBossWarn = renderBossChargeBanner;
