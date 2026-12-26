@@ -3,7 +3,7 @@
 // สไปร์ทเดินครบทั้ง 121 ตัว (*_walk.webp ทั้งใต้ sprites/walk/ และ root) และเพลงประกอบ (*.mp3) แคชแบบ on-demand เมื่อถูกใช้งาน
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v187-chibi121-clean';
+const CACHE_NAME = 'ayothaya-nf-v187-chibi121-boxui';
 
 // Precache เฉพาะไฟล์แกนหลักตอนติดตั้ง SW (รวม game_boss_tactics.js ของ v187)
 const CORE_ASSETS = [

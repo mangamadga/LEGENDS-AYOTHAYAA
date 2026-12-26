@@ -7883,69 +7883,119 @@
     window.evolvePet = wrappedEvo;
   }
 
-  // 7. Inject "⭐ ตั้งเป็นตัวหลัก" button into Box (คอกสัตว์) modal cards (rAF-throttled)
+  // 7. Inject "⭐ ตั้งเป็นตัวหลัก" button into Box (คอกสัตว์) modal cards — FULL-WIDTH clean mobile layout
   function injectBoxLeadButtons() {
     const body = document.getElementById('modal-body');
     if (!body) return;
     const btns = body.querySelectorAll('button[onclick*="moveFromBox("]');
     if (!btns || !btns.length) return;
     btns.forEach(btn => {
-      if (btn.dataset.p83LeadAdded) return;
+      const card = btn.closest('.card') || btn.parentNode;
+      if (!card) return;
       const oc = btn.getAttribute('onclick') || '';
       const m = oc.match(/moveFromBox\(\s*['"]([^'"]+)['"]\s*\)/);
       if (!m) return;
-      btn.dataset.p83LeadAdded = '1';
       const uid = m[1];
-      const leadBtn = document.createElement('button');
-      leadBtn.className = 'mini-btn p83-lead-btn';
-      leadBtn.style.cssText = 'background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1205;font-weight:800;margin:0;padding:5px 7px;font-size:10.5px;white-space:nowrap;width:100%;text-align:center;box-sizing:border-box;';
-      leadBtn.textContent = '⭐ ตั้งหลัก';
-      leadBtn.setAttribute('onclick', `event.stopPropagation(); window.setAnyPetAsLead('${uid}')`);
-      const parent = btn.parentNode;
-      if (parent) {
-        // Stack right-side action buttons cleanly in a compact column so they NEVER overflow the card!
-        parent.style.display = 'flex';
-        parent.style.flexDirection = 'column';
-        parent.style.gap = '4px';
-        parent.style.alignItems = 'stretch';
-        parent.style.flexShrink = '0';
-        parent.style.minWidth = '78px';
-        parent.style.maxWidth = '92px';
-        btn.style.margin = '0';
-        btn.style.width = '100%';
-        btn.style.padding = '5px 7px';
-        btn.style.fontSize = '10.5px';
-        btn.style.whiteSpace = 'nowrap';
-        btn.style.boxSizing = 'border-box';
-        // Keep card container safely clipped & allow info column to flex without squishing
-        const card = parent.parentNode;
-        if (card && card.style) {
-          card.style.overflow = 'hidden';
-          card.style.gap = '8px';
-          if (card.children && card.children.length >= 2) {
-            const infoCol = card.children[1];
-            if (infoCol && infoCol !== parent && infoCol.style) {
-              infoCol.style.minWidth = '0';
-              infoCol.style.flex = '1 1 auto';
-            }
+
+      // Make the entire Box card cleanly full-width vertical (Info row -> Full-width Action Bar -> Full-width Passive box)
+      card.style.display = 'flex';
+      card.style.flexDirection = 'column';
+      card.style.alignItems = 'stretch';
+      card.style.width = '100%';
+      card.style.maxWidth = '100%';
+      card.style.minWidth = '0';
+      card.style.boxSizing = 'border-box';
+      card.style.gap = '8px';
+      card.style.overflow = 'hidden';
+
+      // Style top info row (first div child containing pet sprite & name/stats)
+      const firstChild = card.firstElementChild;
+      if (firstChild && firstChild.tagName === 'DIV' && !firstChild.classList.contains('p83-box-actions')) {
+        firstChild.style.display = 'flex';
+        firstChild.style.alignItems = 'center';
+        firstChild.style.gap = '10px';
+        firstChild.style.width = '100%';
+        firstChild.style.minWidth = '0';
+        firstChild.style.boxSizing = 'border-box';
+        if (firstChild.children && firstChild.children.length >= 2) {
+          const textCol = firstChild.children[1];
+          if (textCol && textCol.style) {
+            textCol.style.flex = '1 1 auto';
+            textCol.style.minWidth = '0';
           }
         }
-        // Remove duplicate "เทียบ" button if another compare button already exists inside the same card
-        if (card) {
-          const cmpBtns = card.querySelectorAll('button');
-          let cmpSeen = 0;
-          cmpBtns.forEach(cb => {
-            if ((cb.textContent || '').includes('เทียบ')) {
-              cmpSeen++;
-              if (cmpSeen > 1) cb.style.display = 'none';
-            }
-          });
-        }
-        parent.insertBefore(leadBtn, btn.nextSibling);
       }
+
+      // Create or reuse full-width horizontal action bar
+      let actionBar = card.querySelector('.p83-box-actions');
+      if (!actionBar) {
+        actionBar = document.createElement('div');
+        actionBar.className = 'p83-box-actions';
+        actionBar.style.cssText = 'display:flex;flex-direction:row;align-items:stretch;gap:6px;width:100%;box-sizing:border-box;margin:0;';
+        if (firstChild && firstChild.nextSibling) {
+          card.insertBefore(actionBar, firstChild.nextSibling);
+        } else {
+          card.appendChild(actionBar);
+        }
+      }
+
+      // Move "นำเข้าทีม" into actionBar
+      if (btn.parentNode !== actionBar) {
+        actionBar.appendChild(btn);
+      }
+      btn.style.cssText = 'flex:1 1 0;min-width:0;margin:0;padding:7px 6px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center;box-sizing:border-box;';
+
+      // Deduplicate any "เทียบ" buttons in the card: keep 1 neat button in actionBar, hide duplicates
+      const allCardBtns = Array.from(card.querySelectorAll('button')).filter(b => b !== btn && !b.classList.contains('p83-lead-btn'));
+      let keptCompare = actionBar.querySelector('.p83-cmp-btn');
+      allCardBtns.forEach(cb => {
+        if ((cb.textContent || '').includes('เทียบ')) {
+          if (!keptCompare) {
+            keptCompare = cb;
+            cb.classList.add('p83-cmp-btn');
+            cb.style.display = '';
+            cb.style.flex = '0.85 1 0';
+            cb.style.minWidth = '0';
+            cb.style.margin = '0';
+            cb.style.padding = '7px 6px';
+            cb.style.fontSize = '12px';
+            cb.style.whiteSpace = 'nowrap';
+            cb.style.textAlign = 'center';
+            cb.style.boxSizing = 'border-box';
+            if (cb.parentNode !== actionBar) actionBar.appendChild(cb);
+          } else if (cb !== keptCompare) {
+            cb.style.display = 'none';
+          }
+        }
+      });
+
+      // Add "⭐ ตั้งเป็นตัวหลัก" once into actionBar
+      let leadBtn = actionBar.querySelector('.p83-lead-btn');
+      if (!leadBtn) {
+        leadBtn = document.createElement('button');
+        leadBtn.className = 'mini-btn p83-lead-btn';
+        leadBtn.style.cssText = 'flex:1.15 1 0;min-width:0;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1205;font-weight:800;margin:0;padding:7px 6px;font-size:12px;white-space:nowrap;text-align:center;box-sizing:border-box;border-radius:10px;';
+        leadBtn.textContent = '⭐ ตั้งเป็นตัวหลัก';
+        leadBtn.setAttribute('onclick', `event.stopPropagation(); window.setAnyPetAsLead('${uid}')`);
+        actionBar.appendChild(leadBtn);
+      } else if (leadBtn.nextSibling) {
+        actionBar.appendChild(leadBtn);
+      }
+
+      // Ensure any passive/พรสวรรค์ box inside the card stretches 100% full width at the bottom
+      Array.from(card.children).forEach(ch => {
+        if (ch !== firstChild && ch !== actionBar && ch.tagName === 'DIV') {
+          ch.style.width = '100%';
+          ch.style.maxWidth = '100%';
+          ch.style.boxSizing = 'border-box';
+          ch.style.margin = '0';
+          ch.style.whiteSpace = 'normal';
+        }
+      });
+
+      btn.dataset.p83LeadAdded = '1';
     });
   }
-
   function initP83Observer() {
     ensureAllSpeciesSpritesSynced();
     const body = document.getElementById('modal-body');
