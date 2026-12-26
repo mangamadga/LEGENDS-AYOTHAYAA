@@ -138,7 +138,7 @@
 
   // Expose diagnostic & manual hook
   window.__v186ChibiAnimals = {
-    version: 'v187-fix1',
+    version: 'v187-fix2',
     total: SPECIES_92.length,
     ids: SPECIES_92,
     ensure: ensureChibiWalk,
@@ -160,8 +160,44 @@
     }
   }
 
+  function wrapPushHeroAndPetForChibi() {
+    if (typeof window.pushHeroAndPetDrawables === 'function' && !window.pushHeroAndPetDrawables.__p97ChibiPushWrapped) {
+      const _origPush = window.pushHeroAndPetDrawables;
+      const wrappedPush = function (drawables, cam) {
+        const beforeLen = drawables ? drawables.length : 0;
+        const res = _origPush.apply(this, arguments);
+        try {
+          if (!drawables || !cam || typeof vis === 'undefined') return res;
+          if (typeof window.isRidingWagonActive === 'function' && window.isRidingWagonActive()) return res;
+          const g = (typeof G !== 'undefined' && G) ? G : window.G;
+          const lead = (g && Array.isArray(g.party) && g.party.length) ? (g.party[g.leadIdx || 0] || g.party[0]) : null;
+          if (!lead || !lead.species || !SPECIES_SET.has(lead.species)) return res;
+          const chibi = loadedMap[lead.species] || ensureChibiWalk(lead.species);
+          if (chibi && chibi.complete && chibi.naturalWidth >= 256 && chibi.naturalWidth === chibi.naturalHeight && typeof window.drawWalkSheet === 'function') {
+            const targetY = vis.py + 0.78;
+            const pcx = cam.ox + (vis.px + 0.5) * cam.tw;
+            const pcy = cam.oy + (vis.py + 0.84) * cam.th;
+            const petSz = (typeof getPetMapSize === 'function') ? getPetMapSize(lead.species) : 46;
+            for (let i = beforeLen; i < drawables.length; i++) {
+              if (drawables[i] && Math.abs(drawables[i].y - targetY) < 0.001) {
+                drawables[i].fn = function () {
+                  window.drawWalkSheet(chibi, vis.petFacing || 'down', pcx, pcy, Math.max(48, petSz), 1.5);
+                };
+                break;
+              }
+            }
+          }
+        } catch (e) {}
+        return res;
+      };
+      wrappedPush.__p97ChibiPushWrapped = true;
+      window.pushHeroAndPetDrawables = wrappedPush;
+    }
+  }
+
   function boot() {
     wrapRenderDioramaForChibi();
+    wrapPushHeroAndPetForChibi();
     prioritizeActiveTeam();
     enforceActiveLead();
     setTimeout(pumpQueue, 450);

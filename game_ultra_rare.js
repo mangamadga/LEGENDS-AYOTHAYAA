@@ -7849,14 +7849,20 @@
       if (typeof window.isRidingWagonActive === 'function' && window.isRidingWagonActive()) return;
       const lead = (typeof G !== 'undefined' && G && G.party) ? G.party[0] : null;
       if (!lead || !cam || typeof vis === 'undefined') return;
-      // Replace the follower drawable (y === vis.py + 0.78) with our species-animated follower
+      // Phase 98-fix2 (v187-fix2): If lead has a loaded 4x4 Chibi walk sheet, ALWAYS render it via drawWalkSheet (do NOT overwrite with static HD portrait!)
+      const _chibiWalk = (typeof spriteImgs !== 'undefined' && spriteImgs) ? spriteImgs[lead.species + '_walk'] : null;
+      const _hasChibi4x4 = _chibiWalk && _chibiWalk.complete && _chibiWalk.naturalWidth >= 256 && _chibiWalk.naturalWidth === _chibiWalk.naturalHeight;
       const targetY = vis.py + 0.78;
       for (let i = beforeLen; i < drawables.length; i++) {
         if (drawables[i] && Math.abs(drawables[i].y - targetY) < 0.001) {
           const pcx = cam.ox + (vis.px + 0.5) * cam.tw;
           const pcy = cam.oy + (vis.py + 0.84) * cam.th;
           const petSz = (typeof getPetMapSize === 'function') ? getPetMapSize(lead.species) : 44;
-          drawables[i].fn = () => drawAnimatedFollower(lead, pcx, pcy, petSz);
+          if (_hasChibi4x4 && typeof window.drawWalkSheet === 'function') {
+            drawables[i].fn = () => window.drawWalkSheet(_chibiWalk, vis.petFacing, pcx, pcy, Math.max(46, petSz), 1.5);
+          } else {
+            drawables[i].fn = () => drawAnimatedFollower(lead, pcx, pcy, petSz);
+          }
           break;
         }
       }
