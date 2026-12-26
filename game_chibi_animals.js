@@ -1,0 +1,137 @@
+// =========================================================================
+// PHASE 97 (v186): ALL 92 CHIBI 4x4 REAL-WALKING ANIMAL SPRITE SHEETS
+// Mangamadga Studio — ตํานานหิมพานต์ (LEGENDS: AYOTHAYA)
+// External lazy-priority loader (keeps frozen game_core.js untouched!)
+// Format: 384x384 RGBA WebP (4 cols x 4 rows: Down, Left, Right, Up)
+// =========================================================================
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || window.__p97Chibi92Init) return;
+  window.__p97Chibi92Init = true;
+
+  const BASE_PATH = './sprites/walk/';
+  const SPECIES_92 = ["boar", "buntu", "cobra", "crab", "croc", "evo_chalam_asura", "evo_erawan", "evo_kai_fa_suwan", "evo_khangkhok_thong", "evo_maew_emperor", "evo_maha_naga_pathapi", "evo_mahingsa", "evo_pu_sila", "evo_saming_plerng", "evo_wihok_sawan_suwan", "hawk", "hera", "karavek", "kilen", "kochasri", "kraisorn", "kruta", "matchanu", "pet_chalam_wan", "pet_chang_phlai", "pet_chang_sido", "pet_hasdiling", "pet_hemaraj", "pet_hong_thong", "pet_kai_jae", "pet_kai_luang", "pet_kathing_khwae", "pet_khingkue_muan", "pet_kilen_mok_lanna", "pet_kinnaree", "pet_kochasi_songkhwae", "pet_krathing_pa", "pet_kumpa_sila", "pet_kwang_pha", "pet_liangpha", "pet_luk_garuda_fa", "pet_luk_hong_phraruang", "pet_luk_mangkorn_din", "pet_luk_singha_lanna", "pet_ma_nai", "pet_ma_silalaeng", "pet_maew_som", "pet_makara_samut", "pet_maninmangkorn", "pet_mi_khon_doi", "pet_mi_khwai", "pet_mom_lanna", "pet_muek_yak", "pet_naga_morakot", "pet_naga_samut", "pet_nak_sila_kan", "pet_narasingha", "pet_nok_kok", "pet_nok_krachok_nguang", "pet_nok_yung_sukhothai", "pet_sinha_sukhothai", "pet_somsed", "pet_sua_dam", "pet_sua_daow_songkhwae", "pet_suwan_hong_sukhothai", "pet_suwan_makara", "pet_tao_thale", "pet_ueng_ang", "pet_waree_kunchon", "pet_wihok_sairung_phit", "ray", "sakun_kraisorn", "shark", "suphanna", "tiger", "tinna", "ur_erawan_kaew", "ur_evo_garuda_suriyawong", "ur_evo_kilen_niramit", "ur_evo_naga_chakkrawan", "ur_evo_singha_wayuphak", "ur_garuda_noi", "ur_hong_plerng", "ur_kilen_chan", "ur_kinnara_saeng", "ur_kotchasi_thong", "ur_matcha_mani", "ur_naga_dara", "ur_singha_mekha", "ur_thep_paksa", "waree_raja", "waree"];
+  const SPECIES_SET = new Set(SPECIES_92);
+  const loadedMap = Object.create(null);   // id -> Image (only stored once decoded ok)
+  const pendingMap = Object.create(null);  // id -> true
+  const failedMap = Object.create(null);   // id -> true (fallback to existing sprite)
+
+  function getSpriteImgs() {
+    try {
+      if (typeof spriteImgs !== 'undefined' && spriteImgs) return spriteImgs;
+      if (window.spriteImgs) return window.spriteImgs;
+    } catch (e) {}
+    return null;
+  }
+
+  function ensureChibiWalk(speciesId) {
+    if (!speciesId || !SPECIES_SET.has(speciesId)) return null;
+    const imgs = getSpriteImgs();
+    if (loadedMap[speciesId]) {
+      if (imgs && imgs[speciesId + '_walk'] !== loadedMap[speciesId]) {
+        imgs[speciesId + '_walk'] = loadedMap[speciesId];
+      }
+      return loadedMap[speciesId];
+    }
+    if (pendingMap[speciesId] || failedMap[speciesId]) return null;
+    pendingMap[speciesId] = true;
+
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = function () {
+      pendingMap[speciesId] = false;
+      if (im.naturalWidth >= 256 && im.naturalWidth === im.naturalHeight) {
+        loadedMap[speciesId] = im;
+        const target = getSpriteImgs();
+        if (target) target[speciesId + '_walk'] = im;
+      }
+    };
+    im.onerror = function () {
+      pendingMap[speciesId] = false;
+      failedMap[speciesId] = true;
+    };
+    im.src = BASE_PATH + speciesId + '_walk.webp';
+    return im;
+  }
+
+  function prioritizeActiveTeam() {
+    try {
+      const g = (typeof G !== 'undefined' && G) ? G : window.G;
+      if (!g) return;
+      const urgent = [];
+      if (Array.isArray(g.party)) {
+        for (let i = 0; i < g.party.length; i++) {
+          const p = g.party[i];
+          if (p && p.species) urgent.push(p.species);
+        }
+      }
+      if (Array.isArray(g.box)) {
+        for (let i = 0; i < Math.min(g.box.length, 24); i++) {
+          const p = g.box[i];
+          if (p && p.species) urgent.push(p.species);
+        }
+      }
+      for (let i = 0; i < urgent.length; i++) ensureChibiWalk(urgent[i]);
+    } catch (e) {}
+  }
+
+  // Gentle background preload (3 sprites per tick) so mobile 60fps never hitches
+  let queueIdx = 0;
+  let preloadTimer = null;
+  function pumpQueue() {
+    if (typeof document !== 'undefined' && document.hidden) {
+      preloadTimer = setTimeout(pumpQueue, 1200);
+      return;
+    }
+    let started = 0;
+    while (queueIdx < SPECIES_92.length && started < 3) {
+      const id = SPECIES_92[queueIdx++];
+      if (!loadedMap[id] && !pendingMap[id] && !failedMap[id]) {
+        ensureChibiWalk(id);
+        started++;
+      }
+    }
+    if (queueIdx < SPECIES_92.length) {
+      preloadTimer = setTimeout(pumpQueue, 140);
+    } else {
+      preloadTimer = null;
+    }
+  }
+
+  // Re-enforce loaded 4x4 sheets even if an older script assigns a static/3-col strip later
+  function enforceActiveLead() {
+    try {
+      const g = (typeof G !== 'undefined' && G) ? G : window.G;
+      if (!g || !Array.isArray(g.party) || !g.party.length) return;
+      const lead = g.party[g.leadIdx || 0] || g.party[0];
+      if (lead && lead.species && SPECIES_SET.has(lead.species)) {
+        ensureChibiWalk(lead.species);
+      }
+    } catch (e) {}
+  }
+
+  // Expose diagnostic & manual hook
+  window.__v186ChibiAnimals = {
+    total: SPECIES_92.length,
+    ids: SPECIES_92,
+    ensure: ensureChibiWalk,
+    loadedCount: function () { return Object.keys(loadedMap).length; },
+    failedCount: function () { return Object.keys(failedMap).length; },
+    prioritizeActiveTeam: prioritizeActiveTeam
+  };
+
+  function boot() {
+    prioritizeActiveTeam();
+    enforceActiveLead();
+    setTimeout(pumpQueue, 450);
+    setInterval(enforceActiveLead, 1500);
+  }
+
+  if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+  setTimeout(prioritizeActiveTeam, 250);
+  setTimeout(enforceActiveLead, 800);
+})();
