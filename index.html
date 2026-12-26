@@ -6693,14 +6693,18 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
   // Multi-stat support in p26GearBonus
   window.p26GearBonus = function(it) {
     const base = p26Norm(P26_GEAR[it.id] && P26_GEAR[it.id].bonus);
+    for (const [key, value] of Object.entries(p26Norm(it.forgeBonus))) {
+      base[key] = (base[key] || 0) + value;
+    }
     const e = P26_ENCHANTS[it.enchant];
-    if (e && it.level) {
+    const level = Math.min(P26_ENCH_MAX, Math.max(0, Math.floor(Number(it.level) || 0)));
+    if (e && level) {
       if (e.stats) {
         for (const [k, v] of Object.entries(e.stats)) {
-          base[k] = (base[k] || 0) + v * it.level;
+          base[k] = (base[k] || 0) + v * level;
         }
       } else if (e.stat && e.per) {
-        base[e.stat] = (base[e.stat] || 0) + e.per * it.level;
+        base[e.stat] = (base[e.stat] || 0) + e.per * level;
       }
     }
     return base;
@@ -6745,15 +6749,18 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     const out = { crit: 0, waterPct: 0, elemRed: 0, regenPct: 0, catchBonus: 0 };
     const ref = (u && u.ref) || u;
     if (!ref || !ref.gear) return out;
+    const weights = ancientWeights(ref.gear);
     Object.values(ref.gear).forEach(it => {
       if (!it || !it.enchant || !it.level) return;
       const e = P26_ENCHANTS[it.enchant];
-      if (!e) return;
-      if (e.critPer) out.crit += e.critPer * it.level;
+      const level = Math.min(P26_ENCH_MAX, Math.max(0, Math.floor(Number(it.level) || 0)));
+      if (!e || !level) return;
+      const weight = weights.get(it) ?? 1;
+      if (e.critPer) out.crit += e.critPer * level * weight;
       if (e.waterPct) out.waterPct += e.waterPct;
       if (e.elemRedPct) out.elemRed += e.elemRedPct;
-      if (e.regenPct) out.regenPct += e.regenPct;
-      if (e.catchPer) out.catchBonus += e.catchPer * it.level;
+      if (e.regenPct) out.regenPct += e.regenPct * weight;
+      if (e.catchPer) out.catchBonus += e.catchPer * level * weight;
     });
     return out;
   }
@@ -7885,7 +7892,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       try {
         const body = document.getElementById('modal-body');
         if (body && !document.getElementById('world-regions-status-card')) {
-          const maxPetLv = (G.party || []).reduce((m, p) => Math.max(m, p.lv || 1), 0);
+          const maxPetLv = (G.party || []).reduce((m, p) => Math.max(m, companionBattleLevel(p)), 0);
           const seals = (G.samingDefeated ? 1 : 0) + ((G.hermitDone || []).includes('hq_3') ? 1 : 0) + ((G.defeatedGovs || []).length >= 10 ? 1 : 0);
           const kailashOpen = typeof window.isKailashWorldUnlocked === 'function' && window.isKailashWorldUnlocked();
           const regions = [
@@ -12181,7 +12188,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       storyText: '“พ่อค้าหนุ่ม/แม่หญิงเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”',
       checkReady: () => {
         const govs = (G.defeatedGovs || []).length;
-        const maxPetLv = Math.max(0, ...(G.party || []).map(p => p.lv || 1));
+        const maxPetLv = Math.max(0, ...(G.party || []).map(companionBattleLevel));
         return govs >= 2 || maxPetLv >= 12;
       },
       reqText: 'พิชิตเจ้าเมืองอย่างน้อย 2 จาก 14 นคร หรือฝึกสัตว์คู่ใจถึง Lv.12',
@@ -20994,7 +21001,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         </button>
         <textarea id="p17-share-fallback" readonly style="display:none;width:100%;min-height:110px;background:#120c07;color:#ffe699;border:1px solid rgba(240,194,89,0.45);border-radius:8px;padding:8px;font-size:11px;resize:none;"></textarea>
         <button type="button" class="btn-secondary" style="width:100%;min-height:44px;font-size:13px;border-color:${ngUnlocked ? '#c084fc' : 'rgba(255,255,255,0.18)'};color:${ngUnlocked ? '#f3d6ff' : 'var(--muted)'};" onclick="${ngUnlocked ? 'openNewGamePlusModal()' : `showToast('🔒 ต้องปราบจอมอสูรกุมภกรรณ Lv.80 บนเกาะลับหิมพานต์ก่อน')`}">
-          ${ngUnlocked ? `🔁 เล่นต่อโหมด New Game+ / จุติ (รอบที่ ${st.ngCount + 1})` : '🔒 New Game+ / จุติ (ปราบกุมภกรรณ Lv.80 เพื่อปลดล็อก)'}
+          ${ngUnlocked ? `🔁 เริ่มภาค 1 ใหม่ • New Game+ / จุติ (รอบที่ ${st.ngCount + 1})` : '🔒 New Game+ / จุติ (ปราบกุมภกรรณ Lv.80 เพื่อปลดล็อก)'}
         </button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button type="button" class="btn-secondary" style="min-height:42px;font-size:12.5px;" onclick="closeModal();if(typeof returnToTitleScreen==='function')returnToTitleScreen();">🏠 กลับหน้าปก</button>
@@ -21081,7 +21088,10 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
           • <b>รางวัลพิเศษ:</b> เงิน/EXP ต่อสู้ <b>+${rewardScalePct}%</b> + รับทันที <b>${bonusSilver.toLocaleString()} พดด้วง</b>, <b>${bonusShards} เศษแก้วหิมพานต์</b>, พลังตัวเอกถาวร <b>HP+${15 * nextCycle} ATK+${3 * nextCycle} DEF+${3 * nextCycle}</b> และฉายา <b>ผู้จุติหิมพานต์</b>
         </div>
       </div>
-      <div style="font-size:12px;font-weight:700;color:#ffe699;margin:8px 0 5px;">เลือกสัตว์คู่ใจที่จะพกติดตัว (สูงสุด 3 ตัว):</div>
+      <div style="font-size:12px;font-weight:700;color:#ffe699;margin:8px 0 5px;"><p>หากจะเล่นภาค 2 ให้บันทึกรหัส AYO1 ก่อน ไม่จำเป็นต้องจุติ</p>
+      <button class="btn-secondary" onclick="downloadEndingAyo1Txt()">บันทึกรหัสภาค 2 (.txt)</button>
+      <p>สัตว์ที่พกมาจะจำกัดพลังต่อสู้ตามเลเวลตัวเอก + 2 ต่อเมืองที่พิชิต เลเวลจริงคงเดิม</p>
+      เลือกสัตว์ได้สูงสุด 3 ตัว ตัวแรกเข้าทีม ที่เหลือรอในคอกจนกว่าจะเลื่อนยศ • การจุติจะเขียนทับช่องเซฟปัจจุบัน</div>
       <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding-right:2px;">
         ${petCards || '<div style="font-size:12px;color:var(--muted);">ไม่มีสัตว์ในครอบครอง</div>'}
       </div>
@@ -21099,7 +21109,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     if (typeof G === 'undefined' || !G || !G.kumbhakarnaDefeated) return;
     if (typeof makeInitialState !== 'function') return;
 
-    const prevSlot = G.saveSlot || (typeof activeSaveSlot !== 'undefined' ? activeSaveSlot : 1);
+    const prevSlot = (typeof activeSaveSlot !== 'undefined' ? activeSaveSlot : 1);
     const nextCycle = (G.ngPlusCount || 0) + 1;
     const carriedPets = getAllOwnedPets()
       .filter(p => window.__ngpSelectedUids.has(p.uid))
@@ -21117,7 +21127,6 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       achievements: JSON.parse(JSON.stringify(G.achievements || {})),
       unlockedTitles: Array.isArray(G.unlockedTitles) ? [...G.unlockedTitles] : [],
       legendaryIcons: Array.isArray(G.legendaryIcons) ? [...G.legendaryIcons] : [],
-      mythicClaimed: JSON.parse(JSON.stringify(G.mythicClaimed || {})),
       playTimeSec: G.playTimeSec || 0,
       bestRank: G.bestRank || '',
     };
@@ -21128,16 +21137,23 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     nextState.heroGender = preserved.gender;
     if (carriedPets.length > 0) nextState.starterChosen = true;
     nextState.ngPlusCount = nextCycle;
+    nextState.ngCarriedIds = carriedPets.map(p => p.uid);
     nextState.playTimeSec = preserved.playTimeSec;
     nextState.codex = preserved.codex;
     nextState.seenSpecies = preserved.seenSpecies;
     nextState.achievements = preserved.achievements;
-    nextState.mythicClaimed = preserved.mythicClaimed;
+    // A new cycle clears the old inventory. Keep claims only for carried gear.
+    const retained = new Set(carriedPets.flatMap(p => Object.values(p.gear || {}).map(it => it?.id)));
+    nextState.mythicClaimed = {};
+    for (const [flag,id] of Object.entries({gov6:'golden_silk_robe',sea_lord:'sea_lord_blade',hermit3:'fire_eye_beads',shaman3:'shaman_takrut',himmapan:'himmapan_gem'})) {
+      if (retained.has(id)) nextState.mythicClaimed[flag] = true;
+    }
     nextState.unlockedTitles = Array.from(new Set([...preserved.unlockedTitles, 'ผู้จุติหิมพานต์', `จุติรอบที่ ${nextCycle}`]));
     nextState.activeTitle = `ผู้จุติหิมพานต์ (NG+${nextCycle})`;
     nextState.legendaryIcons = Array.from(new Set([...preserved.legendaryIcons, 'ngp_lotus']));
-    nextState.party = carriedPets;
-    nextState.box = [];
+    const capacity = RANKS[nextState.rankIdx || 0].maxPets;
+    nextState.party = carriedPets.slice(0,capacity);
+    nextState.box = carriedPets.slice(capacity);
     nextState.silver = (nextState.silver || 0) + (5000 * nextCycle);
     nextState.shards = (nextState.shards || 0) + (10 * nextCycle);
     nextState.items = nextState.items || {};
@@ -21151,6 +21167,10 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     nextState.onboardDismissed = true;
     nextState.onboardClaimed = true;
 
+    if (!writeSlotData(prevSlot, nextState)) {
+      notifySaveStorageFailed(true);
+      return;
+    }
     G = nextState;
     try { if (typeof p26Init === 'function') p26Init(); } catch (e) {}
     try { if (typeof rollRumor === 'function') rollRumor(); } catch (e) {}
@@ -22213,7 +22233,8 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         canFlee: false,
         bg: pickArenaBg(portId),
         enemies,
-        rewardSilver: entry.silver,
+        rematchFactor: rematchRate(portId,'arena'),
+        rewardSilver: Math.round(entry.silver * rematchRate(portId,'arena')),
         rewardExp: Math.round(entry.lv * 48),
         onWin: () => {}
       });
@@ -22413,7 +22434,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
           const port = (typeof PORTS !== 'undefined') ? PORTS[entry.portId] : null;
           const gName = (port && port.gov && port.gov.name) || entry.portId;
           const rewardLines = [
-            `🪙 พดด้วง +${entry.silver.toLocaleString()}`,
+            `🪙 พดด้วง +${cfg.rewardSilver.toLocaleString()}`,
             `🛡️ ยันต์คุ้มครอง +${entry.wards} (มีอยู่ ${G.gearWards})`,
             `🍑 ผลนารีผล +${entry.nariphon} (มีอยู่ ${G.items.nariphon_fruit})`
           ];
@@ -22519,7 +22540,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
                 <span class="tag" style="flex-shrink:0;">Lv.${item.lv}</span>
               </div>
               <div style="font-size:11px;color:#b8c7dc;margin-top:2px;">เมือง${cityName} (${item.region}) • ธาตุ${govElem}${wins > 0 ? ` • ✅ ชนะ ${wins} ครั้ง` : ' • ✨ โบนัสครั้งแรก +1 💎'}</div>
-              <div style="font-size:10.5px;color:#9ef2b8;margin-top:3px;">🎁 ${crystalText} • 🛡️ x${item.wards} • 🍑 x${item.nariphon} • 🪙 ${item.silver.toLocaleString()}</div>
+              <div style="font-size:10.5px;color:#9ef2b8;margin-top:3px;">🎁 ${crystalText} • 🛡️ x${item.wards} • 🍑 x${item.nariphon} • 🪙 ${Math.round(item.silver * rematchRate(item.portId,'arena')).toLocaleString()} (เงินฐานและ EXP ${Math.round(100*rematchRate(item.portId,'arena'))}%)</div>
             </div>
           </div>
           <div style="margin-top:7px;">
@@ -23344,14 +23365,26 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
           if (cur && Array.isArray(cur.boostElems) && Math.random() < 0.35) {
             const first = cfg.enemies[0];
             if (first && first.isPet && !first.isBoss && !cur.boostElems.includes(first.elem)) {
-              const pool = Object.values(SPECIES).filter(s =>
+              const scene = G?.scene;
+              const habitat = scene === 'forest_training'
+                ? ['boar','cobra','tiger','hawk']
+                : typeof P28_FOREST_ROUTES !== 'undefined' && P28_FOREST_ROUTES[scene]?.pool;
+              // Preserve explicit rare encounters and event species.
+              const candidates = habitat
+                ? (habitat.includes(first.species) ? habitat.map(id => SPECIES[id]) : [])
+                : Object.values(SPECIES);
+              const pool = (cfg.isUltraRare || cfg.noUltraRareOverride ? [] : candidates).filter(s =>
                 s && s.id && cur.boostElems.includes(s.elem) &&
                 !String(s.id).startsWith('evo_') &&
                 (s.stage || 1) <= ((first.lv || 1) >= 40 ? 3 : 2)
               );
               if (pool.length) {
                 const pick = pool[Math.floor(Math.random() * pool.length)];
-                cfg.enemies[0] = makeEnemyPet(pick.id, first.lv || 5, 1.0);
+                const prior = SPECIES[first.species];
+                const scale = (1 + ((first.lv || 1) - 1) * 0.13) * getMidLateEnemyMult(first.lv || 1).hp;
+                const tune = first.maxHp / (prior.hp * scale);
+                cfg.enemies[0] = makeEnemyPet(pick.id, first.lv || 1, tune);
+                if (cfg.title) cfg.title = cfg.title.replace(prior.name, pick.name);
               }
             }
           }

@@ -1863,8 +1863,16 @@ function applyLoadedGameState(rawState, slot, fromTitle = false, toastMsg = '') 
   safeSet(ACTIVE_SLOT_KEY, String(targetSlot));
   G = hydrated;
   G.saveSlot = targetSlot;
+  // Older NG+ saves have no carried-pet list. Only mark pets far above the hero.
+  if (G.ngPlusCount && !Array.isArray(G.ngCarriedIds)) {
+    G.ngCarriedIds = [...G.party, ...(G.box || [])].filter(p => p?.uid && p.lv >= G.hero.lv + 10)
+      .sort((a,b) => b.lv-a.lv).slice(0,3).map(p => p.uid);
+  }
 
   try { p26Init(); } catch (e) { console.warn('p26Init:', e); }
+  for (const unit of [G.hero, ...(G.party || []), ...(G.box || [])]) {
+    if (unit && Object.values(unit.gear || {}).some(it => it?.forgeBonus || P26_ENCHANTS[it?.enchant]?.ancient)) p26Sync(unit);
+  }
   try { p26Install(); } catch (e) { console.warn('p26Install:', e); }
   try { if (!G.secretShopState || !Object.keys(G.secretShopState).length) rollSecretShops(); } catch (e) {}
   try { grantRetroactiveMythics(); } catch (e) {}
@@ -2485,7 +2493,7 @@ function getNearbyContext() {
     return null;
   }
   if (G.scene === 'island_himmapan') {
-    const near = ISL_POIS.find(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 1);
+    const near = ISL_POIS.find(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 1 + (p.x % 1));
     if (near) {
       if (near.id.startsWith('isl_chest') && G.openedChests.includes(near.id)) return null;
       return { type:'isl_poi', poi:near, label:near.label };
@@ -2842,7 +2850,7 @@ function checkIslandEncounter() {
     const starters = ['tinna', 'waree', 'karavek'];
     sp = starters[Math.floor(Math.random() * starters.length)];
   }
-  const topTeamLv = Math.max(G.hero.lv, ...G.party.map(p => p.lv));
+  const topTeamLv = Math.max(G.hero.lv, ...G.party.map(companionBattleLevel));
   const baseMin = Math.max(62, Math.min(MAX_LV - 4, topTeamLv - 2));
   const lv = Math.min(MAX_LV - 2, baseMin + Math.floor(Math.random() * 7));
   startBattle({
@@ -2915,7 +2923,7 @@ function triggerContextAction() {
     snapVisuals(); rollRumor(); rollSecretShops(); updateHUD(); syncSceneBGM(); saveGame(true);
     showToast(`เทียบท่า${PORTS[ctxObj.port].name}เรียบร้อย${isSecretShopOpen(G.scene) ? ' • 🏮 ร้านลับกำลังเปิด!' : ''}`);
   } else if (ctxObj.type === 'enter_island') {
-    const maxLv = G.party.reduce((m, p) => Math.max(m, p.lv), 0);
+    const maxLv = G.party.reduce((m, p) => Math.max(m, companionBattleLevel(p)), 0);
     if (maxLv < 6) {
       openModal('⚠️ เขตอันตราย: เกาะลับหิมพานต์', `
         <div class="card" style="border-color:#d45b5b;">
@@ -2983,7 +2991,7 @@ function triggerContextAction() {
         enemies: [makeEnemyPet('hera', gLv1, 1.25), makeEnemyPet(gSp2, gLv2, 1.15)],
         rewardSilver: 5000,
         onWin: () => {
-          G.openedChests.push('isl_chest2'); G.silver += 5000; G.shards = (G.shards || 0) + 5;
+          G.openedChests.push('isl_chest2'); G.shards = (G.shards || 0) + 5;
           SFX.coin(); showToast('💰 ปราบผู้พิทักษ์หิมพานต์สำเร็จ! รับ 5,000 พดด้วง + 5 เศษแก้วหิมพานต์!'); updateHUD(); saveGame(true);
         }
       });
@@ -3052,6 +3060,9 @@ canvas.addEventListener('pointerdown', (e) => {
 
   let goalX = tx, goalY = ty, autoInteract = false, tappedLabel = null, tappedMode = 'walk';
   const pickReachableAround = (cx, cy) => {
+    // Labels can be centred between two tiles. Pathfinding only visits integer tiles.
+    cx = Math.floor(cx);
+    cy = Math.floor(cy);
     const cands = [
       [cx, cy],
       [cx, cy + 1], [cx + 1, cy], [cx - 1, cy], [cx, cy - 1],
@@ -3283,7 +3294,7 @@ canvas.addEventListener('pointerdown', (e) => {
       if (typeof SFX !== 'undefined' && SFX.click) SFX.click();
       if (typeof showToast === 'function') showToast(tappedMode === 'sail' ? `⛵ แล่นเรือไปยัง ${tappedLabel}...` : `🚶 เดินไปยัง ${tappedLabel}...`);
     }
-  } else if (autoInteract) {
+  } else if (path && autoInteract) {
     triggerContextAction();
   }
 });
@@ -4276,6 +4287,7 @@ function openPalaceModal(portId) {
       </div>
       ${_sealImg ? `<img src="${_sealImg}" alt="ตราเมือง" style="width:46px;height:46px;object-fit:contain;opacity:${beaten?1:0.38};filter:${beaten?'drop-shadow(0 0 6px gold)':'grayscale(0.7)'};flex-shrink:0;" title="${beaten?'ตราประจำเมือง (พิชิตแล้ว)':'ตราประจำเมือง'}">` : ''}
     </div>
+    ${beaten ? `<p style="color:#ffda90;font-size:12px">ประลองซ้ำเมืองนี้ รอบถัดไปรับเงินและ EXP ${Math.round(rematchRate(portId)*100)}% • ชนะซ้ำครั้งที่ 1 / 2 / 3 ขึ้นไป ได้ 40% / 25% / 15%</p>` : ''}
     ${_laplaeLockHtml}
     <button class="btn-primary" style="margin-bottom:10px;" ${_laplaeLocked ? 'disabled' : ''} onclick="challengeGovernor('${portId}')">
       ${_laplaeLocked ? '🔒 ปราบเจ้าเมืองภาคเหนือให้ครบ 4 เมืองก่อน' : (beaten ? '⚔️ ท้าประลองซ้ำกับเจ้าเมือง' : '⚔️ ท้าประลองเจ้าเมือง!')}
@@ -4799,6 +4811,14 @@ function promoteRank(portId) {
   SFX.win(); saveGame(true); updateHUD(); openPalaceModal(portId);
   showToast(`🎖️ เลื่อนยศเป็น "${next.name}" สำเร็จ!`);
 }
+// First victories are independent in each mode. Losses never consume a reward tier.
+function rematchRate(portId, mode='town') {
+  let wins;
+  if (mode === 'arena') wins = G.arenaStats?.rematchCleared?.[portId] || 0;
+  else if (mode === 'hard') wins = G.hardGovCounts?.[portId] || (G.hardGovWins?.includes(portId) ? 1 : 0);
+  else wins = G.defeatedGovs.includes(portId) ? 1 + (G.govRematches?.[portId] || 0) : 0;
+  return [1,.4,.25,.15][Math.min(3,wins)] ?? 1;
+}
 function challengeGovernor(portId) {
   if (!PORTS[portId] || !PORTS[portId].gov) return;
   if (portId === 'laplae') {
@@ -4844,9 +4864,15 @@ function challengeGovernor(portId) {
       }
       return arr;
     })(),
-    rewardSilver: gov.reward,
+    rewardSilver: Math.round(gov.reward * rematchRate(portId)),
+    governorId: portId,
+    rematchFactor: rematchRate(portId),
     onWin: () => {
       const isFirst = !G.defeatedGovs.includes(portId);
+      if (!isFirst) {
+        G.govRematches ||= {};
+        G.govRematches[portId] = (G.govRematches[portId] || 0) + 1;
+      }
       if (isFirst) {
         G.defeatedGovs.push(portId);
         if (portId === 'laplae') G.laplaeYakshaCleared = true;
@@ -4887,7 +4913,8 @@ function challengeGovernor(portId) {
         p26AwardGear('laplae_yaksha_mace', '👑 มหาราชผู้พิชิต 14 นคร');
         showToast('👑 มหาราชผู้พิชิตครบทั้ง 14 นคร! รับ +20,000 🪙, ผลึกอโนดาต ×3 และ กระบองยักษาลับแล!');
       }
-      showToast(`🏆 ชนะ${gov.name}! ปลดล็อก: ${gov.perk}`);
+      showToast(isFirst ? `🏆 ชนะ${gov.name}! ปลดล็อก: ${gov.perk}` :
+        `🏆 ประลองซ้ำ รับ ${B.cfg.rewardSilver} พดด้วง และ ${B.cfg.earnedExp} EXP`);
     }
   });
 }
@@ -5736,9 +5763,13 @@ function startBattle(cfg) {
   scheduleBattleTimer(processNextTurn, delayMs(500));
 }
 
+function companionBattleLevel(p) {
+  if (!G.ngPlusCount || !G.ngCarriedIds?.includes(p.uid)) return p.lv;
+  return Math.min(p.lv, MAX_LV, G.hero.lv + 2 * new Set(G.defeatedGovs).size);
+}
 function wrapAllyPet(p, slotIdx = 0) {
   const sp = SPECIES[p.species];
-  return {
+  const unit = {
     id: 'ally_pet_' + slotIdx, slotIdx, side: 'ally', isHero: false, isPet: true,
     animType: ASSETS[p.species + '_strip'] ? 'creature5' : 'static1', stripImg: ASSETS[p.species + '_strip'] || sp.img, animFrame: 0, animLock: 0,
     species: p.species, name: sp.name, img: sp.img, elem: sp.elem, lv: p.lv,
@@ -5748,6 +5779,19 @@ function wrapAllyPet(p, slotIdx = 0) {
     spd: Math.round(p.spd * ((G.defeatedGovs.includes('laplae') && (String(G.scene||'').startsWith('forest_') || G.scene==='town_laplae')) ? 1.15 : 1)),
     statuses: {}, evading: false
   };
+  // Apply temporary caps to battle units only. The original pet keeps its level and gear.
+  const limit = companionBattleLevel(p);
+  if (limit < p.lv) {
+    unit.lv = limit;
+    unit.atk = Math.min(unit.atk, 15 + 5 * limit);
+    unit.def = Math.min(unit.def, 9 + 3 * limit);
+    unit.spd = Math.min(unit.spd, 13 + Math.floor(1.6 * limit));
+    const max = Math.min(unit.maxHp, 100 + 22 * limit);
+    unit.hp = Math.ceil(max * unit.hp / unit.maxHp);
+    unit.maxHp = max;
+    unit.ngLimited = true;
+  }
+  return unit;
 }
 
 function delayMs(ms) { return Math.round(ms / (G.battleSpeed || 1)); }
@@ -6458,7 +6502,11 @@ function runEnemyAI(enemy) {
 function syncAllyRefs() {
   if (!B) return;
   G.hero.hp = B.allies[0].hp; G.hero.mp = B.allies[0].mp;
-  B.allies.slice(1).forEach(u => { if (u && u.ref) { u.ref.hp = u.hp; u.ref.mp = u.mp; } });
+  B.allies.slice(1).forEach(u => { if (u && u.ref) { if (u.ngLimited) {
+    const before = Math.ceil(u.ref.hp * u.maxHp / u.ref.maxHp);
+    if (before !== u.hp) u.ref.hp = Math.floor(u.hp * u.ref.maxHp / u.maxHp);
+  } else u.ref.hp = u.hp;
+  u.ref.mp = u.mp; } });
 }
 function gainPetExp(p, amt) {
   if (p.lv >= MAX_LV) { p.lv = MAX_LV; p.exp = 0; return; }
@@ -6507,7 +6555,9 @@ function endBattle(won) {
     const _sukhothaiExpMult = (G.defeatedGovs && G.defeatedGovs.includes('sukhothai')) ? 1.15 : 1.0;
     const _ngpExpMult = (G && G.ngPlusCount > 0) ? (1 + 0.40 * G.ngPlusCount) : 1.0;
     const _calcExp = Math.max(24, Math.round((34 + B.enemies.reduce((a, e) => a + (e.lv || 1) * 14, 0)) * _kindExpMult * _diffMult * _sukhothaiExpMult * _ngpExpMult));
-    const exp = (B.cfg && typeof B.cfg.rewardExp === 'number' && B.cfg.rewardExp > 0) ? Math.max(_calcExp, B.cfg.rewardExp) : _calcExp;
+    const baseExp = (B.cfg && typeof B.cfg.rewardExp === 'number' && B.cfg.rewardExp > 0) ? Math.max(_calcExp, B.cfg.rewardExp) : _calcExp;
+    const exp = Math.max(1, Math.round(baseExp * (B.cfg.rematchFactor ?? 1)));
+    B.cfg.earnedExp = exp;
     if (G.hero.lv < MAX_LV) {
       G.hero.exp += exp;
       while (G.hero.exp >= G.hero.nextExp && G.hero.lv < MAX_LV) {
@@ -6856,9 +6906,29 @@ function p26GetActiveSets(t){
   }
   return res;
 }
+// Group by enchant on the same wearer. Give the strongest copy first priority.
+function ancientWeights(gear) {
+  const result = new Map(), counts = new Map();
+  const list = Object.values(gear || {}).filter(it => it?.level > 0 && P26_ENCHANTS[it.enchant]?.ancient);
+  for (const it of list.sort((a,b) => b.level-a.level)) {
+    const n = counts.get(it.enchant) || 0;
+    counts.set(it.enchant,n+1);
+    result.set(it, n === 0 ? 1 : n === 1 ? .4 : .1);
+  }
+  return result;
+}
 function p26Total(t){
-  const tot = {};
-  Object.values((t && t.gear) || {}).forEach(it => { if (it && P26_GEAR[it.id]) { const b = p26GearBonus(it); for (const k in b) tot[k] = (tot[k] || 0) + b[k]; } });
+  const tot = {}, weights = ancientWeights(t?.gear);
+  for (const it of Object.values(t?.gear || {})) {
+    if (!it || !P26_GEAR[it.id]) continue;
+    const bonus = p26GearBonus(it), weight = weights.get(it) ?? 1;
+    const base = weight === 1 ? {} : p26GearBonus({...it,level:0});
+    for (const [k,v] of Object.entries(bonus)) {
+      const fixed = base[k] || 0;
+      tot[k] = (tot[k] || 0) + fixed + (v-fixed)*weight;
+    }
+  }
+  for (const k in tot) tot[k] = Math.round(tot[k]);
   p26GetActiveSets(t).forEach(s => {
     const b2 = p26Norm(s.set.b2);
     for (const k in b2) tot[k] = (tot[k] || 0) + b2[k];
@@ -6876,8 +6946,8 @@ function p26Sync(t){
     const d = (tot[k] || 0) - (old[k] || 0);
     if (!d) return;
     t[k] = Math.max(1, (t[k] || 0) + d);
-    if (k === 'maxHp') t.hp = Math.max(1, Math.min(t.maxHp, (t.hp || 0) + (d > 0 ? d : 0)));
-    if (k === 'maxMp') t.mp = Math.max(0, Math.min(t.maxMp, (t.mp || 0) + (d > 0 ? d : 0)));
+    if (k === 'maxHp') t.hp = Math.min(t.maxHp, Math.max(0, t.hp || 0));
+    if (k === 'maxMp') t.mp = Math.min(t.maxMp, Math.max(0, t.mp || 0));
   });
   t._gb = tot;
 }
@@ -6944,7 +7014,7 @@ function p26Init(){
   G.gearInventory = Array.isArray(G.gearInventory) ? G.gearInventory.filter(it => it && P26_GEAR[it.id]) : [];
   G.gearInventory.forEach(it => { if (!it.uid) it.uid = p26Uid(); it.level = it.level || 0; });
   G.gearMaterials = G.gearMaterials || {};
-  if (G.gearMats && G.gearMats !== G.gearMaterials) { for (const [k, v] of Object.entries(G.gearMats)) { if (v > 0) G.gearMaterials[k] = (G.gearMaterials[k] || 0) + v; } }
+  if (G.gearMats && G.gearMats !== G.gearMaterials) { for (const [k, v] of Object.entries(G.gearMats)) { if (v > 0) G.gearMaterials[k] = Math.max(Number(G.gearMaterials[k]) || 0, Number(v) || 0); } }
   G.gearMats = G.gearMaterials;
   G.gearEnchant = G.gearEnchant || {};
   G.gearWards = G.gearWards || 0;
@@ -7428,7 +7498,7 @@ function p26TabBag(){
 }
 function p26TabGear(){
   const targets = [['hero', G.hero], ...(G.party || []).map(p => [p.uid, p])].filter(([, t]) => !!t);
-  return targets.map(([key, t]) => {
+  return '<div class="p26-row">อาคมโบราณชื่อเดียวกันบนผู้สวมคนเดียว คิดผลจากระดับสูงสุดก่อน 100% / 40% / 10% เฉพาะส่วนอาคม</div>' + targets.map(([key, t]) => {
     let slots = '';
     if (key === 'hero') {
       slots = Object.keys(P26_SLOTS).map(s => {
@@ -7453,7 +7523,7 @@ function p26TabGear(){
       const b3s = s.count >= 3 ? ` • <b>3 ชิ้น:</b> ${p26Fmt(p26Norm(s.set.b3))} + ✨ ${s.set.p3Desc}` : ` (ใส่ครบ 3 ชิ้นเพื่อปลดล็อก: ${s.set.p3Desc})`;
       return `<div style="margin-top:5px;padding:5px 8px;border-radius:8px;background:rgba(28,45,61,0.75);border:1px solid ${s.count>=3?'#ffd875':'#4a7ea8'};font-size:11px;color:#d6efff;">🏷️ <b>${s.set.name} (${s.count}/3):</b> 2 ชิ้น ${b2s}${b3s}</div>`;
     }).join('') : '';
-    return `<div class="p26-row"><b>${key === 'hero' ? '🧑 ' : '🦁 '}${p26Name(t)}</b> <small>Lv.${t.lv || 1}</small><p class="p26-stat">โบนัสรวม: ${p26Fmt(p26Total(t))}</p>${slots}${setHtml}</div>`;
+    return `<div class="p26-row"><b>${key === 'hero' ? '🧑 ' : '🦁 '}${p26Name(t)}</b> <small>Lv.${t.lv || 1}${key !== "hero" && companionBattleLevel(t)<t.lv ? " • ในศึก Lv."+companionBattleLevel(t) : ""}</small><p class="p26-stat">โบนัสรวม: ${p26Fmt(p26Total(t))}</p>${slots}${setHtml}</div>`;
   }).join('');
 }
 let p26CraftSlot = 'all';

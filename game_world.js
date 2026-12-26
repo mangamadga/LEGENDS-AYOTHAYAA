@@ -1182,7 +1182,10 @@ window.p28BootV5 = function() {
         G.hero.exp += _sqExp;
         while (G.hero.exp >= G.hero.nextExp && G.hero.lv < MAX_LV) {
           G.hero.exp -= G.hero.nextExp; G.hero.lv++;
-          G.hero.nextExp = Math.round(G.hero.lv * 42 + Math.pow(G.hero.lv, 1.35) * 4);
+          G.hero.nextExp = G.hero.lv <= 10
+            ? Math.round(G.hero.lv * 30 + Math.pow(G.hero.lv, 1.25) * 2.8)
+            : Math.round(G.hero.lv * 42 + Math.pow(G.hero.lv, 1.35) * 4);
+          if (G.hero.lv === MAX_LV) G.hero.exp = 0;
           const ms = (G.hero.lv % 10 === 0);
           G.hero.maxHp += ms ? 28 : 14; G.hero.hp = G.hero.maxHp;
           G.hero.maxMp += ms ? 12 : 6; G.hero.mp = G.hero.maxMp;
@@ -1733,7 +1736,10 @@ window.p28BootV5 = function() {
         G.hero.exp += _hqExp;
         while (G.hero.exp >= G.hero.nextExp && G.hero.lv < MAX_LV) {
           G.hero.exp -= G.hero.nextExp; G.hero.lv++;
-          G.hero.nextExp = Math.round(G.hero.lv * 42 + Math.pow(G.hero.lv, 1.35) * 4);
+          G.hero.nextExp = G.hero.lv <= 10
+            ? Math.round(G.hero.lv * 30 + Math.pow(G.hero.lv, 1.25) * 2.8)
+            : Math.round(G.hero.lv * 42 + Math.pow(G.hero.lv, 1.35) * 4);
+          if (G.hero.lv === MAX_LV) G.hero.exp = 0;
           const ms = (G.hero.lv % 10 === 0);
           G.hero.maxHp += ms ? 28 : 14; G.hero.hp = G.hero.maxHp;
           G.hero.maxMp += ms ? 12 : 6; G.hero.mp = G.hero.maxMp;

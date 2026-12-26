@@ -8271,7 +8271,7 @@
           <div class="p86-row">
             <div>
               <div style="font-size:12.5px;font-weight:800;">${cleared ? '👑 ' : ''}${g.name} <span style="color:#fca5a5;">(ยาก Lv.${hardLv})</span></div>
-              <div style="font-size:10.5px;color:#cbd5e1;">${p.name} • ${elemBadge(g.elem)} • รางวัล 2× พดด้วง</div>
+              <div style="font-size:10.5px;color:#cbd5e1;">${p.name} • ${elemBadge(g.elem)} • เงินและ EXP ระดับยาก ${Math.round(100*rematchRate(pid,'hard'))}%</div>
             </div>
             ${unlocked
               ? `<button class="p86-btn" onclick="window.__p86StartHardGov('${pid}')">${cleared ? 'ท้าซ้ำ' : 'ท้าประลอง ⚔️'}</button>`
@@ -8305,11 +8305,13 @@
       const bossAtk = Math.round((24 + hardLv * 2.6) * 1.35);
       const bossDef = Math.round((16 + hardLv * 1.8) * 1.25);
       if (typeof window.closeModal === 'function') window.closeModal();
+      if (getB() || !G.party?.length || (portId !== 'ayothaya' && !G.defeatedGovs.includes(portId))) return;
       window.__p86ActiveHardPort = portId;
       window.startBattle({
         title: `⚔️ [ระดับยาก] ${g.name}`,
         canCapture: false,
-        rewardSilver: Math.round((180 + hardLv * 28) * 2),
+        hardGovPort: portId, rematchFactor: rematchRate(portId,'hard'),
+        rewardSilver: Math.round((180 + hardLv * 28) * 2 * rematchRate(portId,'hard')),
         rewardExp: Math.round((140 + hardLv * 22) * 1.8),
         enemies: [{
           id: 'hard_' + (g.id || portId), name: `[ยาก] ${g.name}`, img: g.img, elem: g.elem || 'พสุธา',
@@ -8329,7 +8331,10 @@
       const G = getG();
       let hardReward = false;
       try {
-        if (won && window.__p86ActiveHardPort && G) {
+        if (won && window.__p86ActiveHardPort && getB()?.cfg?.hardGovPort === window.__p86ActiveHardPort && G) {
+          const id = window.__p86ActiveHardPort;
+          G.hardGovCounts ||= {};
+          G.hardGovCounts[id] = 1 + (G.hardGovCounts[id] || (G.hardGovWins?.includes(id) ? 1 : 0));
           if (!Array.isArray(G.hardGovWins)) G.hardGovWins = [];
           if (!G.hardGovWins.includes(window.__p86ActiveHardPort)) G.hardGovWins.push(window.__p86ActiveHardPort);
           hardReward = true;
@@ -9182,7 +9187,7 @@
   window.p89QuickHealParty = function (silentIfFull) {
     const G = p89GetG();
     if (!G || !Array.isArray(G.party)) return { healed: 0, potionsUsed: 0, elixirsUsed: 0 };
-    if (window.B && !window.B.over) {
+    if (typeof B !== 'undefined' && B) {
       if (!silentIfFull && typeof window.showToast === 'function') window.showToast('ใช้ฟื้นฟูทั้งทีมด่วนได้หลังจบการต่อสู้ครับ');
       return { healed: 0, potionsUsed: 0, elixirsUsed: 0 };
     }
@@ -9198,7 +9203,7 @@
       return { healed: 0, potionsUsed: 0, elixirsUsed: 0 };
     }
 
-    const inTown = G.scene === 'town' || G.inTown === true || String(G.mode || '').toLowerCase() === 'town';
+    const inTown = String(G.scene || '').startsWith('town_') || G.scene === 'town' || G.inTown === true || String(G.mode || '').toLowerCase() === 'town';
     let potionsUsed = 0, elixirsUsed = 0, healedCount = 0;
 
     if (inTown) {
@@ -9212,21 +9217,22 @@
       if (typeof window.showToast === 'function') {
         window.showToast(fee > 0 ? `💚 พักฟื้นในเมืองเต็ม 100% (-${fee} พดด้วง)` : '💚 พักฟื้นในเมืองเต็ม 100% ฟรี!');
       }
+      saveGame(true);
       return { healed: healedCount, potionsUsed: 0, elixirsUsed: 0, inTown: true };
     }
 
-    if (!G.inv) G.inv = {};
+    if (!G.items) G.items = {};
     // Use potions for HP (60 HP per potion)
     for (let i = 0; i < members.length; i++) {
       const m = members[i];
-      while ((m.hp || 0) < (m.maxHp || 1) && (G.inv.potion || 0) > 0) {
-        G.inv.potion--;
+      while ((m.hp || 0) < (m.maxHp || 1) && (G.items.potion || 0) > 0) {
+        G.items.potion--;
         potionsUsed++;
         m.hp = Math.min(m.maxHp, (m.hp || 0) + 60);
         healedCount++;
       }
-      while (typeof m.mp === 'number' && typeof m.maxMp === 'number' && m.mp < m.maxMp && (G.inv.elixir || 0) > 0) {
-        G.inv.elixir--;
+      while (typeof m.mp === 'number' && typeof m.maxMp === 'number' && m.mp < m.maxMp && (G.items.elixir || 0) > 0) {
+        G.items.elixir--;
         elixirsUsed++;
         m.mp = Math.min(m.maxMp, m.mp + 30);
       }
@@ -9239,6 +9245,7 @@
         window.showToast('⚠️ ยาสมุนไพรหมดกระเป๋าแล้ว! แวะซื้อที่ตลาดเมืองหรือกลับเมืองเพื่อพักฟื้น');
       }
     }
+    if (potionsUsed || elixirsUsed) saveGame(true);
     return { healed: healedCount, potionsUsed, elixirsUsed, inTown: false };
   };
 
@@ -9250,8 +9257,16 @@
       try {
         if (won && autoHealOn) {
           const G = p89GetG();
-          const low = G && Array.isArray(G.party) && G.party.some(m => m && (m.hp || 0) < (m.maxHp || 1) * 0.6);
-          if (low) setTimeout(() => { try { window.p89QuickHealParty(true); } catch (e) {} }, 350);
+          const low = G && Array.isArray(G.party) && [G.hero,...G.party].some(m => m && (m.hp || 0) < (m.maxHp || 1) * 0.6);
+          if (low) {
+            const battle = B;
+            const healAfterClose = () => {
+              if (G !== p89GetG() || (B && B !== battle)) return;
+              if (B) return setTimeout(healAfterClose,100);
+              window.p89QuickHealParty(true);
+            };
+            setTimeout(healAfterClose,350);
+          }
         }
       } catch (e) {}
       return ret;
@@ -9273,36 +9288,27 @@
   }
   applySpeedClass();
 
-  // Safely halve battle-only setTimeout delays when 2x is active (never below 120ms)
-  if (typeof window.setTimeout === 'function' && !window.__p89TimeoutWrapped) {
-    const _nativeSetTimeout = window.setTimeout.bind(window);
-    window.__p89TimeoutWrapped = true;
-    window.setTimeout = function (fn, delay) {
-      let d = delay;
-      if (battleSpeed === 2 && window.B && !window.B.over && typeof d === 'number' && d >= 220 && d <= 2000) {
-        d = Math.max(120, Math.round(d * 0.5));
-      }
-      const rest = Array.prototype.slice.call(arguments, 2);
-      return _nativeSetTimeout.apply(window, [fn, d].concat(rest));
-    };
-  }
-
-  window.toggleP89BattleSpeed = function () {
-    battleSpeed = battleSpeed === 2 ? 1 : 2;
-    try { localStorage.setItem('ayothaya_p89_speed', String(battleSpeed)); } catch (e) {}
+  // Both controls use the game's battle clock. Never override the global timer.
+  function refreshSpeed() {
+    const state = p89GetG();
+    battleSpeed = state?.battleSpeed || 1;
     applySpeedClass();
-    const btn = typeof document !== 'undefined' ? document.getElementById('p89SpeedBtn') : null;
+    const btn = document.getElementById('p89SpeedBtn');
     if (btn) {
-      btn.textContent = battleSpeed === 2 ? '⏩ ความเร็ว 2x' : '▶ ความเร็ว 1x';
-      btn.classList.toggle('fast', battleSpeed === 2);
+      btn.textContent = 'ความเร็ว ' + battleSpeed + 'x';
+      btn.classList.toggle('fast',battleSpeed > 1);
     }
-    if (typeof window.showToast === 'function') {
-      window.showToast(battleSpeed === 2 ? '⏩ เปิดโหมดต่อสู้เร่งความเร็ว 2x แล้ว!' : '▶ กลับสู่ความเร็วปกติ 1x');
-    }
+  }
+  const originalSpeed = window.toggleBattleSpeed;
+  window.toggleBattleSpeed = function(){
+    originalSpeed();
+    refreshSpeed();
     return battleSpeed;
   };
-  window.getP89BattleSpeed = function () { return battleSpeed; };
-
+  window.toggleP89BattleSpeed = window.toggleBattleSpeed;
+  window.getP89BattleSpeed = () => p89GetG()?.battleSpeed || 1;
+  const speedLabel = document.getElementById('btn-speed');
+  if (speedLabel) new MutationObserver(refreshSpeed).observe(speedLabel,{childList:true});
   function injectBattleSpeedButton() {
     try {
       const panel = document.getElementById('battle-panel');
