@@ -1788,7 +1788,7 @@ function writeSlotData(slot, stateObj) {
   const k = SLOT_KEYS[slot];
   if (!k || !stateObj) return false;
   try {
-    const copy = JSON.parse(JSON.stringify(stateObj));
+    const copy = {...stateObj};
     copy.savedAt = Date.now();
     copy.saveSlot = slot;
     return safeSet(k, JSON.stringify(copy));
@@ -2350,7 +2350,7 @@ function openQuestCompassModal() {
   const info = getNextObjectiveInfo();
   const isEn = (typeof safeGet === 'function' && safeGet('ayothaya_lang') === 'en');
   const body = `
-    <div class="card" style="border-color:rgba(240,194,89,0.55); background:linear-gradient(180deg,#2c2014,#1a120b);">
+    <button class="btn-secondary" onclick="Journal.show()">📖 สมุดเดินทาง</button><div class="card" style="border-color:rgba(240,194,89,0.55); background:linear-gradient(180deg,#2c2014,#1a120b);">
       <div style="font-size:14px; font-weight:800; color:#ffd76a; margin-bottom:6px;">🧭 ${isEn ? 'Next Objective' : 'เข็มทิศเป้าหมายถัดไป'}</div>
       <div style="font-size:13px; color:#f7efe2; line-height:1.55;">${info.detail}</div>${courtCompass()}
       <div style="margin-top:8px; font-size:11.5px; color:#b9a68b;">⚔️ เลเวลปัจจุบัน: Lv.${(G&&G.hero&&G.hero.lv)||1} • แนะนำ: Lv.${info.recLv}+</div>
@@ -2362,7 +2362,11 @@ function openQuestCompassModal() {
   openModal('🧭 เข็มทิศนำทาง', body);
 }
 
+function writeHud191(el,value){
+  if(el&&el.textContent!==String(value))el.textContent=value;
+}
 function updateHUD() {
+  if(window.Journal && G?.hero) Journal.refresh();
   if (G && G.commission && G.commission.done && G.commission.doneAtPort && G.scene !== 'town_' + G.commission.doneAtPort) {
     G.commission.rearmed = true;
   }
@@ -2378,23 +2382,23 @@ function updateHUD() {
     : G.scene === 'sea_himmapan' ? '🌊 ทะเลหิมพานต์'
     : (typeof P28_FOREST_ROUTES !== 'undefined' && P28_FOREST_ROUTES[G.scene]) ? P28_FOREST_ROUTES[G.scene].name
     : '🏛️ ' + (PORTS[G.scene.replace('town_','')] || PORTS.ayothaya).name;
-  document.getElementById('hud-scene').textContent = scName;
-  document.getElementById('hud-silver').textContent = G.silver.toLocaleString();
+  writeHud191(document.getElementById('hud-scene'),scName);
+  writeHud191(document.getElementById('hud-silver'),G.silver.toLocaleString());
   const maxShipHp = SHIPS[G.shipIdx].maxHp;
-  document.getElementById('hud-shiphp').textContent = Math.round((G.shipHp / maxShipHp) * 100);
-  document.getElementById('hud-cargo').textContent = `${getCargoUsed()}/${getCargoCap()}`;
+  writeHud191(document.getElementById('hud-shiphp'),Math.round((G.shipHp / maxShipHp) * 100));
+  writeHud191(document.getElementById('hud-cargo'),`${getCargoUsed()}/${getCargoCap()}`);
   const heroLvTag = G.hero.lv >= MAX_LV ? `Lv.${MAX_LV} MAX` : `Lv.${G.hero.lv}/${MAX_LV}`;
-  document.getElementById('hud-rank').textContent = `ยศ: ${RANKS[G.rankIdx].name} • ${heroLvTag} • เจ้าเมือง ${G.defeatedGovs.length}/14`;
+  writeHud191(document.getElementById('hud-rank'),`ยศ: ${RANKS[G.rankIdx].name} • ${heroLvTag} • เจ้าเมือง ${G.defeatedGovs.length}/14`);
   const lead = G.party[0];
-  document.getElementById('hud-lead').textContent = lead
+  writeHud191(document.getElementById('hud-lead'),lead
     ? `สัตว์เดินตาม: ${SPECIES[lead.species].name} Lv.${lead.lv}/${MAX_LV} • ${SPECIES[lead.species].field}`
-    : 'ยังไม่มีสัตว์คู่ใจ • เดินไปจวนเจ้าเมืองด้านบน';
+    : 'ยังไม่มีสัตว์คู่ใจ • เดินไปจวนเจ้าเมืองด้านบน');
   const wmBtn = document.getElementById('btn-worldmap');
-  if (wmBtn) wmBtn.textContent = G.worldMapUnlocked ? '🗺️ แผนที่' : '🔒 แผนที่';
+  if (wmBtn) writeHud191(wmBtn,G.worldMapUnlocked ? '🗺️ แผนที่' : '🔒 แผนที่');
   const openSecrets = getOpenSecretShopNames();
   const secretHint = openSecrets.length ? ` • 🏮 ร้านลับเปิด: ${openSecrets[0]}` : '';
-  if (G.rumor) document.getElementById('rumor-ticker').textContent = '📰 ' + G.rumor.text + secretHint;
-  try { const qc = document.getElementById('quest-compass'); if (qc && typeof getNextObjectiveInfo === 'function') qc.textContent = '🧭 ' + getNextObjectiveInfo().short; } catch(e){}
+  if (G.rumor) writeHud191(document.getElementById('rumor-ticker'),'📰 ' + G.rumor.text + secretHint);
+  try { const qc = document.getElementById('quest-compass'); if (qc && typeof getNextObjectiveInfo === 'function') writeHud191(qc,'🧭 ' + getNextObjectiveInfo().short); } catch(e){}
   updateZoneAndContext();
 }
 
@@ -2642,7 +2646,7 @@ function moveStep(dx, dy) {
   vis.petFacing = G.facing;
   vis.stepTick++; vis.moving = 16; spawnWalkPuff(G.pos.x, G.pos.y);
   G.pos.x = nx; G.pos.y = ny;
-  SFX.step();
+  Road190.step();SFX.step();
 
   if (G.scene === 'sea') {
     G.seaPos = { x: nx, y: ny };
@@ -4844,7 +4848,7 @@ function challengeGovernor(portId) {
   closeModal();
   startBattle({
     kind: 'governor', city18:portId,
-    title: `🏯 ศึกประลองเจ้าเมือง: ${gov.name}!`,
+    title: `🏯 ${gov.name} • ${Journal.voices[portId]||""}`,
     canFlee: false,
     enemies: (() => {
       const isLaplae = (portId === 'laplae');
@@ -5386,6 +5390,7 @@ window.applyFontSizeMode = function() {
   } catch (e) {}
 };
 window.setFontSizeMode = function(mode) {
+  safeSet('read190','0');document.body.classList.remove('read190');
   const m = (mode === 'large') ? 'large' : 'normal';
   safeSet('ayothaya_font_size', m);
   safeSet('ayothaya_large_font', m === 'large' ? '1' : '0');
@@ -5398,7 +5403,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else window.applyFontSizeMode();
 
 function openSettingsModal() {
-  let slotsHtml = '';
+  let slotsHtml = '<button class="btn-secondary" onclick="Road190.read();this.textContent=document.body.classList.contains(\'read190\')?\'✓ อ่านสบาย 18 px\':\'อ่านสบาย 18 px\'">'+(document.body.classList.contains('read190')?'✓ ':'')+'อ่านสบาย 18 px</button>';
   [1, 2, 3].forEach(slot => {
     const d = readSlotData(slot);
     const isCur = slot === activeSaveSlot;
@@ -5565,9 +5570,9 @@ function sanitizeImportedSave(parsed, opts) {
   const capLv = (typeof MAX_LV !== 'undefined') ? MAX_LV : 80;
   parsed.hero.lv = Math.max(1, Math.min(capLv, Math.floor(Number(parsed.hero.lv) || 1)));
   parsed.hero.maxHp = Math.max(20, Math.floor(Number(parsed.hero.maxHp) || 60));
-  parsed.hero.hp = Math.max(1, Math.min(parsed.hero.maxHp, Math.floor(Number(parsed.hero.hp) || parsed.hero.maxHp)));
+  parsed.hero.hp = Math.max(1, Math.min(parsed.hero.maxHp, Math.floor(Number.isFinite(+(parsed.hero.hp ?? NaN)) ? +parsed.hero.hp : parsed.hero.maxHp)));
   parsed.hero.maxMp = Math.max(10, Math.floor(Number(parsed.hero.maxMp) || 30));
-  parsed.hero.mp = Math.max(0, Math.min(parsed.hero.maxMp, Math.floor(Number(parsed.hero.mp) || parsed.hero.maxMp)));
+  parsed.hero.mp = Math.max(0, Math.min(parsed.hero.maxMp, Math.floor(Number.isFinite(+(parsed.hero.mp ?? NaN)) ? +parsed.hero.mp : parsed.hero.maxMp)));
   if (!Array.isArray(parsed.hero.unlockedSkills)) parsed.hero.unlockedSkills = ['slash_diag', 'sword_guard'];
   if (!Array.isArray(parsed.hero.equippedSkills)) parsed.hero.equippedSkills = parsed.hero.unlockedSkills.slice(0, 4);
 
@@ -5575,9 +5580,9 @@ function sanitizeImportedSave(parsed, opts) {
     parsed.party = parsed.party.filter(p => p && p.species && SPECIES[p.species]).map(p => {
       p.lv = Math.max(1, Math.min(capLv, Math.floor(Number(p.lv) || 1)));
       p.maxHp = Math.max(10, Math.floor(Number(p.maxHp) || 40));
-      p.hp = Math.max(0, Math.min(p.maxHp, Math.floor(Number(p.hp) || p.maxHp)));
+      p.hp = Math.max(0, Math.min(p.maxHp, Math.floor(Number.isFinite(+(p.hp ?? NaN)) ? +p.hp : p.maxHp)));
       p.maxMp = Math.max(0, Math.floor(Number(p.maxMp) || 20));
-      p.mp = Math.max(0, Math.min(p.maxMp, Math.floor(Number(p.mp) || p.maxMp)));
+      p.mp = Math.max(0, Math.min(p.maxMp, Math.floor(Number.isFinite(+(p.mp ?? NaN)) ? +p.mp : p.maxMp)));
       return p;
     });
     if (!allowEmptyParty && !parsed.party.length) throw new Error('ไม่พบสัตว์เลี้ยงที่รองรับในเซฟ');
@@ -5591,6 +5596,7 @@ function sanitizeImportedSave(parsed, opts) {
   if (!parsed.cargo || typeof parsed.cargo !== 'object') parsed.cargo = {};
   if (!parsed.gearMats || typeof parsed.gearMats !== 'object') parsed.gearMats = {};
 
+  if(window.Tales191)Tales191.repair(parsed);
   const validScenes = new Set(['sea', 'sea_andaman', 'sea_himmapan', 'island_himmapan', 'island_himmapan_south', 'forest_training', 'village_sea']);
   if (typeof PORTS !== 'undefined') Object.keys(PORTS).forEach(id => validScenes.add('town_' + id));
   if (typeof P28_FOREST_ROUTES !== 'undefined') Object.keys(P28_FOREST_ROUTES).forEach(id => validScenes.add(id));
@@ -5951,8 +5957,9 @@ setInterval(() => {
 
 function renderBattle() {
   if (!B) return;
+  const roster191=allUnits();
   document.getElementById('battle-turn-queue').innerHTML = B.queue.map((id, i) => {
-    const u = allUnits().find(x=>x.id===id);
+    const u = roster191.find(x=>x.id===id);
     if (!u || u.hp <= 0) return '';
     return `<span class="tq-chip ${i===0&&B.actingId===id?'active':''} ${u.side==='enemy'?'enemy':''}">${u.name} (${effectiveSpd(u)})</span>`;
   }).join('');
@@ -6030,6 +6037,7 @@ function renderBattleCommands() {
       : (B.enemies || []).find(e => e && e.hp > 0);
     const tgtBar = tgt ? `<div class="target-elem-strip"><span>🎯 เป้าหมาย: <b>${tgt.name}</b></span><span style="color:#ffd87a;">ธาตุ${tgt.elem || 'กายภาพ'}</span></div>` : '';
     let html = header + tgtBar + `<div class="subpanel-grid">`;
+    html += Journal.skill(actor);
     skIds.forEach(sid => {
       const sk = pool[sid]; if (!sk) return;
       const ev = typeof window.evalSkillElemMatchup === 'function' ? window.evalSkillElemMatchup(sk, actor, tgt) : { cls: '', badge: '' };
@@ -6567,6 +6575,7 @@ function endBattle(won) {
     B.allies.forEach(a => { if (a.hp > 0) playUnitAnim(a.id, 'victory'); });
     const reward = B.cfg.rewardSilver || 80; G.silver += reward;
     if (typeof window !== 'undefined') window.__pendingBossDrops = [];
+    Journal.win();
     p26Drop();
     const _bKind = String((B.cfg && B.cfg.kind) || 'wild').toLowerCase();
     const _kindExpMult = (_bKind === 'governor' || _bKind === 'boss' || _bKind === 'secret_boss' || _bKind === 'final_boss' || _bKind === 'dungeon') ? 1.75

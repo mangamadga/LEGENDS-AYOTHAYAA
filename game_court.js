@@ -65,6 +65,7 @@ function courtDoor(){
  return '<button class="btn-primary" style="width:100%;margin:8px 0" onclick="courtOpen()">⚒ โรงช่างหลวง • ฝึกสัตว์คู่ใจ</button>';
 }
 function courtList(){
+ if(!G?.hero)return [];
  const all=[];
  for(const [slot,it] of Object.entries(G.hero.gear||{})){
   if(!it||!P26_GEAR[it.id])continue;
@@ -78,7 +79,7 @@ function courtList(){
    all.push({it,stat,rank,fee,text:P26_GEAR[it.id].name+' • '+old+' → '+name+' '+label+' +'+val*rank+(change?' (เปลี่ยนคุณสมบัติ)':'')});
   }
  }
- for(const p of (G.party||[])){
+ for(const p of (Array.isArray(G.party)?G.party:[])){
   if(!p||!SPECIES[p.species])continue;
   const n=courtRank(p.drill18);if(n>=3)continue;
   all.push({p,rank:n+1,fee:[10000,18000,28000][n],text:'ฝึก '+SPECIES[p.species].name+' Lv.'+p.lv+' ขั้น '+(n+1)+' • ATK +3, DEF +3, HP +20'});

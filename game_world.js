@@ -1264,7 +1264,8 @@ window.p28BootV5 = function() {
       });
     };
 
-    window.openKumbhakarnaAltarModal = function() {
+    window.openKumbhakarnaAltarModal = function(skipJournal=false) {
+      if(!skipJournal && Journal.intro())return;
       if (!G) return;
       const govCount = (G.defeatedGovs || []).length;
       const sealSaming = !!G.samingDefeated;
@@ -1335,7 +1336,7 @@ window.p28BootV5 = function() {
         rewardSilver: 12000 + bonusAll3,
         onWin: () => {
           const first = !G.kumbhakarnaDefeated;
-          G.kumbhakarnaDefeated = true;
+          G.kumbhakarnaDefeated = true; Tales191.finish();
           if (typeof syncHeroLevelAndQuestSkills === 'function') syncHeroLevelAndQuestSkills(false);
           G.shards = (G.shards || 0) + (first ? 15 : 5);
           if (first) {

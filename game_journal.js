@@ -2,12 +2,12 @@
 const Journal=(()=>{
  const lessons=[
  [1,'ก้าวแรกที่อโยธยา','รับสัตว์คู่ใจที่จวนเจ้าเมือง เดินไปประตูป่าแล้วเลือกพงไพรฝึกฝีมือ ใช้โจมตีลดเลือด จากนั้นเลือกไอเทม/จับในเทิร์นตัวเอก','พาคู่ใจชนะศึกแรก',()=>state().wins>0],
- [6,'อ่านธาตุก่อนลงมือ','เลือกเป้าหมายแล้วเปิดสกิล ดูเครื่องหมายได้เปรียบธาตุ หากศัตรูเริ่มร่าย ให้หลบหรือใช้ท่าเพิ่มเกราะ','ชนะเจ้าเมืองคนแรก',()=>G.defeatedGovs.length>0],
+ [6,'อ่านธาตุก่อนลงมือ','เลือกเป้าหมายแล้วเปิดสกิล ดูเครื่องหมายได้เปรียบธาตุ หากศัตรูเริ่มร่าย ให้หลบหรือใช้ท่าเพิ่มเกราะ','ชนะเจ้าเมืองคนแรก',()=>(G.defeatedGovs||[]).length>0],
  [11,'ของชิ้นแรก','เปิดคลังอุปกรณ์ เลือกอาวุธหรือเกราะแล้วกดสวมให้ตัวละคร ช่องอุปกรณ์สัตว์ใช้ของคนละประเภท','สวมอุปกรณ์ให้ตัวเอก',()=>Object.values(G.hero.gear||{}).some(Boolean)],
  [16,'เปลี่ยนร่างและลงอาคม','ในเมนูทีม ตรวจเงื่อนไขวิวัฒนาการของสัตว์ ที่เมืองเลือกหมออาคมแล้วลงอาคมกับของสวมใส่ ตรวจโอกาสสำเร็จก่อนจ่าย','สวมของที่ลงอาคมแล้ว',()=>Object.values(G.hero.gear||{}).some(x=>x?.level>0)],
- [26,'ข้ามน้ำ ข้ามป่า','ซื้อสินค้าที่ราคาต่ำในตลาด ออกทางท่าเรือไปเมืองอื่นแล้วเทียบราคาก่อนขาย หากยังไม่พร้อมลงเรือ ให้ดูทางบกจากเข็มทิศ','พิชิตอย่างน้อย 5 เมือง',()=>G.defeatedGovs.length>=5],
+ [26,'ข้ามน้ำ ข้ามป่า','ซื้อสินค้าที่ราคาต่ำในตลาด ออกทางท่าเรือไปเมืองอื่นแล้วเทียบราคาก่อนขาย หากยังไม่พร้อมลงเรือ ให้ดูทางบกจากเข็มทิศ','พิชิตอย่างน้อย 5 เมือง',()=>(G.defeatedGovs||[]).length>=5],
  [41,'เตรียมรับศึกเหนือ','เลเวล 45 ขึ้นไป เปิดเข็มทิศในเมือง เข้าโรงช่างหลวง เลือกหลอมอุปกรณ์หรือฝึกสัตว์ เก็บเงินสำรองไว้รักษาทีมด้วย','ใช้บริการโรงช่างครั้งแรก',()=>G.spent18>0],
- [56,'ตามหาลับแล','ปราบเจ้าเมืองกาญจนบุรี พิษณุโลก สุโขทัย และเชียงใหม่ ตรวจเส้นทางม่านหมอกในเข็มทิศ ตำแหน่งจะเปลี่ยนเมื่อออกจากลับแล','ชนะเจ้าเมืองลับแล',()=>G.defeatedGovs.includes('laplae')],
+ [56,'ตามหาลับแล','ปราบเจ้าเมืองกาญจนบุรี พิษณุโลก สุโขทัย และเชียงใหม่ ตรวจเส้นทางม่านหมอกในเข็มทิศ ตำแหน่งจะเปลี่ยนเมื่อออกจากลับแล','ชนะเจ้าเมืองลับแล',()=>(G.defeatedGovs||[]).includes('laplae')],
  [71,'สามตราและหอกเพลิง','ชนะ 10 เมือง ส่งงานฤาษี 3 ป่า และชนะเสือสมิง ไปแท่นศิลาบนเกาะหิมพานต์ เมื่อบอสเลือดครึ่งหนึ่ง ใช้วารีหรือเจาะเกราะ 2 ครั้ง เก็บ MP ไว้ตั้งรับ','ปราบกุมภกรรณ',()=>G.kumbhakarnaDefeated]
  ];
  const voices={
@@ -31,7 +31,7 @@ const Journal=(()=>{
  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const name=p=>esc(p.nickname||SPECIES[p.species]?.name||p.name);
  const btn=(s,fn,off=false)=>'<button type="button" '+(off?'disabled':'')+' onclick="Journal.'+fn+'">'+s+'</button>';
- const stages=()=>[!!G.party.length,G.defeatedGovs.length>=3,G.defeatedGovs.length>=9,!!(G.samingDefeated&&G.hermitDone?.includes('hq_3')&&G.defeatedGovs.length>=10),!!G.kumbhakarnaDefeated];
+ const stages=()=>[!!G.party?.length,(G.defeatedGovs||[]).length>=3,(G.defeatedGovs||[]).length>=9,!!(G.samingDefeated&&G.hermitDone?.includes('hq_3')&&(G.defeatedGovs||[]).length>=10),!!G.kumbhakarnaDefeated];
  const current=()=>{const lv=(G&&G.hero&&G.hero.lv)||1;for(let k=lessons.length-1;k>=0;k--)if(lessons[k][0]<=lv)return k;return 0;};
  function refresh(){
   const el=document.getElementById('journal189');if(!el||!G?.hero||!G.party)return;
@@ -62,10 +62,10 @@ const Journal=(()=>{
   showToast(key==='food'?'แบ่งข้าวห่อแล้ว • ความสนิท +'+(b.heart-old.heart):key==='play'?'เล่นซ่อนหาแล้ว • ความสนิท +'+(b.heart-old.heart):'ผูกด้ายสัญญา • ความสนิท +'+(b.heart-old.heart))
  }
  function friends(i){
-  const p=G.party[i];if(!p)return '<p>รับสัตว์คู่ใจจากจวนเจ้าเมืองอโยธยาก่อน</p>';
+  const p=G.party?.[i];if(!p)return '<p>รับสัตว์คู่ใจจากจวนเจ้าเมืองอโยธยาก่อน</p>';
   const b=pet(p),tip=b.heart>=100?'รู้ใจกัน':b.heart>=60?'ไว้ใจ':b.heart>=30?'คุ้นเคย':'กำลังเรียนรู้';
   const action=(k,s)=>btn(b[k]>b.walks?s+' • อีก '+(b[k]-b.walks)+' ชัยชนะ':s,'care('+i+',\''+k+'\')',b.heart>=100||b[k]>b.walks||(k==='food'&&G.silver<80));
-  return '<div class="jrow">'+G.party.map((x,k)=>btn(name(x),'show(1,'+k+')',k===i)).join('')+'</div><section><div class="jpet"><img src="'+(SPECIES[p.species]?.img||"")+'" alt=""><div><b>'+name(p)+' • Lv.'+p.lv+'</b><br>'+tip+' · ♥ '+b.heart+'/100<br>'+ (p.hp<=0?'บาดเจ็บ ต้องการพักผ่อน':b.heart>=60?'เข้ามาซบไหล่เจ้า':b.heart>=30?'วิ่งมาหาเมื่อได้ยินเสียงเจ้า':'เฝ้ามองเจ้าอยู่ห่าง ๆ')+'</div></div><progress max="100" value="'+b.heart+'"></progress>'+Tales191.line(p)+'<p>ชนะด้วยกัน '+b.walks+' ครั้ง • รอดครบทุก 2 ศึก +1 ใจ หลัง 60 ใจใช้ 4 ศึก • ข้าวห่อ +2 เล่น +1 ทุก 8 ศึก</p><div class="jrow">'+action('food','ข้าวห่อ 80 🪙')+action('play','เล่นด้วย')+'</div>'+btn('ตั้งชื่อเล่น','rename('+i+')')+'</section><section><b>สองใจประสาน • '+(b.heart>=60?'ปลดล็อกแล้ว':'ต้องการ 60 ใจ')+'</b><p>เทิร์นตัวเอก → สกิล ใช้ 20 MP โจมตีเจาะเกราะตามธาตุคู่ใจ และฟื้น HP ให้ทั้งคู่ 12% ครั้งเดียวต่อศึก</p>'+(b.heart>=60?(b.mem?'ด้ายสีแดงยังผูกเจ้าไว้ด้วยกัน':name(p)+' คาบด้ายสีแดงที่เจ้าทำหล่นกลางป่ากลับมา แม้รอบตัวจะมืดสนิท มันยังหาทางกลับมาหาเจ้าจนได้'+btn('ผูกด้ายไว้ด้วยกัน','care('+i+',\'mem\')')):'')+'</section>'
+  return '<div class="jrow">'+G.party.map((x,k)=>!x?"":btn(name(x),'show(1,'+k+')',k===i)).join('')+'</div><section><div class="jpet"><img src="'+(SPECIES[p.species]?.img||"")+'" alt=""><div><b>'+name(p)+' • Lv.'+p.lv+'</b><br>'+tip+' · ♥ '+b.heart+'/100<br>'+ (p.hp<=0?'บาดเจ็บ ต้องการพักผ่อน':b.heart>=60?'เข้ามาซบไหล่เจ้า':b.heart>=30?'วิ่งมาหาเมื่อได้ยินเสียงเจ้า':'เฝ้ามองเจ้าอยู่ห่าง ๆ')+'</div></div><progress max="100" value="'+b.heart+'"></progress>'+Tales191.line(p)+'<p>ชนะด้วยกัน '+b.walks+' ครั้ง • รอดครบทุก 2 ศึก +1 ใจ หลัง 60 ใจใช้ 4 ศึก • ข้าวห่อ +2 เล่น +1 ทุก 8 ศึก</p><div class="jrow">'+action('food','ข้าวห่อ 80 🪙')+action('play','เล่นด้วย')+'</div>'+btn('ตั้งชื่อเล่น','rename('+i+')')+'</section><section><b>สองใจประสาน • '+(b.heart>=60?'ปลดล็อกแล้ว':'ต้องการ 60 ใจ')+'</b><p>เทิร์นตัวเอก → สกิล ใช้ 20 MP โจมตีเจาะเกราะตามธาตุคู่ใจ และฟื้น HP ให้ทั้งคู่ 12% ครั้งเดียวต่อศึก</p>'+(b.heart>=60?(b.mem?'ด้ายสีแดงยังผูกเจ้าไว้ด้วยกัน':name(p)+' คาบด้ายสีแดงที่เจ้าทำหล่นกลางป่ากลับมา แม้รอบตัวจะมืดสนิท มันยังหาทางกลับมาหาเจ้าจนได้'+btn('ผูกด้ายไว้ด้วยกัน','care('+i+',\'mem\')')):'')+'</section>'
  }
  function partner(){return B?.allies.slice(1).filter(x=>x.hp>0&&x.ref?.bond189?.heart>=60).sort((a,b)=>b.ref.bond189.heart-a.ref.bond189.heart)[0]}
  function skill(a){
@@ -91,7 +91,7 @@ const Journal=(()=>{
  function story(){
   const d=state(),k=d.choices.length;
   const past=d.choices.map((v,i)=>'<p><b>'+chapters[i][0]+'</b> • '+chapters[i][2][v]+'<br>'+chapters[i][3][v]+'</p>').join('');
-  const id=G.scene.slice(5);
+  const id=String(G.scene||"").slice(5);
   let html=voices[id]?'<section><b>'+(PORTS[id]?.name||id)+' • ถ้อยคำเจ้าเมือง</b><p>“'+voices[id]+'”</p></section>':'';
   if(k<4){
    if(G.kumbhakarnaDefeated)html+=Tales191.finish();
@@ -111,7 +111,7 @@ const Journal=(()=>{
   show(2);refresh();showToast(chapters[k][3][v])
  }
  function guide(i){
-  const d=state();i=Math.max(0,Math.min(lessons.length-1,Number(i)||0));const l=lessons[i];return '<section><small>บทเรียน '+(i+1)+' / 8 • Lv.'+l[0]+'</small><h3>'+l[1]+'</h3><p>'+l[2]+'</p><b>'+(l[4]()?'✓ ทำสำเร็จแล้ว':'ลองทำ • '+l[3])+'</b>'+btn(d.seen.includes(i)?'อ่านแล้ว ✓':'เข้าใจแล้ว','read('+i+')',d.seen.includes(i))+'</section><div class="jgrid">'+lessons.map(([lv,s],j)=>btn((lv>G.hero.lv?'🔒 ':d.seen.includes(j)?'✓ ':'')+lv+' • '+s,'show(0,'+j+')',lv>G.hero.lv)).join('')+'</div>'+btn(d.mute?'เปิดเตือนบทเรียน':'พักการเตือนบทเรียน','mute()')
+  const d=state();i=Math.max(0,Math.min(lessons.length-1,Math.floor(Number(i)||0)));const l=lessons[i];return '<section><small>บทเรียน '+(i+1)+' / 8 • Lv.'+l[0]+'</small><h3>'+l[1]+'</h3><p>'+l[2]+'</p><b>'+(l[4]()?'✓ ทำสำเร็จแล้ว':'ลองทำ • '+l[3])+'</b>'+btn(d.seen.includes(i)?'อ่านแล้ว ✓':'เข้าใจแล้ว','read('+i+')',d.seen.includes(i))+'</section><div class="jgrid">'+lessons.map(([lv,s],j)=>btn((lv>G.hero.lv?'🔒 ':d.seen.includes(j)?'✓ ':'')+lv+' • '+s,'show(0,'+j+')',lv>G.hero.lv)).join('')+'</div>'+btn(d.mute?'เปิดเตือนบทเรียน':'พักการเตือนบทเรียน','mute()')
  }
  function show(tab,i){
   if(!G||B)return;
@@ -179,7 +179,8 @@ const Road190=(()=>{
   showToast('🌿 '+d.trail[0])
  }
  function fx(p){
-  const id=p.ref.species;
+  const id=p?.ref?.species;
+  if(typeof id!=='string'||!id||!SPECIES[id])return;
   const seed=Array.from(id).reduce((n,c)=>n*31+c.charCodeAt(0)>>>0,0);
   const hue=seed%360,el=document.createElement('div');
   el.className='link190';
@@ -231,7 +232,7 @@ window.Tales191=(()=>{
   if(!G.kumbhakarnaDefeated)return '';
   const d=G.journal189??={wins:0,choices:[],seen:[],page:0},c=d.choices;
   if(!endings[d.end191]||d.end191===4&&c.length===4){
-   d.end191=c.length<4?4:c[3]?(c[2]&&Object.keys(Journal.voices).every(id=>G.defeatedGovs.includes(id))?3:2):c[0]?1:0;
+   d.end191=c.length<4?4:c[3]?(c[2]&&Object.keys(Journal.voices).every(id=>(G.defeatedGovs||[]).includes(id))?3:2):c[0]?1:0;
    d.petMood191=G.party[0]?moods.indexOf(mood(G.party[0])):-1
   }
   if(d.petMood191==null&&G.party[0])d.petMood191=moods.indexOf(mood(G.party[0]));

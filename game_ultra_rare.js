@@ -5271,7 +5271,7 @@
                 return;
               }
               if (typeof G !== 'undefined' && G && !G.newPlayerTutorialSeen && !document.getElementById('p70-tut-overlay')) {
-                window.openNewPlayerTutorial(0);
+                if (window.Journal) { G.newPlayerTutorialSeen=true; Journal.notify(); } else window.openNewPlayerTutorial(0);
               }
             };
             setTimeout(waitDlg, 260);

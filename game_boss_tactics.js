@@ -59,19 +59,19 @@
     const local=(typeof courtProfile==='function')?courtProfile(enemy):null;
     if(local && enemy.city18){
       const rules={
-       ayothaya:['ตัวเอก',x=>+x.isHero,1],chanthabun:['MP สูงสุดสองคน',x=>x.mp,2],
+       ayothaya:['ตัวเอก',x=>Number(!!x.isHero),1],chanthabun:['MP สูงสุดสองคน',x=>x.mp,2],
        marid:['HP สูงสุด',x=>x.hp,1],tenasserim:['เกราะหนาสุด',x=>x.def,1],
        nakhon:['สองคนหน้าสุด',()=>0,2],songkhla:['เร็วสุดสองคน',x=>x.spd,2],
-       thalang:['คู่ใจด่านหน้า',x=>+x.isPet,1],pattani:['เร็วสุด',x=>x.spd,1],
+       thalang:['คู่ใจด่านหน้า',x=>Number(!!x.isPet),1],pattani:['เร็วสุด',x=>x.spd,1],
        malacca:['MP มากสุด',x=>x.mp,1],kanchanaburi:['โจมตีสูงสุดสองคน',x=>x.atk,2],
        phitsanulok:['เกราะหนาสุดสองคน',x=>x.def,2],sukhothai:['HP สูงสุดสองคน',x=>x.hp,2],
-       chiangmai:['โจมตีสูงสุด',x=>x.atk,1],laplae:['คู่ใจสองตัวก่อน',x=>+x.isPet,2]
+       chiangmai:['โจมตีสูงสุด',x=>x.atk,1],laplae:['คู่ใจสองตัวก่อน',x=>Number(!!x.isPet),2]
       };
       const rule=rules[enemy.city18];
       if(rule){
         const [hint,score,count]=rule;
         const order=livingUnits(B.allies).slice().sort((a,b)=>score(b)-score(a));
-        local.aim=order.map(x=>x.id);local.count=count;
+        local.aim=order.map(x=>x.id);local.lockedRefs=order.map(x=>x.ref||x);local.count=count;
         local.name=hint+' → '+order.slice(0,count).map(x=>String(x.name).replace(/[<>]/g,'')).join(' / ')+' • '+local.name
       }
     }
@@ -361,8 +361,8 @@
               enemy.__p98Ult = null;
 
               let guardedCount = 0;
-              const _aimRank=id=>{const i=prof.aim.indexOf(id);return i<0?999:i;};
-              const struck=prof.aim?targets.slice().sort((a,b)=>_aimRank(a.id)-_aimRank(b.id)).slice(0,prof.count):targets;
+              const _aimRank=u=>{const i=prof.lockedRefs ? prof.lockedRefs.indexOf(u.ref||u) : prof.aim.indexOf(u.id);return i<0?999:i;};
+              const struck=prof.aim?targets.slice().sort((a,b)=>_aimRank(a)-_aimRank(b)).slice(0,prof.count):targets;
               struck.forEach(t => {
                 const before=t.hp;
                 const guarded = isUnitGuarded(t);

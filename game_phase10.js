@@ -1185,6 +1185,10 @@ window.PHASE10_ASSETS = {"pet_kathing_khwae": "data:image/webp;base64,UklGRlZdAA
     if (typeof getUnlockedPetSkills === 'function') {
       p.equippedSkills = getUnlockedPetSkills(p).slice(-4);
     }
+    // Base stats have just been rebuilt. Apply equipment and training once.
+    if(typeof p26Sync==='function'){
+      p._gb={}; p26Sync(p);p.hp=p.maxHp;p.mp=p.maxMp;
+    }
   };
 
   // 5) Upgraded evolvePet using dynamic getEvoFee(sp), 55%/85%/100% relic rates, and preserving evolution ceremony
