@@ -56,7 +56,26 @@
   }
 
   function getBossUltimateProfile(enemy) {
-    const local=courtProfile(enemy); if(local)return local;
+    const local=(typeof courtProfile==='function')?courtProfile(enemy):null;
+    if(local && enemy.city18){
+      const rules={
+       ayothaya:['ตัวเอก',x=>+x.isHero,1],chanthabun:['MP สูงสุดสองคน',x=>x.mp,2],
+       marid:['HP สูงสุด',x=>x.hp,1],tenasserim:['เกราะหนาสุด',x=>x.def,1],
+       nakhon:['สองคนหน้าสุด',()=>0,2],songkhla:['เร็วสุดสองคน',x=>x.spd,2],
+       thalang:['คู่ใจด่านหน้า',x=>+x.isPet,1],pattani:['เร็วสุด',x=>x.spd,1],
+       malacca:['MP มากสุด',x=>x.mp,1],kanchanaburi:['โจมตีสูงสุดสองคน',x=>x.atk,2],
+       phitsanulok:['เกราะหนาสุดสองคน',x=>x.def,2],sukhothai:['HP สูงสุดสองคน',x=>x.hp,2],
+       chiangmai:['โจมตีสูงสุด',x=>x.atk,1],laplae:['คู่ใจสองตัวก่อน',x=>+x.isPet,2]
+      };
+      const rule=rules[enemy.city18];
+      if(rule){
+        const [hint,score,count]=rule;
+        const order=livingUnits(B.allies).slice().sort((a,b)=>score(b)-score(a));
+        local.aim=order.map(x=>x.id);local.count=count;
+        local.name=hint+' → '+order.slice(0,count).map(x=>String(x.name).replace(/[<>]/g,'')).join(' / ')+' • '+local.name
+      }
+    }
+    if(local)return local;
     const id = String((enemy && enemy.id) || '').toLowerCase();
     const name = String((enemy && enemy.name) || '');
     const kFloor = getKailashFloor(enemy);
@@ -330,7 +349,7 @@
             if (kFloor) initKailashElemIfNeeded(enemy);
 
             if(b.cfg.city18 && enemy===b.enemies[0]) enemy.city18=b.cfg.city18;
-            courtPhase(enemy);
+            if(typeof courtPhase==='function')courtPhase(enemy);
             enemy.__p98TurnCount = (enemy.__p98TurnCount || 0) + 1;
 
             // Phase A: Unleash telegraphed ultimate
@@ -342,7 +361,9 @@
               enemy.__p98Ult = null;
 
               let guardedCount = 0;
-              targets.forEach(t => {
+              const _aimRank=id=>{const i=prof.aim.indexOf(id);return i<0?999:i;};
+              const struck=prof.aim?targets.slice().sort((a,b)=>_aimRank(a.id)-_aimRank(b.id)).slice(0,prof.count):targets;
+              struck.forEach(t => {
                 const before=t.hp;
                 const guarded = isUnitGuarded(t);
                 if (guarded) guardedCount++;
@@ -353,7 +374,7 @@
                   const raw = Math.max(8, Math.round(((enemy.atk || 50) * power) - ((t.def || 15) * 0.45)));
                   t.hp = Math.max(0, t.hp - raw);
                 }
-                if(!guarded)courtImpact(enemy,t,prof,before-t.hp);
+                if(!guarded&&typeof courtImpact==='function')courtImpact(enemy,t,prof,before-t.hp);
                 // Tactical Guard Reward: surviving a guarded ultimate grants ATK+ (2 turns) & +10 MP
                 if (guarded && t.hp > 0) {
                   t.statuses = t.statuses || {};
@@ -367,7 +388,7 @@
                 }
               });
 
-              courtSupport(enemy,prof);
+              if(typeof courtSupport==='function')courtSupport(enemy,prof);
               // Kailash boss shifts elemental resistance right after unleashing ultimate
               let shiftMsg = '';
               if (kFloor && rotateKailashElem(enemy)) {
@@ -376,7 +397,7 @@
 
               if (typeof window.setBattleLog === 'function') {
                 const gNote = guardedCount > 0 ? ` (🛡️ ตั้งรับสำเร็จ ${guardedCount} ตัว ได้ ATK+!)` : '';
-                window.setBattleLog(`💥 ${enemy.name} ปลดปล่อย「${prof.name}」ถล่มทั้งทีม!${gNote}${shiftMsg}`);
+                window.setBattleLog(`💥 ${enemy.name} ปลดปล่อย「${prof.name}」${prof.aim?'เข้าเป้า':'ถล่มทั้งทีม!'}${gNote}${shiftMsg}`);
               }
               if (typeof window.syncAllyRefs === 'function') window.syncAllyRefs();
               if (typeof window.renderBattle === 'function') window.renderBattle();
@@ -479,7 +500,7 @@
 
   // Expose diagnostic hook
   window.__v187BossTactics = {
-    version: 'v188',
+    version: 'v191',
     kailashCycles: KAILASH_CYCLES,
     counterOf: COUNTER_OF,
     getBossUltimateProfile: getBossUltimateProfile,

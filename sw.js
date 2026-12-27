@@ -3,7 +3,7 @@
 // สไปร์ทเดินครบทั้ง 121 ตัว (*_walk.webp ทั้งใต้ sprites/walk/ และ root) และเพลงประกอบ (*.mp3) แคชแบบ on-demand เมื่อถูกใช้งาน
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v188-court1';
+const CACHE_NAME = 'ayothaya-nf-v191-tales2';
 
 // Precache เฉพาะไฟล์แกนหลักตอนติดตั้ง SW (รวม game_boss_tactics.js ของ v187)
 const CORE_ASSETS = [
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   './game_ultra_rare.js',
   './game_south_island.js',
   './game_chibi_animals.js',
-  './game_court.js',
+  './game_journal.js', './journal.css', './game_court.js',
   './game_boss_tactics.js',
   './manifest.json',
   './icon-192.png',
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
   // Keep the previous worker active if a mandatory script failed to download.
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const required = CORE_ASSETS.filter(url => url === './' || url === './index.html' || url.endsWith('.js'));
+    const required = CORE_ASSETS.filter(url => url === './' || url === './index.html' || url.endsWith('.js') || url.endsWith('.css'));
     await cache.addAll(required.map(url => new Request(url, {cache: 'reload'})));
     await Promise.allSettled(CORE_ASSETS.filter(url => !required.includes(url)).map(url => cache.add(url)));
     await self.skipWaiting();

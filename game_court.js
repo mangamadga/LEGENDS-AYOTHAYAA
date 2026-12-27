@@ -32,7 +32,7 @@ function courtProfile(e){
  if(m)return {name:m[0]+' • '+m[1],elem:e.elem,power:m[3],pierce:['pierce','spear','flame'].includes(m[2]),mode:m[2]};
 }
 function courtImpact(e,t,prof,lost){
- if(!prof.mode||lost<=0)return;
+ if(!e||!t||!prof||!prof.mode||lost<=0)return;
  const m=prof.mode;
  if(['veil','mp'].includes(m))t.mp=Math.max(0,t.mp-(m==='veil'?10:e.city18==='malacca'?14:6));
  if(['drain','veil'].includes(m))e.hp=Math.min(e.maxHp,e.hp+Math.round(lost*(m==='veil'?.20:.12)));
@@ -41,6 +41,7 @@ function courtImpact(e,t,prof,lost){
  if(k)t.statuses[k]=Math.max(t.statuses[k]||0,2);
 }
 function courtSupport(e,prof){
+ if(!e||!prof||!prof.mode||!B||!Array.isArray(B.enemies))return;
  const m=prof.mode;
  if(m==='def_up')e.statuses.def_up=2;
  for(const u of B.enemies.filter(x=>x!==e&&x.hp>0)){
@@ -53,7 +54,7 @@ const courtStyles={atk:['คมกล้า','ATK',5],def:['คงกระพ�
 const courtRank=x=>Math.min(3,Math.max(0,Math.trunc(Number(x)||0)));
 function courtGear(base,it){
  const m=it.royal18;
- if(Object.hasOwn(courtStyles,m.stat))base[m.stat]=(base[m.stat]||0)+courtRank(m.rank)*courtStyles[m.stat][2];
+ if(m&&Object.prototype.hasOwnProperty.call(courtStyles,m.stat))base[m.stat]=(base[m.stat]||0)+courtRank(m.rank)*courtStyles[m.stat][2];
 }
 function courtTraining(t){
  const n=courtRank(t?.drill18);
@@ -77,7 +78,8 @@ function courtList(){
    all.push({it,stat,rank,fee,text:P26_GEAR[it.id].name+' • '+old+' → '+name+' '+label+' +'+val*rank+(change?' (เปลี่ยนคุณสมบัติ)':'')});
   }
  }
- for(const p of G.party){
+ for(const p of (G.party||[])){
+  if(!p||!SPECIES[p.species])continue;
   const n=courtRank(p.drill18);if(n>=3)continue;
   all.push({p,rank:n+1,fee:[10000,18000,28000][n],text:'ฝึก '+SPECIES[p.species].name+' Lv.'+p.lv+' ขั้น '+(n+1)+' • ATK +3, DEF +3, HP +20'});
  }
@@ -136,8 +138,10 @@ function courtRoute(to){
 }
 function courtCompass(){
  const seals=[['เสือสมิง',G.samingDefeated,'ทำเควสต์หมอผี '+Math.min(3,G.shamanDoneCount||0)+'/3 และฤาษี 1 แห่ง แล้วท้าเสือสมิง'],['ฤาษี',G.hermitDone?.includes('hq_3'),'ส่งงานฤาษีต่างป่า '+Math.min(3,Object.keys(G.hermitDoneByScene||{}).length)+'/3 แห่ง'],['เจ้าเมือง',G.defeatedGovs.length>=10,'พิชิตเจ้าเมือง 10 แห่ง']];
- const missing=Object.keys(courtMoves).filter(k=>!G.defeatedGovs.includes(k));
- const north=NORTHERN_GOV_IDS.filter(k=>missing.includes(k));
+ const _govs=Array.isArray(G.defeatedGovs)?G.defeatedGovs:[];
+ const missing=Object.keys(courtMoves).filter(k=>!_govs.includes(k));
+ const _northIds=(typeof NORTHERN_GOV_IDS!=='undefined'&&Array.isArray(NORTHERN_GOV_IDS))?NORTHERN_GOV_IDS:['kanchanaburi','phitsanulok','sukhothai','chiangmai'];
+ const north=_northIds.filter(k=>missing.includes(k));
  const portal=window.rollLaplaePortal?.(false);
  const rt=P28_FOREST_ROUTES[G.scene];
  const mark=p=>p?' ('+Math.round(p.x)+', '+Math.round(p.y)+')':'';
@@ -152,6 +156,6 @@ function courtCompass(){
  (rt?row('ป่า '+G.scene.slice(7)+' • ท่านอยู่'+mark(G.pos),npc+'<br>'+left+mark(rt.westSpawn)+' • '+right+mark(rt.eastSpawn)):'')+
  row('ตราผนึก '+seals.filter(x=>x[1]).length+'/3',seals.map(([a,b,h])=>b?'✅ '+a:'○ '+a+' • '+h).join('<br>'))+
  row('เจ้าเมือง '+(14-missing.length)+'/14',target?courtRoute(target)+' • ไปจวนเจ้าเมือง':missing.length?'เหลือเมืองลับแล':'พิชิตครบทุกเมือง')+
- row('ม่านหมอกลับแล',!missing.includes('laplae')?'✅ พิชิตแล้ว':here==='laplae'?'ไปจวนเจ้าเมือง':!portal?'เข้าเขตภาคเหนือเพื่อเปิดแผนที่':(north.length?'ต้องชนะ '+north.map(k=>PORTS[k]?.name).join(' • ')+'<br>':'')+(pos?'อยู่ในป่านี้ • พิกัด '+pos.x+', '+pos.y+' จากจุดปัจจุบัน '+G.pos.x+', '+G.pos.y:courtRoute(portal)))+
+ row('ม่านหมอกลับแล',!missing.includes('laplae')?'✅ พิชิตแล้ว':here==='laplae'?'ไปจวนเจ้าเมือง':!portal?'เข้าเขตภาคเหนือเพื่อเปิดแผนที่':(north.length?'ต้องชนะ '+north.map(k=>PORTS[k]?.name).join(' • ')+'<br>':'')+(pos?'อยู่ในป่านี้ • พิกัด '+Math.round(pos.x)+', '+Math.round(pos.y)+' จากจุดปัจจุบัน '+Math.round(G.pos.x)+', '+Math.round(G.pos.y):courtRoute(portal)))+
  row('กุมภกรรณ',G.kumbhakarnaDefeated?'✅ ปราบแล้ว':G.scene==='island_himmapan'?'ไปแท่นศิลา (8, 11)':courtRoute('forest_7')+' → เกาะหิมพานต์')+'</div>';
 }
