@@ -4935,8 +4935,8 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
   <div id="toast"></div>
 </div>
 
-<script src="./game_core.js"></script>
-<script src="./game_world.js?v=187f16"></script>
+<script src="./game_core.js?v=188c1"></script>
+<script src="./game_world.js?v=188c1"></script>
 
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{fetch('./sw.js',{method:'HEAD',cache:'no-store'}).then(r=>{if(r&&r.ok)return navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{if(reg&&reg.update)reg.update();});}).catch(()=>{});});}</script>
 <script>
@@ -6701,6 +6701,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
   // Multi-stat support in p26GearBonus
   window.p26GearBonus = function(it) {
     const base = p26Norm(P26_GEAR[it.id] && P26_GEAR[it.id].bonus);
+    if (it.royal18) courtGear(base,it);
     for (const [key, value] of Object.entries(p26Norm(it.forgeBonus))) {
       base[key] = (base[key] || 0) + value;
     }
@@ -6957,19 +6958,15 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
   // Hook startBattle to apply active Shaman Blessing (startDefUp, spdPct, decrement battle counter on win)
   if (window.BATTLE_PIPELINE) {
+    // Never install a dummy onWin. Normal encounters use the core reward message.
+    window.END_BATTLE_PIPELINE.register('shaman_win_count', {
+      before(won) {
+        if (won && B?.allies && G?.shamanBlessing?.left > 0) {
+          if (--G.shamanBlessing.left <= 0) G.shamanBlessing = null;
+        }
+      }
+    }, 90);
     window.BATTLE_PIPELINE.register('shaman_blessing', {
-      before(cfg) {
-        const origOnWin = cfg && cfg.onWin;
-        return Object.assign({}, cfg, {
-          onWin: function() {
-            if (G && G.shamanBlessing && G.shamanBlessing.left > 0) {
-              G.shamanBlessing.left--;
-              if (G.shamanBlessing.left <= 0) G.shamanBlessing = null;
-            }
-            if (typeof origOnWin === 'function') return origOnWin.apply(this, arguments);
-          }
-        });
-      },
       after() {
         const bl = G && G.shamanBlessing && G.shamanBlessing.left > 0 ? G.shamanBlessing : null;
         if (bl && typeof B !== 'undefined' && B && Array.isArray(B.allies)) {
@@ -11262,7 +11259,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
         }
 
         // Boss Phase 2 Enrage (+12% outgoing dmg)
-        if (atkUnit._bossPhase2) {
+        if (atkUnit._bossPhase2 && !atkUnit.kumbha18) {
           mult *= 1.12;
         }
 
@@ -11379,7 +11376,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
             }
 
             // C) Trigger Boss Phase 2 at <= 50% HP
-            if (!target._bossPhase2 && target.hp > 0 && hpBefore > target.maxHp * 0.50 && target.hp <= target.maxHp * 0.50) {
+            if (target.kumbha18) { courtPhase(target); } else if (!target._bossPhase2 && target.hp > 0 && hpBefore > target.maxHp * 0.50 && target.hp <= target.maxHp * 0.50) {
               target._bossPhase2 = true;
               target.statuses = target.statuses || {};
               target.statuses.atk_up = Math.max(target.statuses.atk_up || 0, 2);
@@ -11403,7 +11400,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     const _prevRunAI = window.runEnemyAI;
     window.runEnemyAI = function(enemy) {
       try {
-        if (enemy && enemy._bossMech && typeof B !== 'undefined' && B && typeof livingUnits === 'function') {
+        if (enemy && enemy._bossMech && !enemy.__p98TurnCount && typeof B !== 'undefined' && B && typeof livingUnits === 'function') {
           const targets = livingUnits((typeof B !== "undefined" && B && B.allies) ? B.allies : []);
           if (!targets.length) return endBattle(false);
 
@@ -19197,7 +19194,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 </script>
 
 
-<script src="./game_ultra_rare.js?v=187f16"></script>
+<script src="./game_ultra_rare.js?v=188c1"></script>
 
 <!-- ==================== PHASE 18 / v43: COLLECTION QUESTS & CODEX PAGE COMPLETION OVERHAUL ==================== -->
 <script>
@@ -23491,8 +23488,9 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 </script>
 
 
-<script src="./game_south_island.js?v=187f16"></script>
-<script src="./game_chibi_animals.js?v=187f16"></script>
-<script src="./game_boss_tactics.js?v=187f16"></script>
+<script src="./game_south_island.js?v=188c1"></script>
+<script src="./game_chibi_animals.js?v=188c1"></script>
+<script src="./game_court.js?v=188c1"></script>
+<script src="./game_boss_tactics.js?v=188c1"></script>
 </body>
 </html>

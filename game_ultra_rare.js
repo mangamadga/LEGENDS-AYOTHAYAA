@@ -9574,33 +9574,18 @@
       }
     } catch (e) {}
 
-    // 4. BATTLE SILVER SCALING BALANCE (Bring combat income closer to trade income without inflation)
-    try {
-      if (typeof window.endBattle === 'function' && !window.endBattle.__p90SilverWrapped) {
-        const _origEnd = window.endBattle;
-        const wrappedEnd = function (won) {
-          let extraCombatSilver = 0;
-          try {
-            const b = (typeof B !== 'undefined' && B) ? B : window.B;
-            const g = (typeof G !== 'undefined' ? G : window.G);
-            if (won && b && g && Array.isArray(b.enemies) && b.enemies.length) {
-              const avgLv = b.enemies.reduce((s, e) => s + ((e && e.lv) || 1), 0) / b.enemies.length;
-              if (avgLv >= 10) {
-                extraCombatSilver = Math.min(450, Math.round(avgLv * 5.5));
-                g.silver = (g.silver || 0) + extraCombatSilver;
-              }
-            }
-          } catch (e) {}
-          const ret = _origEnd.apply(this, arguments);
-          if (extraCombatSilver > 0 && typeof window.showToast === 'function') {
-            try { window.showToast(`⚖️ โบนัสสมดุลศึก (Lv สูง): +${extraCombatSilver} พดด้วง`); } catch (e) {}
-          }
-          return ret;
-        };
-        wrappedEnd.__p90SilverWrapped = true;
-        window.endBattle = wrappedEnd;
+    // A named hook stays unique even when other modules wrap endBattle before DOMContentLoaded.
+    window.END_BATTLE_PIPELINE.register('p90_silver_once', {
+      before(won) {
+        if (!won || !B?.allies || !B.enemies?.length || !G) return;
+        const avg = B.enemies.reduce((n, e) => n + (e.lv || 1), 0) / B.enemies.length;
+        if (avg < 10) return;
+        const rate = (B.cfg.lateSilverFactor ?? 1) * (B.cfg.rematchFactor ?? 1);
+        const bonus = Math.round(Math.min(450, Math.round(avg * 5.5)) * rate);
+        B.cfg.levelSilver = bonus;
+        G.silver += bonus;
       }
-    } catch (e) {}
+    }, 80);
   }
 
   applyBalancePatch();

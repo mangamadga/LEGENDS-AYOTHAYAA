@@ -1,7 +1,7 @@
 // =========================================================================
 // PHASE 98 (v187): BOSS 1-TURN TELEGRAPH + KAILASH ELEMENTAL SHIFT
 // Mangamadga Studio — ตำนานหิมพานต์ (LEGENDS: AYOTHAYA)
-// External tactical module (keeps frozen game_core.js 100% untouched!)
+// External tactical module (paired with stun handling in game_core.js)
 // Features:
 //   1) Named 1-Turn Boss Telegraph ("กำลังร่ายหอกโมกขศักดิ์ — แนะนำกดหลบ/เกราะ!")
 //      with fixed statuses.def_up check + Tactical Guard Reward (ATK+ & +10 MP)
@@ -56,6 +56,7 @@
   }
 
   function getBossUltimateProfile(enemy) {
+    const local=courtProfile(enemy); if(local)return local;
     const id = String((enemy && enemy.id) || '').toLowerCase();
     const name = String((enemy && enemy.name) || '');
     const kFloor = getKailashFloor(enemy);
@@ -328,6 +329,8 @@
             const kFloor = getKailashFloor(enemy);
             if (kFloor) initKailashElemIfNeeded(enemy);
 
+            if(b.cfg.city18 && enemy===b.enemies[0]) enemy.city18=b.cfg.city18;
+            courtPhase(enemy);
             enemy.__p98TurnCount = (enemy.__p98TurnCount || 0) + 1;
 
             // Phase A: Unleash telegraphed ultimate
@@ -340,6 +343,7 @@
 
               let guardedCount = 0;
               targets.forEach(t => {
+                const before=t.hp;
                 const guarded = isUnitGuarded(t);
                 if (guarded) guardedCount++;
                 const power = (guarded ? prof.power * 0.45 : prof.power) * brokenFactor;
@@ -349,10 +353,11 @@
                   const raw = Math.max(8, Math.round(((enemy.atk || 50) * power) - ((t.def || 15) * 0.45)));
                   t.hp = Math.max(0, t.hp - raw);
                 }
+                if(!guarded)courtImpact(enemy,t,prof,before-t.hp);
                 // Tactical Guard Reward: surviving a guarded ultimate grants ATK+ (2 turns) & +10 MP
                 if (guarded && t.hp > 0) {
                   t.statuses = t.statuses || {};
-                  t.statuses.atk_up = Math.max(t.statuses.atk_up || 0, 2);
+                  t.statuses.atk_up = Math.max(t.statuses.atk_up || 0, 3); // decremented before each action
                   t.mp = Math.min(t.maxMp || 100, (t.mp || 0) + 10);
                   if (typeof window.spawnFloat === 'function') {
                     setTimeout(() => {
@@ -362,6 +367,7 @@
                 }
               });
 
+              courtSupport(enemy,prof);
               // Kailash boss shifts elemental resistance right after unleashing ultimate
               let shiftMsg = '';
               if (kFloor && rotateKailashElem(enemy)) {
@@ -383,7 +389,7 @@
             }
 
             // Phase B: Charge 1-Turn Telegraph on turn 2, 5, 8...
-            if (enemy.__p98TurnCount % 3 === 2) {
+            if (enemy.second18 ? enemy.__p98TurnCount%2===0 : enemy.__p98TurnCount % 3 === 2) {
               const prof = getBossUltimateProfile(enemy);
               enemy.__p98Charged = true;
               enemy.__p98Broken = false;
@@ -473,7 +479,7 @@
 
   // Expose diagnostic hook
   window.__v187BossTactics = {
-    version: 'v187-fix7',
+    version: 'v188',
     kailashCycles: KAILASH_CYCLES,
     counterOf: COUNTER_OF,
     getBossUltimateProfile: getBossUltimateProfile,
@@ -488,3 +494,21 @@
   }
   setTimeout(installHooks, 300);
 })();
+
+// Adjust ordinary encounters only in the original campaign. Leave quest rewards intact.
+window.BATTLE_PIPELINE?.register('lateCampaign17', {before(cfg) {
+  if (!G || G.ngPlusCount || !(G.hero?.lv >= 70) || !cfg?.canFlee ||
+      !['wild','pirate','bandit'].includes(cfg.kind) || cfg.onWin ||
+      /มินิบอส/.test(cfg.title || '') || !cfg.enemies?.length || cfg.enemies.some(e=>e.isBoss)) return cfg;
+  const t = Math.min(1,(G.hero.lv - 69) / 11);
+  const enemies = cfg.enemies.map(e => {
+    const strength = t * Math.min(1, Math.max(0, ((e.lv || 1)-35)/20));
+    if (!strength) return e;
+    const hpFactor = 1 + strength * (cfg.kind === 'wild' ? .55 : .20);
+    return {...e, hp: Math.round(e.hp*hpFactor), maxHp: Math.round(e.maxHp*hpFactor),
+      atk: Math.round(e.atk*(1+.06*strength))};
+  });
+  const surplus = Math.min(1, Math.max(0, (G.silver-50000)/100000));
+  const rewardSilver = Math.max(1, Math.round((cfg.rewardSilver || 80)*(1-t*(.20+.40*surplus))));
+  return {...cfg, enemies, rewardSilver, lateSilverFactor: 1-t*(.20+.40*surplus)};
+}}, 999);

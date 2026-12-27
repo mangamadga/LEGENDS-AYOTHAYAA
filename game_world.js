@@ -1322,6 +1322,7 @@ window.p28BootV5 = function() {
       const kImg = (window.P28_ASSETS && window.P28_ASSETS.enemies__boss_kumbhakarna_lv50) || ASSETS.bandit;
       const lv = (typeof MAX_LV !== 'undefined') ? MAX_LV : 80;
       const bossUnit = makeEnemyHuman('จอมอสูรกุมภกรรณ', kImg, lv, 'อัคคี', 1200 + lv * 52, 65 + lv * 5.0, 38 + lv * 2.6, 26 + lv * 1.35, 'boss_kumbhakarna_lv50');
+      bossUnit.kumbha18 = true;
       bossUnit.skills = ['war_cry', 'cannon', 'flintlock'];
       const petSp = SPECIES.pet_maninmangkorn ? 'pet_maninmangkorn' : (SPECIES.kilen ? 'kilen' : 'shark');
       const bonusAll3 = (actualSeals >= 3) ? 5000 : 0;

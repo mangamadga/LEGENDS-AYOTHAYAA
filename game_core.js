@@ -1871,7 +1871,11 @@ function applyLoadedGameState(rawState, slot, fromTitle = false, toastMsg = '') 
 
   try { p26Init(); } catch (e) { console.warn('p26Init:', e); }
   for (const unit of [G.hero, ...(G.party || []), ...(G.box || [])]) {
-    if (unit && Object.values(unit.gear || {}).some(it => it?.forgeBonus || P26_ENCHANTS[it?.enchant]?.ancient)) p26Sync(unit);
+    if (unit && (unit.drill18 || Object.values(unit.gear || {}).some(it => it?.royal18 || it?.forgeBonus || P26_ENCHANTS[it?.enchant]?.ancient))) p26Sync(unit);
+    if (unit) {
+      unit.hp = Math.min(unit.maxHp, Math.max(0, unit.hp));
+      unit.mp = Math.min(unit.maxMp, Math.max(0, unit.mp));
+    }
   }
   try { p26Install(); } catch (e) { console.warn('p26Install:', e); }
   try { if (!G.secretShopState || !Object.keys(G.secretShopState).length) rollSecretShops(); } catch (e) {}
@@ -2348,7 +2352,7 @@ function openQuestCompassModal() {
   const body = `
     <div class="card" style="border-color:rgba(240,194,89,0.55); background:linear-gradient(180deg,#2c2014,#1a120b);">
       <div style="font-size:14px; font-weight:800; color:#ffd76a; margin-bottom:6px;">🧭 ${isEn ? 'Next Objective' : 'เข็มทิศเป้าหมายถัดไป'}</div>
-      <div style="font-size:13px; color:#f7efe2; line-height:1.55;">${info.detail}</div>
+      <div style="font-size:13px; color:#f7efe2; line-height:1.55;">${info.detail}</div>${courtCompass()}
       <div style="margin-top:8px; font-size:11.5px; color:#b9a68b;">⚔️ เลเวลปัจจุบัน: Lv.${(G&&G.hero&&G.hero.lv)||1} • แนะนำ: Lv.${info.recLv}+</div>
     </div>
     <div style="display:flex; gap:8px; margin-top:10px;">
@@ -4133,7 +4137,7 @@ function openTempleModal(portId) {
   const cost = avgHpPct < 0.30 ? 0 : 40;
   const html = `
     <div class="card">
-      <strong>🙏 รักษาอาการบาดเจ็บทั้งทีม</strong>
+      ${courtDoor()}<strong>🙏 รักษาอาการบาดเจ็บทั้งทีม</strong>
       <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">
         ฟื้น HP และ MP เต็ม 100% ให้ทั้งนายวาณิชและสัตว์เลี้ยงทุกตัว (ฟรีเมื่อ HP เฉลี่ยต่ำกว่า 30% มิฉะนั้นทำบุญ 40 พดด้วง)
       </p>
@@ -4839,7 +4843,7 @@ function challengeGovernor(portId) {
   }
   closeModal();
   startBattle({
-    kind: 'governor',
+    kind: 'governor', city18:portId,
     title: `🏯 ศึกประลองเจ้าเมือง: ${gov.name}!`,
     canFlee: false,
     enemies: (() => {
@@ -6138,12 +6142,12 @@ function processNextTurn() {
   const statusRes = (actor.side === 'ally' && typeof unitHasGear === 'function' && unitHasGear(actor, 'fire_eye_beads')) ? 0.5 : 1.0;
   if (actor.statuses.burn) {
     const d = Math.max(2, Math.round(actor.maxHp * 0.08 * statusRes));
-    actor.hp = Math.max(0, actor.hp - d); actor.statuses.burn--;
+    actor.hp = Math.max(0, actor.hp - d); actor.statuses.burn--; if(actor.kumbha18) courtPhase(actor);
     spawnFloat(actor.id, `🔥-${d}`, '#ff8c66');
   }
   if (actor.statuses.bleed && actor.hp > 0) {
     const d = Math.max(2, Math.round(actor.maxHp * 0.07 * statusRes));
-    actor.hp = Math.max(0, actor.hp - d); actor.statuses.bleed--;
+    actor.hp = Math.max(0, actor.hp - d); actor.statuses.bleed--; if(actor.kumbha18) courtPhase(actor);
     spawnFloat(actor.id, `🩸-${d}`, '#ff6b6b');
   }
   ['atk_up','def_up','slow'].forEach(k => { if (actor.statuses[k]) actor.statuses[k]--; });
@@ -6151,8 +6155,16 @@ function processNextTurn() {
   if (actor.hp <= 0) { setBattleLog(`${actor.name} หมดสติ!`); return scheduleBattleTimer(processNextTurn, delayMs(480)); }
   if (actor.statuses.stun) {
     actor.statuses.stun--;
+    // A stunned actor never reaches runEnemyAI. Cancel any pending spell here.
+    const interrupted = actor.side === 'enemy' && actor.__p98Charged;
+    if (interrupted) {
+      actor.__p98Charged = false;
+      actor.__p98Broken = false;
+      actor.__p98Ult = null;
+      renderBattle();
+    }
     spawnFloat(actor.id, '💫 ชะงักข้ามเทิร์น!', '#ffe08a');
-    setBattleLog(`${actor.name} ติดสถานะชะงักมึนงง ข้ามเทิร์นนี้!`);
+    setBattleLog(interrupted ? `💥 ขัดจังหวะการร่ายของ ${actor.name} สำเร็จ! ข้ามเทิร์นนี้` : `${actor.name} ติดสถานะชะงักมึนงง ข้ามเทิร์นนี้!`);
     return scheduleBattleTimer(processNextTurn, delayMs(560));
   }
   if (actor.side === 'ally') { B.busy = false; setBattleLog(`เลือกคำสั่งให้ ${actor.name}`); renderBattleCommands(); }
@@ -6193,7 +6205,10 @@ function dealHit(attacker, target, power, elem, pierce=false, status=null, statu
     }
   }
   const res = calcDamage(attacker, target, power, elem, pierce);
+  if (target.kumbha18 && !target.second18 && target.hp*2>target.maxHp)
+    res.dmg=Math.min(res.dmg,target.hp-Math.floor(target.maxHp/2));
   target.hp = Math.max(0, target.hp - res.dmg);
+
   animateUnit(attacker.id, 'lunge'); animateUnit(target.id, 'hit'); playUnitAnim(attacker.id, elem==='กายภาพ'?'attack':'skill'); playUnitAnim(target.id, 'hit'); spawnBattleVfx(target.id, elem, res.isCrit); if (SFX.hitElem) SFX.hitElem(elem, res.isCrit); else SFX.hit();
   spawnFloat(target.id, `${res.isCrit?'💥':''}-${res.dmg}${res.eff?' ✨':''}`, res.isCrit ? '#ffdf6b' : '#ff7b7b');
   if (status && target.hp > 0 && Math.random() < statusChance) {
@@ -6393,7 +6408,7 @@ function useBattleItem(itemId) {
     const baseDmg = 90 + ((G.hero && G.hero.lv) || 1) * 6;
     foes.forEach(e => {
       const dmg = Math.max(25, Math.round(baseDmg * (e.isBoss ? 0.70 : 1.0)));
-      e.hp = Math.max(0, e.hp - dmg);
+      e.hp = Math.max(0, e.hp - dmg); if(e.kumbha18) courtPhase(e);
       spawnBattleVfx(e.id, 'hit'); spawnFloat(e.id, `⚡-${dmg}`, '#ffe27a');
       if (e.hp > 0 && Math.random() < 0.40) { e.statuses.stun = 1; spawnFloat(e.id, '⚡ ชะงัก!', '#ffe27a'); }
     });
@@ -6501,12 +6516,20 @@ function runEnemyAI(enemy) {
 
 function syncAllyRefs() {
   if (!B) return;
-  G.hero.hp = B.allies[0].hp; G.hero.mp = B.allies[0].mp;
+  // Combat-only bonuses are added when the unit is wrapped. Remove them once
+  // when projecting onto the save, including on switches. Never revive here.
+  function stored(value, battleMax, baseMax, living = false) {
+    const temporary = Math.max(0, battleMax - baseMax);
+    return Math.min(baseMax, Math.max(living && value > 0 ? 1 : 0, value - temporary));
+  }
+  const hero = B.allies[0];
+  G.hero.hp = stored(hero.hp,hero.maxHp,G.hero.maxHp,true);
+  G.hero.mp = stored(hero.mp,hero.maxMp,G.hero.maxMp);
   B.allies.slice(1).forEach(u => { if (u && u.ref) { if (u.ngLimited) {
     const before = Math.ceil(u.ref.hp * u.maxHp / u.ref.maxHp);
     if (before !== u.hp) u.ref.hp = Math.floor(u.hp * u.ref.maxHp / u.maxHp);
-  } else u.ref.hp = u.hp;
-  u.ref.mp = u.mp; } });
+  } else u.ref.hp = stored(u.hp,u.maxHp,u.ref.maxHp,true);
+  u.ref.mp = stored(u.mp,u.maxMp,u.ref.maxMp); } });
 }
 function gainPetExp(p, amt) {
   if (p.lv >= MAX_LV) { p.lv = MAX_LV; p.exp = 0; return; }
@@ -6635,7 +6658,7 @@ function endBattle(won) {
       showToast(`🙏 พรพระฤาษีบันดาลโชค! รับพดด้วงเพิ่ม +${bonusSilver} 🪙 (เหลือ ${G.hermitBlessing.battlesLeft} ศึก)`);
     }
     if (B.cfg.onWin) B.cfg.onWin();
-    else showToast(`🏆 ชนะศึก! รับ ${reward} พดด้วง และ +${exp} EXP`);
+    else showToast(`🏆 ชนะศึก! รับ ${reward + (B.cfg.levelSilver || 0)} พดด้วง และ +${exp} EXP`);
     const _isBossWin = ['governor','boss','miniboss','guardian','dungeon'].some(x => _bKind.includes(x));
     const _bossDrops = (typeof window !== 'undefined' && Array.isArray(window.__pendingBossDrops)) ? window.__pendingBossDrops.slice() : [];
     const _bossTitle = (B.cfg && B.cfg.title) || 'ศึกบอส';
@@ -6869,6 +6892,7 @@ function p26NewItem(id, extra){ return Object.assign({id, uid:p26Uid(), enchant:
 function p26Norm(b){ const o = {}; for (const k in (b || {})) { const nk = k === 'hp' ? 'maxHp' : k === 'mp' ? 'maxMp' : k; o[nk] = (o[nk] || 0) + b[k]; } return o; }
 function p26GearBonus(it){
   const base = p26Norm(P26_GEAR[it.id] && P26_GEAR[it.id].bonus);
+  if (it.royal18) courtGear(base,it);
   if (it.forgeBonus) {
     const fb = p26Norm(it.forgeBonus);
     for (const k in fb) base[k] = (base[k] || 0) + fb[k];
@@ -6918,7 +6942,7 @@ function ancientWeights(gear) {
   return result;
 }
 function p26Total(t){
-  const tot = {}, weights = ancientWeights(t?.gear);
+  const tot = courtTraining(t), weights = ancientWeights(t?.gear);
   for (const it of Object.values(t?.gear || {})) {
     if (!it || !P26_GEAR[it.id]) continue;
     const bonus = p26GearBonus(it), weight = weights.get(it) ?? 1;
@@ -7254,7 +7278,7 @@ function p26Sell(uid){
     return showToast('🔒 อุปกรณ์ระดับ [ตำนาน] ล็อกไว้ไม่ให้เผลอขาย!');
   }
   const v = Math.floor(P26_GEAR[f.it.id].cost * .4);
-  if (p26SellPending !== uid) { p26SellPending = uid; showToast(`แตะ "ขาย" อีกครั้งเพื่อยืนยัน (ได้ ${v} พดด้วง)`); return; }
+  if (p26SellPending !== uid) { p26SellPending = uid; showToast((f.it.royal18 ? "⚠️ ขายแล้วเสียผลหลอมหลวง • " : "") + `แตะ "ขาย" อีกครั้งเพื่อยืนยัน (ได้ ${v} พดด้วง)`); return; }
   p26SellPending = null; G.gearInventory.splice(f.inv, 1); G.silver += v;
   saveGame(true); updateHUD(); p26Shaman('bag'); showToast(`ขาย ${P26_GEAR[f.it.id].name} ได้ ${v} พดด้วง`);
 }
