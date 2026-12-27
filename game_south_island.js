@@ -101,6 +101,7 @@
   ];
 
   const SOUTH_ISL_POIS = [
+    { id:'wreck192',x:4,y:13,label:'⚓ ซากเรือสายธาร',color:'#ffe8a1' },
     { id: 'south_dock', x: 6, y: 15, label: '⛵ กลับเรือสู่ทะเลหิมพานต์', color: '#38bdf8' },
     { id: 'anodat_forage', x: 8, y: 10, label: '🐚 งมไข่มุก & ตกของหายากสระอโนดาต', color: '#2dd4bf' },
     { id: 'naga_palace', x: 12, y: 4, label: '🐉 วังนาคราช (สุวรรณมกรราชันย์ Lv.78)', color: '#fbbf24' },
@@ -160,7 +161,7 @@
 
   function ensureP26State() {
     if (typeof G === 'undefined' || !G) return null;
-    if (!G.southIslandState) {
+    if (!G.southIslandState || typeof G.southIslandState!=="object" || Array.isArray(G.southIslandState)) {
       G.southIslandState = { nagaBossCleared: false, nagaBossWins: 0, forageSeasonKey: '' };
     }
     if (!G.seaSpotsClaimed || typeof G.seaSpotsClaimed !== 'object') {
@@ -168,6 +169,9 @@
     }
     const curKey = getSeasonKey();
     if (G.seaSpotsSeasonKey && G.seaSpotsSeasonKey !== curKey) {
+      // Preserve legacy discoveries before resetting seasonal loot.
+      const log = Array.isArray(G.southIslandState.chart192) ? G.southIslandState.chart192 : [];
+      G.southIslandState.chart192 = [...new Set([...log,...SEA_EXPLORE_SPOTS.filter(o=>G.seaSpotsClaimed[o.id]).map(o=>o.id)])];
       G.seaSpotsClaimed = {};
       G.seaSpotsSeasonKey = curKey;
       if (G.scene === 'sea' || G.scene === 'sea_andaman' || G.scene === 'sea_himmapan') {
@@ -179,6 +183,7 @@
     return G.southIslandState;
   }
 
+  window.refreshSea196 = ensureP26State;
   function isSeaSpotClaimed(spotId) {
     ensureP26State();
     return !!(G && G.seaSpotsClaimed && G.seaSpotsClaimed[spotId]);
@@ -198,8 +203,10 @@
   window.enterSouthHimmapanIsland = function() {
     if (typeof G === 'undefined' || !G) return;
     ensureP26State();
+    const firstLanding=!G.southIslandState.visitedSouthIsland;
     G.scene = 'island_himmapan_south';
-    if (G.southIslandState) G.southIslandState.visitedSouthIsland = true;
+    G.southIslandState.visitedSouthIsland = true;
+    if(firstLanding)Deep192.play('shore');
     G.pos = { x: 6, y: 15 };
     if (typeof moveQueue !== 'undefined') moveQueue = [];
     if (typeof snapVisuals === 'function') snapVisuals();
@@ -313,6 +320,7 @@
                 <img src="${P26_ASSETS.pet_suwan_makara}" style="width:92px;height:92px;object-fit:contain;margin:0 auto 8px;display:block;">
                 <div style="font-size:13px;line-height:1.55;color:#fff2d0;margin-bottom:12px;">${clearedTxt}</div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
+                  ${window.Final196?.ready(78)||""}
                   <button type="button" class="btn-primary" onclick="closeModal(); window.startNagaPalaceBossBattle();">⚔️ ท้าประลองสุวรรณมกรราชันย์ Lv.78!</button>
                   <button type="button" class="btn-secondary" onclick="closeModal();">ถอยกลับไปเตรียมทีมก่อน</button>
                 </div>
@@ -337,6 +345,7 @@
       return;
     }
     G.seaSpotsClaimed[spot.id] = true;
+    G.southIslandState.chart192 = [...new Set([...(Array.isArray(G.southIslandState.chart192)?G.southIslandState.chart192:[]),spot.id])];
     if (G.southIslandState) G.southIslandState.totalSeaSpotsExplored = (G.southIslandState.totalSeaSpotsExplored || 0) + 1;
     const isAmbush = Math.random() < spot.ambushChance && G.party && G.party.length > 0 && typeof startBattle === 'function';
     if (isAmbush) {
@@ -486,7 +495,10 @@
           }
           if (ctxObj.type === 'south_isl_poi' && ctxObj.poi) {
             const pid = ctxObj.poi.id;
-            if (pid === 'south_dock') {
+            if(pid==='wreck192'){
+              ensureP26State().wreck192=true;
+              saveGame(true);Deep192.play('log');
+            }else if (pid === 'south_dock') {
               window.exitSouthHimmapanIsland();
             } else if (pid === 'anodat_forage') {
               window.triggerAnodatBeachForage();
@@ -571,7 +583,8 @@
             ctx.drawImage(img, cam.ox, cam.oy, mapW, mapH);
           }
 
-          // Subtle crystal-lagoon shimmer on encounter zones
+          window.World193?.paint(cam,cw,ch);
+    // Subtle crystal-lagoon shimmer on encounter zones
           const grassPulse = 0.14 + 0.08 * Math.sin(tNow * 2.6);
           for (let y = 0; y < ih; y++) {
             for (let x = 0; x < iw; x++) {
@@ -675,6 +688,7 @@
             const st = ensureP26State();
             const firstClear = !st.nagaBossCleared;
             st.nagaBossCleared = true;
+            if(firstClear)Deep192.reward();
             st.nagaBossWins = (st.nagaBossWins || 0) + 1;
             if (firstClear) {
               grantItemSafe('anodat_crystal', 2);
@@ -1532,6 +1546,7 @@
       window.__p29WeatherHooked = true;
       window.DIORAMA_PIPELINE.register('phase29_seasonal_weather_particles', {
         after() {
+          if(window.World193?.quality===0)return;
           if (typeof G === 'undefined' || !G || typeof canvas === 'undefined' || typeof ctx === 'undefined') return;
           if (typeof window.getCurrentSeason !== 'function') return;
           const cw = canvas.clientWidth, ch = canvas.clientHeight;

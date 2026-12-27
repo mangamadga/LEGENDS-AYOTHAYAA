@@ -4663,7 +4663,7 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
     gtag('js', new Date());
     gtag('config', 'G-JQ6N0H4WQL', { anonymize_ip: true });
   </script>
-<link rel="stylesheet" href="./journal.css?v=191r4"></head>
+<link rel="stylesheet" href="./journal.css?v=196b"></head>
 <body class="boot-loading">
 <div id="boot-loader" role="status" aria-live="polite" aria-label="Loading game">
   <div class="boot-card">
@@ -4935,8 +4935,12 @@ body.font-large .wm-pin { font-size: 11px; padding: 3px 8px; }
   <div id="toast"></div>
 </div>
 
-<script src="./game_core.js?v=191r4"></script>
-<script src="./game_world.js?v=191r4"></script>
+<script src="./world193.js?v=196b"></script>
+<script src="./battle194.js?v=196b"></script>
+<script src="./cinema195.js?v=196b"></script>
+<script src="./final196.js?v=196b"></script>
+<script src="./game_core.js?v=196b"></script>
+<script src="./game_world.js?v=196b"></script>
 
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{fetch('./sw.js',{method:'HEAD',cache:'no-store'}).then(r=>{if(r&&r.ok)return navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{if(reg&&reg.update)reg.update();});}).catch(()=>{});});}</script>
 <script>
@@ -6046,6 +6050,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
             <div style="font-size:10px; color:#9fe3ff; margin-top:3px;">⚔️ ศึก 3 vs 3 • องครักษ์ Lv.${f.guardLv}: ${guardNames}</div>
             <div style="font-size:10.5px; color:#ffd76a; margin-top:3px;">🎁 ${cleared ? 'พิชิตแล้ว (ท้าชิงซ้ำรับ ' + f.repeatSilver.toLocaleString() + ' 🪙)' : 'รางวัลครั้งแรก: ' + f.firstRewardText}</div>
             <div style="margin-top:6px;">
+              ${window.Final196?.ready(f.lv,f.floor)||""}
               ${unlocked
                 ? `<button class="mini-btn" style="border-color:${cleared ? '#6ef09a' : f.limitBreak ? '#ff944d' : '#f0c259'}; color:${cleared ? '#9ef5b4' : f.limitBreak ? '#ffd29e' : '#ffe699'};" onclick="startKailashBattle(${idx})">${cleared ? '⚔️ ท้าชิงอีกครั้ง' : '🔥 ท้าชิงขั้นที่ ' + f.floor}</button>`
                 : `<span style="font-size:10.5px; color:#b39a82;">${lockText}</span>`}
@@ -11370,7 +11375,8 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
                   if (typeof spawnFloat === 'function') setTimeout(() => spawnFloat(target.id, '💥 เกราะแตก! ทั้งทีม +10 MP', '#7cf7ff'), 200);
                   if (typeof setBattleLog === 'function') setBattleLog(`💥 เกราะธาตุของ ${target.name} แตกกระจาย! บอสติดชะงัก 1 เทิร์น และทีมฟื้น +10 MP!`);
                 } else {
-                  if (typeof spawnFloat === 'function') setTimeout(() => spawnFloat(target.id, `🛡️ เกราะร้าว! (เหลือ ${target.bossShield.hits})`, '#8ae0ff'), 180);
+                  const shield196=target.bossShield, left196=shield196.hits, fight196=B;
+                  if (typeof spawnFloat === 'function') setTimeout(() => B===fight196 && target.bossShield===shield196 && shield196.hits===left196 && spawnFloat(target.id, `🛡️ เกราะร้าว! (เหลือ ${left196})`, '#8ae0ff'), 180);
                 }
               }
             }
@@ -12022,6 +12028,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
   if (window.DIORAMA_PIPELINE) {
     window.DIORAMA_PIPELINE.register('city_ambience_particles', {
       after() {
+      if(window.World193)return; // World pass replaces legacy tint
       try {
         if (typeof G === 'undefined' || !G) return;
         const cv = document.getElementById('game-canvas');
@@ -12190,7 +12197,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       subtitle: 'จุดเริ่มต้นของการค้าและร่องรอยผนึกหิมพานต์',
       portrait: () => ASSETS.story_seal_icon,
       speaker: 'ออกญาอโยธยา',
-      storyText: '“พ่อค้าหนุ่ม/แม่หญิงเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”',
+      storyText: '“วาณิชเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”',
       checkReady: () => {
         const govs = (G.defeatedGovs || []).length;
         const maxPetLv = Math.max(0, ...(G.party || []).map(companionBattleLevel));
@@ -12206,11 +12213,11 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     {
       act: 2,
       id: 'act_2',
-      title: 'องก์ที่ ๒: เงาอาคมแห่งเจ็ดคาบสมุทร',
+      title: 'องก์ที่ ๓: เงาอาคมแห่งเจ็ดคาบสมุทร',
       subtitle: 'เผชิญหน้าคู่ปรับ “พระยาอาคมทมิฬ” ผู้อยู่เบื้องหลังความปั่นป่วน',
       portrait: () => ASSETS.story_rival_dark_sage,
       speaker: 'พระยาอาคมทมิฬ (คู่ปรับหลัก)',
-      storyText: '“ฮึ... เจ้าพ่อค้าอโยธยาที่กล้ามาขวางแผนของข้า! ข้าคือพระยาอาคมทมิฬ ผู้จะปลดปล่อยพลังอสูรแห่งหิมพานต์ หากเจ้ามั่นใจในสัตว์คู่ใจของตน จงเข้ามาประลองกับข้าเดี๋ยวนี้!”',
+      storyText: '“เจ้าจำข้าได้หรือไม่ วาณิชอโยธยา! เศษศิลาที่ข้าเก็บคืนให้เจ้าวันนั้น ยังอุ่นอยู่หรือเปล่า? ข้าคือพระยาอาคมทมิฬ ผู้จะปลดปล่อยพลังอสูรแห่งหิมพานต์ หากเจ้ามั่นใจในสัตว์คู่ใจของตน จงเข้ามาประลองกับข้าเดี๋ยวนี้!”',
       checkReady: () => (G.defeatedGovs || []).length >= 5,
       reqText: 'พิชิตเจ้าเมืองครบ 5 จาก 14 นคร แล้วกดท้าประลอง “พระยาอาคมทมิฬ” (Lv.32)',
       hasBoss: true,
@@ -12225,11 +12232,11 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     {
       act: 3,
       id: 'act_3',
-      title: 'องก์ที่ ๓: ตราผนึกแห่งสระอโนดาต',
+      title: 'องก์ที่ ๔: ตราผนึกแห่งสระอโนดาต',
       subtitle: 'รวบรวมบารมีหัวเมืองและปลดรหัสตำนานหิมพานต์',
       portrait: () => ASSETS.story_scroll_icon,
       speaker: 'พระฤาษีตาไฟแห่งหิมพานต์',
-      storyText: '“แม้เจ้าจะขับไล่พระยาอาคมทมิฬได้ แต่มันได้แอบคลายผนึกใจกลางเกาะลับหิมพานต์ไปแล้ว! จงพิชิตและรวมใจเจ้าเมืองทั้ง 9 นครให้ครบถ้วน เพื่อเปิดทางสู่บัลลังก์สระอโนดาต!”',
+      storyText: '“พระยาอาคมทมิฬเคยเป็นศิษย์ข้า เขาเสียครอบครัวในวันที่ข้าสั่งปิดรอยแยก บัดนี้เขาคลายผนึกกลางเกาะแล้ว! จงรวบรวมกำลังจากอย่างน้อย 9 นคร เพื่อเปิดทางสู่บัลลังก์สระอโนดาต!”',
       checkReady: () => (G.defeatedGovs || []).length >= 9,
       reqText: 'พิชิตเจ้าเมืองอย่างน้อย 9 จาก 14 นคร',
       rewardText: '4,000 🪙 + บ่วงนาคบาศทองคำ ×1 + น้ำอมฤต ×3',
@@ -12242,17 +12249,17 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     {
       act: 4,
       id: 'act_4',
-      title: 'องก์ที่ ๔ (บทอวสาน): ศึกตัดสินบัลลังก์หิมพานต์',
-      subtitle: 'โค่น “ท้าวหิมพานต์อสูรราช” ปิดตำนานและขึ้นสู่หอเกียรติยศ',
+      title: 'องก์ที่ ๕ • บททดสอบผู้พิทักษ์',
+      subtitle: 'ผ่านบททดสอบของอสูรราชเพื่อค้นความจริงเรื่องผนึก',
       portrait: () => ASSETS.story_yaksha_portrait,
       speaker: 'ท้าวหิมพานต์อสูรราช (บอสใหญ่เนื้อเรื่อง)',
       storyText: '“มนุษย์ตัวจ้อยผู้บังอาจเหยียบย่างสู่บัลลังก์สระอโนดาต! จงพิสูจน์ให้ข้าเห็นว่าความผูกพันของเจ้ากับเหล่าสัตว์หิมพานต์คู่ควรแก่การปกป้องแผ่นดินอโยธยา!”',
       checkReady: () => Boolean(G.storyActs && G.storyActs.act_3),
-      reqText: 'ผ่านองก์ที่ ๓ (พิชิตเจ้าเมืองครบ 9 นคร) แล้วท้าชน “ท้าวหิมพานต์อสูรราช” (Lv.76)',
+      reqText: 'ผ่านองก์ที่ ๔ (พิชิตเจ้าเมืองครบ 9 นคร) แล้วท้าชน “ท้าวหิมพานต์อสูรราช” (Lv.76)',
       hasBoss: true,
       bossKey: 'asura_sovereign',
-      bossLabel: '🔥 ศึกตัดสิน ท้าวหิมพานต์อสูรราช (Lv.76)',
-      rewardText: '8,000 🪙 + บ่วงนาคบาศทองคำ ×2 + ฉากจบจริง & หอเกียรติยศ',
+      bossLabel: '🔥 บททดสอบ ท้าวหิมพานต์อสูรราช (Lv.76)',
+      rewardText: '8,000 🪙 + บ่วงนาคบาศทองคำ ×2 + บันทึกในหอเกียรติยศ',
       claim: () => {
         G.silver += 8000;
         G.items.rope_gold = (G.items.rope_gold || 0) + 2;
@@ -12288,7 +12295,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       startBattle({
         kind: 'secret_boss',
         storyBossKey: 'rival_dark_sage',
-        title: '⚔️ [องก์ที่ ๒] ศึกคู่ปรับ: พระยาอาคมทมิฬ ปรากฏกาย!',
+        title: '⚔️ [องก์ที่ ๓] ศึกคู่ปรับ: พระยาอาคมทมิฬ ปรากฏกาย!',
         bg: ASSETS.battle_bg_town,
         canFlee: true,
         rewardSilver: 1800,
@@ -12310,7 +12317,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       startBattle({
         kind: 'secret_boss',
         storyBossKey: 'asura_sovereign',
-        title: '🔥 [องก์ที่ ๔] ศึกตัดสินบัลลังก์หิมพานต์: ท้าวหิมพานต์อสูรราช!',
+        title: '🔥 [องก์ที่ ๕] บททดสอบแห่งหิมพานต์: ท้าวหิมพานต์อสูรราช!',
         bg: ASSETS.battle_bg_island,
         canFlee: true,
         rewardSilver: 3500,
@@ -12367,7 +12374,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
   window.openHallOfFameModal = function(isFirstClear = false) {
     const hof = G && G.hallOfFame;
-    if (!hof) return showToast('ยังไม่ได้พิชิตบทอวสานของเนื้อเรื่องหลัก');
+    if (!hof) return showToast('ยังไม่ได้พิชิตบททดสอบอสูรราช');
     const dateStr = new Date(hof.clearedAt).toLocaleDateString('th-TH', { year:'numeric', month:'long', day:'numeric' });
     const partyHtml = (hof.party || []).map(p => `
       <div class="hof-pet-tile">
@@ -12377,14 +12384,14 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       </div>`).join('');
     const html = `
       <div class="hof-banner" style="background-image:url('${ASSETS.story_ending_bg}');">
-        <div style="font-size:11px;color:#ffd97a;font-weight:700;letter-spacing:0.5px;">👑 TRUE ENDING • HALL OF FAME</div>
+        <div style="font-size:11px;color:#ffd97a;font-weight:700;letter-spacing:0.5px;">👑 HALL OF FAME</div>
         <div style="font-size:18px;font-weight:900;color:#fff4d0;text-shadow:0 2px 8px #000;">วีรชนผู้พิชิตอโยธยา–หิมพานต์</div>
         <div style="font-size:11.5px;color:#e8d7b8;">บันทึกเกียรติยศเมื่อ ${dateStr}</div>
       </div>
       <div class="story-cutscene-box" style="margin-bottom:10px;">
         <div style="font-size:12.5px;line-height:1.65;color:#f5e7cc;">
-          ${isFirstClear ? '🎉 <b>ขอแสดงความยินดี! คุณได้พิชิตเนื้อเรื่องหลักครบทั้ง 4 องก์แล้ว!</b><br><br>' : ''}
-          เมื่อท้าวหิมพานต์อสูรราชสิ้นฤทธิ์ ตราผนึกแห่งสระอโนดาตก็กลับมาส่องแสงทองอร่ามอีกครั้ง คลื่นลมในอ่าวอโยธยาและทะเลอันดามันกลับคืนสู่ความสงบ เส้นทางการค้า 9 หัวเมืองรุ่งเรืองสืบไป พร้อมตำนานของ <b>${hof.heroName}</b> และผองสัตว์หิมพานต์คู่ใจที่ถูกจารึกไว้ในพงศาวดารตราบนานเท่านาน...
+          ${isFirstClear ? '🎉 <b>ขอแสดงความยินดี! เจ้าผ่านบททดสอบของอสูรราชแล้ว!</b><br><br>' : ''}
+          ${Saga.arc[4][1]}<br>หอเกียรติยศบันทึกการผ่านบททดสอบของเจ้าไว้แล้ว
         </div>
       </div>
       <div class="card">
@@ -12406,9 +12413,9 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     if (!G) return;
     ensureStoryState();
     const clearedActs = MAIN_STORY_ACTS.filter(a => G.storyActs[a.id]).length;
-    let html = `
+    let html = `<button class="watch192" onclick="Journal.show(2)">อ่านพงศาวดาร ๖ องก์และเรื่องแม่บัว</button>
       <div class="row-between" style="margin-bottom:8px;">
-        <div style="font-size:12px;color:#f2cf7e;font-weight:700;">📖 เนื้อเรื่องหลัก 4 องก์ (ผ่านแล้ว ${clearedActs}/4)</div>
+        <div style="font-size:12px;color:#f2cf7e;font-weight:700;">📖 ภารกิจหลัก 4 ชุด (ผ่านแล้ว ${clearedActs}/4)</div>
         ${G.hallOfFame ? `<button class="mini-btn" style="border-color:#f7cf68;color:#ffe999;" onclick="openHallOfFameModal(false)">👑 หอเกียรติยศ</button>` : ''}
       </div>`;
 
@@ -12419,6 +12426,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       const ready = prevDone && act.checkReady();
       const canClaim = !done && prevDone && (act.hasBoss ? bossWon : ready);
 
+      if(idx===1)html+='<section class="end191"><b>องก์ที่ ๒ • '+Saga.arc[1][0]+'</b><p>'+(prevDone||G.defeatedGovs.length>=2?Saga.arc[1][1]:'เปิดเมื่อผ่านภารกิจแรกหรือชนะ 2 เมือง')+'</p></section>';
       html += `<div class="story-act-card ${done ? 'done' : (prevDone ? 'active' : '')}" style="${!prevDone ? 'opacity:0.55;' : ''}">
         <div style="display:flex;gap:10px;align-items:flex-start;">
           <img src="${act.portrait()}" style="width:52px;height:52px;object-fit:contain;border-radius:10px;background:rgba(15,10,20,0.75);border:1px solid #6b5230;flex-shrink:0;${act.bossKey==='rival_dark_sage' ? 'filter:drop-shadow(0 0 6px #a855f7) saturate(1.15);' : ''}">
@@ -12433,13 +12441,14 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
             <div style="font-size:11px;color:#8ef5ae;margin-top:2px;">🎁 รางวัล: ${act.rewardText}</div>
             <div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap;">
               ${(!done && act.hasBoss && ready && !bossWon) ? `<button class="btn-primary" style="width:100%;padding:7px 10px;font-size:12px;" onclick="launchStoryBoss('${act.bossKey}')">${act.bossLabel}</button>` : ''}
-              ${canClaim ? `<button class="btn-primary" style="width:100%;padding:7px 10px;font-size:12px;" onclick="claimStoryAct('${act.id}')">✨ รับรางวัลจบองก์ที่ ${act.act}</button>` : ''}
+              ${canClaim ? `<button class="btn-primary" style="width:100%;padding:7px 10px;font-size:12px;" onclick="claimStoryAct('${act.id}')">✨ รับรางวัลจบองก์ที่ ${[1,3,4,5][idx]}</button>` : ''}
             </div>
           </div>
         </div>
       </div>`;
     });
-    openModal('📖 ตำนานเนื้อเรื่องหลัก (4 องก์)', html);
+    html+='<section class="end191"><b>องก์ที่ ๖ • ศึกกุมภกรรณ</b><p>'+(G.kumbhakarnaDefeated?'ชนะแล้ว • เปิดสมุดดูบทส่งท้าย':'รวบรวมสามตรา • ปราบเสือสมิง ผ่านงานฤาษีที่สาม และชนะ 10 เมือง แล้วไปยังแท่นศิลา')+'</p><button class="watch192" onclick="Journal.show(2)">เปิดสมุดเรื่องเล่า</button></section>';
+    openModal('📖 พงศาวดารหกองก์', html);
   };
 
   // Hook endBattle to record Story Boss victories and celebrate immediately
@@ -16696,23 +16705,23 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
   const P74_PHRASES = [
     // === MAIN STORY (4 ACTS) ===
-    ['ตำนานเนื้อเรื่องหลัก (4 องก์)', 'Main Story Chronicle (4 Acts)'],
-    ['เนื้อเรื่องหลัก 4 องก์', 'Main Story — 4 Acts'],
+    ['ตำนานภารกิจหลัก (4 ชุด)', 'Main Story Chronicle (4 Quests)'],
+    ['ภารกิจหลัก 4 ชุด', 'Main Story — 4 Quests'],
     ['องก์ที่ ๑: รุ่งอรุณแห่งพ่อค้าอโยธยา', 'Act I: Dawn of the Ayothaya Merchant'],
     ['จุดเริ่มต้นของการค้าและร่องรอยผนึกหิมพานต์', 'Begin your trade journey and uncover signs of the Himmapan Seal'],
-    ['ออกญาอโยธยา: “พ่อค้าหนุ่ม/แม่หญิงเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”', 'Governor of Ayothaya: "Young merchant... The ancient seal of Lake Anodat trembles. Himmapan beasts grow restless and pirates roam the gulf. Train your companions, build your trade renown, and defeat your first Governor to prove your worth!"'],
+    ['ออกญาอโยธยา: “วาณิชเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”', 'Governor of Ayothaya: "Young merchant... The ancient seal of Lake Anodat trembles. Himmapan beasts grow restless and pirates roam the gulf. Train your companions, build your trade renown, and defeat your first Governor to prove your worth!"'],
     ['พิชิตเจ้าเมืองอย่างน้อย 2 จาก 14 นคร หรือฝึกสัตว์คู่ใจถึง Lv.12', 'Defeat at least 2 of 14 Governors or train a companion to Lv.12'],
-    ['องก์ที่ ๒: เงาอาคมแห่งเจ็ดคาบสมุทร', 'Act II: Shadow Sorcery of the Seven Peninsulas'],
+    ['องก์ที่ ๓: เงาอาคมแห่งเจ็ดคาบสมุทร', 'Act III: Shadow Sorcery of the Seven Peninsulas'],
     ['เผชิญหน้าคู่ปรับ “พระยาอาคมทมิฬ” ผู้อยู่เบื้องหลังความปั่นป่วน', 'Confront your rival, "Lord Dark-Arcana", mastermind behind the chaos'],
     ['พิชิตเจ้าเมืองครบ 5 จาก 14 นคร แล้วกดท้าประลอง “พระยาอาคมทมิฬ” (Lv.32)', 'Defeat 5 of 14 Governors, then challenge "Lord Dark-Arcana" (Lv.32)'],
-    ['องก์ที่ ๓: ตราผนึกแห่งสระอโนดาต', 'Act III: The Seal of Lake Anodat'],
+    ['องก์ที่ ๔: ตราผนึกแห่งสระอโนดาต', 'Act IV: The Seal of Lake Anodat'],
     ['รวบรวมบารมีหัวเมืองและปลดรหัสตำนานหิมพานต์', 'Unite the realm’s renown and unlock the ancient Himmapan mystery'],
     ['พิชิตเจ้าเมืองอย่างน้อย 9 จาก 14 นคร', 'Defeat at least 9 of 14 Governors'],
-    ['องก์ที่ ๔ (บทอวสาน): ศึกตัดสินบัลลังก์หิมพานต์', 'Act IV (Finale): Throne of Himmapan'],
-    ['โค่น “ท้าวหิมพานต์อสูรราช” ปิดตำนานและขึ้นสู่หอเกียรติยศ', 'Vanquish the "Himmapan Asura Overlord" and ascend to the Hall of Fame'],
-    ['ผ่านองก์ที่ ๓ (พิชิตเจ้าเมืองครบ 9 นคร) แล้วท้าชน “ท้าวหิมพานต์อสูรราช” (Lv.76)', 'Clear Act III (9 Governors), then face the "Himmapan Asura Overlord" (Lv.76)'],
-    ['🔥 ศึกตัดสิน ท้าวหิมพานต์อสูรราช (Lv.76)', '🔥 Final Battle: Himmapan Asura Overlord (Lv.76)'],
-    ['ฉากจบจริง & หอเกียรติยศ', 'True Ending & Hall of Fame'],
+    ['องก์ที่ ๕ • บททดสอบผู้พิทักษ์', 'Act V: The Guardian’s Trial'],
+    ['ผ่านบททดสอบของอสูรราชเพื่อค้นความจริงเรื่องผนึก', 'Pass the guardian trial to discover the truth behind the seal'],
+    ['ผ่านองก์ที่ ๔ (พิชิตเจ้าเมืองครบ 9 นคร) แล้วท้าชน “ท้าวหิมพานต์อสูรราช” (Lv.76)', 'Clear Act III (9 Governors), then face the "Himmapan Asura Overlord" (Lv.76)'],
+    ['🔥 บททดสอบ ท้าวหิมพานต์อสูรราช (Lv.76)', '🔥 Guardian Trial: Himmapan Asura Overlord (Lv.76)'],
+    ['บันทึกในหอเกียรติยศ', 'Hall of Fame'],
     ['กำลังดำเนิน', 'In Progress'],
     ['ล็อก', 'Locked'],
 
@@ -17148,7 +17157,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
     ['ตำราลับเจ้าเมือง', 'Governor Secret Tome'],
     ['ผลนารีผลวิเศษ', 'Mystic Nariphon Fruit'],
     ['ออกญาอโยธยา:', 'Governor of Ayothaya:'],
-    ['“พ่อค้าหนุ่ม/แม่หญิงเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”', '"Young merchant... The ancient seal of Lake Anodat trembles. Himmapan beasts grow restless and pirates roam the gulf. Train your companions, build your renown, and defeat your first Governor!"'],
+    ['“วาณิชเอ๋ย... ยามนี้ผนึกโบราณแห่งสระอโนดาตเริ่มสั่นคลอน สัตว์ป่าหิมพานต์แตกตื่นและโจรสลัดเหิมเกริมทั่วอ่าว จงฝึกสัตว์คู่ใจ ออกค้าขายสะสมบารมี และพิชิตเจ้าเมืองแรกเพื่อพิสูจน์ฝีมือเถิด!”', '"Young merchant... The ancient seal of Lake Anodat trembles. Himmapan beasts grow restless and pirates roam the gulf. Train your companions, build your renown, and defeat your first Governor!"'],
     ['ซ่อมฐานปรางค์ทอง', 'Repair the Golden Prang'],
     ['พิทักษ์สวนพริกไทยบูรพา', 'Guard the Pepper Orchards'],
     ['ซ่อมใบเรืออันดามัน', 'Mend Andaman Sails'],
@@ -18167,8 +18176,8 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
       if (showNotice && typeof showToast === 'function') {
         showToast('⏳ กำลังโหลดแผนที่ภาคเหนือและเอนด์เกม...');
       }
-      _promise = loadScriptSeq('./game_inland.js?v=191r4')
-        .then(() => loadScriptSeq('./game_phase10.js?v=191r4'))
+      _promise = loadScriptSeq('./game_inland.js?v=196b')
+        .then(() => loadScriptSeq('./game_phase10.js?v=196b'))
         .then(() => {
           _loaded = true;
           return true;
@@ -19194,7 +19203,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 </script>
 
 
-<script src="./game_ultra_rare.js?v=191r4"></script>
+<script src="./game_ultra_rare.js?v=196b"></script>
 
 <!-- ==================== PHASE 18 / v43: COLLECTION QUESTS & CODEX PAGE COMPLETION OVERHAUL ==================== -->
 <script>
@@ -20983,6 +20992,7 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 
       ${ngUnlocked ? `
       <div class="card" style="margin-top:10px;border:1.5px solid rgba(192,132,252,0.65);background:linear-gradient(145deg,rgba(42,16,58,0.94),rgba(18,10,30,0.97));padding:10px;">
+        <button class="watch192" onclick="Saga.play('after')">ชมฉากหลังเครดิต • เสียงจากอีกฟากหนึ่ง</button>
         <div style="font-size:11px;font-weight:800;color:#e9d5ff;">⚖️ คำเตือนสุดท้ายของกุมภกรรณ • ส่งต่อสู่ภาค ๒ (ตำนานไตรภูมิ)</div>
         <div style="font-size:11.5px;color:#f3e8ff;margin-top:4px;line-height:1.5;font-style:italic;">
           “เมื่อข้าพ่าย... สมดุลแห่งสามภพกำลังจะพังทลาย” — คัดลอกโค้ด <b>AYO1:</b> นี้เพื่อนำฉายา ของพก ๓ ชิ้น และคู่หูสายฮาข้ามภพสู่ <b>ตำนานไตรภูมิ</b>
@@ -23488,10 +23498,12 @@ window.V43_ITEM_ICONS = {"iron_sword":"data:image/webp;base64,UklGRkYOAABXRUJQVl
 </script>
 
 
-<script src="./game_south_island.js?v=191r4"></script>
-<script src="./game_chibi_animals.js?v=191r4"></script>
-<script src="./game_journal.js?v=191r4"></script>
-<script src="./game_court.js?v=191r4"></script>
-<script src="./game_boss_tactics.js?v=191r4"></script>
+<script src="./game_south_island.js?v=196b"></script>
+<script src="./game_chibi_animals.js?v=196b"></script>
+<script src="./hidden192.js?v=196b"></script>
+<script src="./story192.js?v=196b"></script>
+<script src="./game_journal.js?v=196b"></script>
+<script src="./game_court.js?v=196b"></script>
+<script src="./game_boss_tactics.js?v=196b"></script>
 </body>
 </html>

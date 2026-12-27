@@ -3,20 +3,20 @@
 // สไปร์ทเดินครบทั้ง 121 ตัว (*_walk.webp ทั้งใต้ sprites/walk/ และ root) และเพลงประกอบ (*.mp3) แคชแบบ on-demand เมื่อถูกใช้งาน
 // ปลอดภัยต่อเซฟเกม (ไม่แตะ localStorage / IndexedDB)
 
-const CACHE_NAME = 'ayothaya-nf-v191-tales4';
+const CACHE_NAME = 'ayothaya-nf-v196-final2';
 
 // Precache เฉพาะไฟล์แกนหลักตอนติดตั้ง SW (รวม game_boss_tactics.js ของ v187)
 const CORE_ASSETS = [
   './',
   './index.html',
-  './game_core.js',
+  './game_core.js','./world193.js','./battle194.js','./cinema195.js','./final196.js',
   './game_world.js',
   './game_inland.js',
   './game_phase10.js',
   './game_ultra_rare.js',
   './game_south_island.js',
   './game_chibi_animals.js',
-  './game_journal.js', './journal.css', './game_court.js',
+  './hidden192.js','./story192.js', './game_journal.js', './journal.css', './game_court.js',
   './game_boss_tactics.js',
   './manifest.json',
   './icon-192.png',
