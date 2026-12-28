@@ -239,7 +239,7 @@
           const rm = ELEM_META[rElem] || { icon: '🛡️', bg: 'rgba(100,116,139,0.25)', border: '#94a3b8', color: '#e2e8f0' };
           const wm = ELEM_META[wElem] || { icon: '⚡', bg: 'rgba(16,185,129,0.2)', border: '#34d399', color: '#6ee7b7' };
           return `<span class="p98-badge" style="background:${rm.bg};border-color:${rm.border};color:${rm.color};">🛡️ ต้าน ${rm.icon}${rElem} (-50%)</span>`
-               + `<span class="p98-badge" style="background:${wm.bg};border-color:${wm.border};color:${wm.color};">🎯 แพ้ ${wm.icon}${wElem} (+45%)</span>`;
+               + `<span class="p98-badge" style="background:${wm.bg};border-color:${wm.border};color:${wm.color};">${(s => s ? s + " • " : "")(window.Final196?.status(e) || "")}🎯 แพ้ ${wm.icon}${wElem} (+45%)</span>`;
         }).join('');
         html += `<div class="p98-pill-row"><span style="color:#cbd5e1;font-weight:600;">🏔️ เกราะธาตุเขาไกรลาส:</span>${pills}</div>`;
       }
@@ -295,6 +295,7 @@
                 }
               }
             }
+            window.Final196?.guard(atkUnit,defUnit,res,atkElem,atkElem===COUNTER_OF[rElem]);
           }
         } catch (e) {}
         return res;
@@ -500,7 +501,7 @@
 
   // Expose diagnostic hook
   window.__v187BossTactics = {
-    version: 'v191',
+    version: 'v192',
     kailashCycles: KAILASH_CYCLES,
     counterOf: COUNTER_OF,
     getBossUltimateProfile: getBossUltimateProfile,

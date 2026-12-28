@@ -101,7 +101,7 @@ function guard(a,t,res,elem,weak){
  const n=t.ward196??(f===1?2:3),half=Math.floor(t.maxHp/2);
  let mult=1;
  if(f===1&&n>0){mult=.45;t.ward196=n-1}
- if(f===2)mult=1-.25*Math.min(2,B.enemies.filter(u=>u!==t&&u.hp>0).length);
+ if(f===2)mult=1-.25*Math.min(2,(B?.enemies||[]).filter(u=>u!==t&&u.hp>0).length);
  if(f===3&&(!elem||elem==='กายภาพ'))mult=.6;
  if(f===4){
   if(t.hp>half?t.prev196===a.id:!weak)mult=.4;
@@ -116,7 +116,7 @@ function guard(a,t,res,elem,weak){
 function status(t){
  switch(t.id){
  case 'e_kailash_1':return 'เกราะลม '+(t.ward196??2);
- case 'e_kailash_2':return 'องครักษ์ '+B.enemies.filter(u=>u!==t&&u.hp>0).length;
+ case 'e_kailash_2':return 'องครักษ์ '+(B?.enemies||[]).filter(u=>u!==t&&u.hp>0).length;
  case 'e_kailash_3':return 'ต้านกายภาพ';
  case 'e_kailash_4':return t.hp>Math.floor(t.maxHp/2)?'สลับผู้โจมตี':'ใช้ธาตุแพ้ทาง';
  case 'e_kailash_5':return 'ผนึก '+(t.ward196??3)+'/3';

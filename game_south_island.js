@@ -180,6 +180,9 @@
     } else if (!G.seaSpotsSeasonKey) {
       G.seaSpotsSeasonKey = curKey;
     }
+    if (G.southIslandState.nagaBossCleared && typeof registerCodex === 'function' && (!G.codex || !Array.isArray(G.codex.caught) || !G.codex.caught.includes('pet_suwan_makara'))) {
+      registerCodex('pet_suwan_makara', true);
+    }
     return G.southIslandState;
   }
 
@@ -699,6 +702,7 @@
                 const maxP = (typeof getMaxPartySize === 'function') ? getMaxPartySize() : 5;
                 if (G.party && G.party.length < maxP) G.party.push(newPet);
                 else if (G.box) G.box.push(newPet);
+                if (typeof registerCodex === 'function') registerCodex('pet_suwan_makara', true);
                 if (G.caught && !G.caught.includes('pet_suwan_makara')) G.caught.push('pet_suwan_makara');
               }
               if (typeof showToast === 'function') {
