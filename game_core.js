@@ -2126,14 +2126,14 @@ function startNewGameInSlot(slotNum, confirmedOverwrite = false) {
   try { showToast(`⛵ เริ่มผจญภัยใหม่ในช่องเซฟที่ ${slotNum}`); } catch (e) {}
   try {
     const titleCall = G.heroGender === 'female' ? 'แม่วาณิชสาว' : 'ท่านวาณิชหนุ่ม';
-    showDialogue('พ่อค้าใหญ่กรุงศรีฯ', ASSETS.merchant_npc, [
+    Saga.play('open',()=>showDialogue('พ่อค้าใหญ่กรุงศรีฯ', ASSETS.merchant_npc, [
       `ยินดีต้อนรับสู่เมืองอโยธยา ${titleCall}!`,
       'ก่อนจะเข้าพงไพรฝึกฝีมือทางขวา หรือลงเรือออกทะเล ให้เดินขึ้นไปที่ "จวนเจ้าเมือง" ด้านบนกลาง (หรือแตะที่อาคารบนแผนที่ได้เลย!) เพื่อพบออกญาท่าเรือและรับสัตว์คู่ใจตัวแรกนะ!'
     ], () => {
       if (typeof window.openOnboardingGuideModal === 'function' && G && !G.onboardDismissed && !G.onboardClaimed) {
         setTimeout(() => window.openOnboardingGuideModal(), 180);
       }
-    });
+    }));
   } catch (e) { console.warn('showDialogue:', e); }
 }
 
@@ -2367,6 +2367,7 @@ function writeHud191(el,value){
 }
 function updateHUD() {
   if(window.Journal && G?.hero) Journal.refresh();
+  if(window.Saga&&G?.scene==="town_chiangmai"&&!G.lamp192) setTimeout(Saga.poll,180);
   if (G && G.commission && G.commission.done && G.commission.doneAtPort && G.scene !== 'town_' + G.commission.doneAtPort) {
     G.commission.rearmed = true;
   }
@@ -2431,7 +2432,7 @@ Object.entries(ASSETS).forEach(([k, src]) => {
 
 function resizeCanvas() {
   const stage = document.getElementById('map-stage');
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // COOL: cap DPR to cut canvas pixels ~44%
+  const dpr = Math.min(window.devicePixelRatio || 1, window.World193?.dpr || 1.5); // COOL: cap DPR to cut canvas pixels ~44%
   canvas.width = stage.clientWidth * dpr;
   canvas.height = stage.clientHeight * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3158,6 +3159,14 @@ canvas.addEventListener('pointerdown', (e) => {
     } else {
       window.__seaTapBeacon = { x: tx + 0.5, y: ty + 0.5, until: performance.now() + 1100 };
     }
+  } else if (G.scene === 'island_himmapan_south') {
+    const points=(window.SOUTH_ISL_POIS||[]).filter(p=>!(G.openedChests||[]).includes(p.id));
+    const hit=points.find(p=>p.x===tx&&p.y===ty)||tryTapTargets(points.map(p=>({...p,mx:p.x+.5,my:p.y+.5})));
+    if(hit){
+      autoInteract=true;tappedLabel=hit.label;tappedMode='enter';
+      goalX=hit.x;goalY=hit.y;
+      window.__seaTapBeacon={x:hit.x+.5,y:hit.y+.5,until:performance.now()+1800};
+    }
   } else if (G.scene === 'island_himmapan') {
     const iTargets = (typeof ISL_POIS !== 'undefined' ? ISL_POIS : [])
       .filter(p => !(p.id.startsWith('isl_chest') && (G.openedChests || []).includes(p.id)))
@@ -3385,7 +3394,7 @@ function getDioramaCam(cw, ch) {
 }
 
 // SMOOTH & COOL MODE: 60fps delta-normalized walking, 12fps idle, paused on title/battle/background
-let __lastFrame = 0, __rafId = null, __tabHidden = false;
+let frameCredit193 = 0, __lastFrame = 0, __rafId = null, __tabHidden = false;
 document.addEventListener('visibilitychange', () => {
   __tabHidden = document.hidden;
   if (__tabHidden && __rafId) {
@@ -3406,9 +3415,12 @@ function drawLoop(ts) {
   const isTitle = !!window.__appElCache?.classList.contains('in-title');
   if (isBattle || isTitle) { __lastFrame = now; return; }
   const isMoving = !!(G && (vis.moving > 0 || moveQueue.length > 0 || Math.abs(G.pos.x - vis.hx) > 0.008 || Math.abs(G.pos.y - vis.hy) > 0.008));
-  const minInterval = isMoving ? 15 : 80; // 60fps smooth walking, 12fps cool idle
+  const period = 1000 / (window.World193?.fps || 60);
+  const minInterval = isMoving ? period - 0.7 : 80;
   const elapsed = now - __lastFrame;
-  if (elapsed < minInterval) return;
+  if (!isMoving) frameCredit193 = 0;
+  if (elapsed + frameCredit193 < minInterval) return;
+  frameCredit193 = isMoving && elapsed < 2*period ? Math.max(0,Math.min(period-1,elapsed+frameCredit193-period)) : 0;
   const dt = Math.min(0.08, Math.max(0.008, elapsed / 1000));
   __lastFrame = now;
   animT += dt * (isMoving ? 2.4 : 1.0);
@@ -3618,6 +3630,7 @@ function renderDiorama() {
     if (seaImg && seaImg.complete && seaImg.naturalWidth > 0) {
       ctx.drawImage(seaImg, cam.ox, cam.oy, mapW, mapH);
     }
+    window.World193?.paint(cam,cw,ch);
     const seaSecretOpen = isSecretShopOpen('sea');
     const seaMarkers = [
       { x: 6.5,  y: 1.5,  kind: 'port', label: '🏛️ อโยธยา',          color: 'rgba(245,204,92,' },
@@ -3686,6 +3699,7 @@ function renderDiorama() {
         ctx.drawImage(shipIm, -32, -46, 64, 64);
       }
     }
+    window.Final196?.flag();
     ctx.restore();
     return;
   }
@@ -3697,6 +3711,7 @@ function renderDiorama() {
     if (forImg && forImg.complete && forImg.naturalWidth > 0) {
       ctx.drawImage(forImg, cam.ox, cam.oy, mapW, mapH);
     }
+    window.World193?.paint(cam,cw,ch);
     // Subtle pulsing encounter grass indicator on wild grass tiles
     const grassPulse = 0.14 + 0.08 * Math.sin(animT * 3.0);
     for (let y = 0; y < FOR_H; y++) {
@@ -3734,6 +3749,7 @@ function renderDiorama() {
     if (islImg && islImg.complete && islImg.naturalWidth > 0) {
       ctx.drawImage(islImg, cam.ox, cam.oy, mapW, mapH);
     }
+    window.World193?.paint(cam,cw,ch);
     const grassPulse = 0.16 + 0.09 * Math.sin(animT * 2.8);
     for (let y = 0; y < ISL_H; y++) {
       for (let x = 0; x < ISL_W; x++) {
@@ -3798,7 +3814,8 @@ function renderDiorama() {
     }
     if (townImg && !townImg.complete) townImg.src = townImg.src;
   }
-  // Subtle pulsing interaction pads + clean Thai building tags
+  window.World193?.paint(cam,cw,ch);
+    // Subtle pulsing interaction pads + clean Thai building tags
   getTownPOIs(portId).forEach(p => {
     const cx = cam.ox + p.tx * cam.tw;
     const cy = cam.oy + p.ty * cam.th;
@@ -3970,6 +3987,7 @@ function openModal(title, html) {
 }
 function closeModal() { document.getElementById('modal-backdrop').classList.remove('open'); }
 function isOverlayOpen() {
+  if(window.Saga?.active())return true;
   const mb = document.getElementById('modal-backdrop');
   const bs = document.getElementById('battle-screen');
   const dlg = document.getElementById('rpg-dialogue');
@@ -3998,6 +4016,7 @@ function openPierModal(portId) {
         <div style="font-size:11.5px; color:var(--muted);">HP ${G.shipHp}/${ship.maxHp} • ระวาง ${getCargoUsed()}/${getCargoCap()}</div>
       </div>
     </div>
+    ${window.Final196?.links()||""}
     <button class="btn-primary" style="margin-bottom:10px;" onclick="sailOutFrom('${portId}')">🌊 ออกเรือสู่แผนที่ทะเล</button>
     <div class="card row-between">
       <div><strong>🔧 ซ่อมแซมเรือ</strong><div style="font-size:11.5px; color:var(--muted);">${needRepair>0 ? `ซ่อมคืนเต็ม (${repairCost} พดด้วง)` : 'สภาพเรือสมบูรณ์ 100%'}</div></div>
@@ -4297,6 +4316,7 @@ function openPalaceModal(portId) {
     </div>
     ${beaten ? `<p style="color:#ffda90;font-size:12px">ประลองซ้ำเมืองนี้ รอบถัดไปรับเงินและ EXP ${Math.round(rematchRate(portId)*100)}% • ชนะซ้ำครั้งที่ 1 / 2 / 3 ขึ้นไป ได้ 40% / 25% / 15%</p>` : ''}
     ${_laplaeLockHtml}
+    ${window.Final196?.ready(govLv)||""}
     <button class="btn-primary" style="margin-bottom:10px;" ${_laplaeLocked ? 'disabled' : ''} onclick="challengeGovernor('${portId}')">
       ${_laplaeLocked ? '🔒 ปราบเจ้าเมืองภาคเหนือให้ครบ 4 เมืองก่อน' : (beaten ? '⚔️ ท้าประลองซ้ำกับเจ้าเมือง' : '⚔️ ท้าประลองเจ้าเมือง!')}
     </button>`;
@@ -4376,6 +4396,7 @@ function openWorldMapModal(viewSea=null) {
   if (!G.worldMapUnlocked) {
     SFX.alert();
     return openModal('🔒 แผนที่เดินเรือ (ยังไม่ปลดล็อก)', `
+      ${window.Final196?.links()||''}
       <div class="card">
         <strong style="color:var(--gold);">ยังไม่มีแผนที่เดินเรือหลวง</strong>
         <p style="font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5;">
@@ -4490,6 +4511,7 @@ function openWorldMapModal(viewSea=null) {
   </div>`;
   openModal(wmTitle, `
     ${tabs}
+    ${window.Final196?.links()||""}
     <div class="wm-wrap">
       <img src="${wmImg}" alt="แผนที่เดินเรือ">
       ${wmPins}
@@ -4883,6 +4905,8 @@ function challengeGovernor(portId) {
       }
       if (isFirst) {
         G.defeatedGovs.push(portId);
+        const campaign192=G;
+        setTimeout(()=>{if(G===campaign192&&!B)showToast('📜 เปิดสมุดอ่านเรื่องราวหลังศึก • '+PORTS[portId].name)},1700);
         if (portId === 'laplae') G.laplaeYakshaCleared = true;
         const govGearMap = {
           ayothaya:'iron_sword', marid:'guard_vest', chanthabun:'luck_ring', tenasserim:'kris',
@@ -5422,6 +5446,8 @@ function openSettingsModal() {
   });
   const html = `
     <div style="font-size:12px; color:#f2cf7e; margin-bottom:6px; font-weight:700;">💾 ช่องบันทึกและโหลดเซฟ (1–3) • แยกอิสระแต่ละช่อง</div>
+    ${window.World193?.menu() || ""}
+    ${window.Final196?.links()||""}
     ${slotsHtml}
     <div class="card">
       <strong>🎵 เสียงเพลง & เอฟเฟกต์ (ออฟไลน์ 100%)</strong>
@@ -5770,6 +5796,7 @@ function startBattle(cfg) {
   setBattleLog(cfg.title);
   syncSceneBGM();
   buildRoundQueue(); renderBattle();
+  window.Cinema195?.boss(B);
   scheduleBattleTimer(processNextTurn, delayMs(500));
 }
 
@@ -6000,6 +6027,7 @@ function renderUnitCard(u, isTarget, enemyIdx) {
   const spPos = u.animType === 'static1' ? 'background-position:center center;' : ('background-position:-' + ((u.animFrame||0)*96) + 'px 0;');
   return `<div class="unit-box ${u.isPet?'is-pet':'is-hero'} ${isTarget?'targeted':''} ${B.actingId===u.id?'acting':''} ${u.hp<=0?'ko':''}" data-uid="${u.id}" ${clickAttr}>
     <div class="unit-sprite-wrap" style="--unit-scale:${getUnitBattleScale(u)};">
+      ${window.Battle194?.aura(u)||""}
       <div class="unit-scale-rig">
         ${u.animType === 'static1'
           ? `<div class="unit-sprite-anim static1 ${(u.side==='ally' && u.isPet)?'flip-right':''}" id="sp-${u.id}"><img class="unit-static-img" src="${u.stripImg || u.img}" alt="" draggable="false"></div>`
@@ -6216,6 +6244,7 @@ function dealHit(attacker, target, power, elem, pierce=false, status=null, statu
   if (target.kumbha18 && !target.second18 && target.hp*2>target.maxHp)
     res.dmg=Math.min(res.dmg,target.hp-Math.floor(target.maxHp/2));
   target.hp = Math.max(0, target.hp - res.dmg);
+  window.Battle194?.hit(attacker,target,elem,res.isCrit);
 
   animateUnit(attacker.id, 'lunge'); animateUnit(target.id, 'hit'); playUnitAnim(attacker.id, elem==='กายภาพ'?'attack':'skill'); playUnitAnim(target.id, 'hit'); spawnBattleVfx(target.id, elem, res.isCrit); if (SFX.hitElem) SFX.hitElem(elem, res.isCrit); else SFX.hit();
   spawnFloat(target.id, `${res.isCrit?'💥':''}-${res.dmg}${res.eff?' ✨':''}`, res.isCrit ? '#ffdf6b' : '#ff7b7b');
@@ -6693,6 +6722,7 @@ function endBattle(won) {
   scheduleBattleTimer(() => closeBattle(), delayMs(680));
 }
 function closeBattle() {
+  document.getElementById("battle-screen").classList.remove("rift192");
   clearAllBattleTimers();
   document.getElementById('battle-screen').classList.remove('open');
   B = null; if (typeof moveQueue !== 'undefined') moveQueue = []; if (typeof ensureValidPlayerPos === 'function') { ensureValidPlayerPos(); snapVisuals(); } saveGame(true); updateHUD(); syncSceneBGM();
