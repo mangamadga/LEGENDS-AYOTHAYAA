@@ -1,12 +1,12 @@
 // World light pass. Coordinates in CSS pixels. Never consumes gameplay RNG.
-// v196.2: Cached sky/vignette/beam gradients, offscreen glow sprites, fast axis-aligned shoreline foam, and negative-offset wrap fix.
+// v196.3: Cached sky/vignette/beam gradients, offscreen glow sprites, fast axis-aligned shoreline foam, and negative-offset wrap fix.
 window.World193=(()=>{
 'use strict';
 const key='ayothaya.graphics193', reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let q=reduced.matches||navigator.deviceMemory<=4?0:1;
 try{let v=localStorage.getItem(key);if(/^[012]$/.test(v))q=Number(v)}catch(_){}
 function menu(){
- return '<section class="card" id="graphics193"><strong>กราฟิกแผนที่และการต่อสู้ · v196.2</strong><div style="display:flex;gap:5px;margin:8px 0">'+
+ return '<section class="card" id="graphics193"><strong>กราฟิกแผนที่และการต่อสู้ · v196.3</strong><div style="display:flex;gap:5px;margin:8px 0">'+
  ['ประหยัด','สมดุล','สวยงาม'].map((s,i)=>'<button type="button" style="flex:1;min-width:0;padding:5px 1px;min-height:44px;font-size:13px" class="btn-'+(q===i?'primary':'secondary')+'" aria-pressed="'+(q===i)+'" onclick="World193.select('+i+')">'+(q===i?'✓ ':'')+s+'</button>').join('')+
  '</div><small>'+['ลดความละเอียดและละอองแสง','แสงเงาและคลื่นเคลื่อนไหว','แสงเต็มรูปแบบและรายละเอียดสูง'][q]+' · เป้าหมาย '+[30,45,60][q]+' FPS ขณะเดิน</small></section>'
 }

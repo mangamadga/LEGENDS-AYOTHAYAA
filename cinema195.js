@@ -10,7 +10,7 @@ style.textContent=`
 #start-screen .cover-action-strip button{min-height:44px;font-weight:700}
 #start-screen #btn-start-new{background:linear-gradient(#ffedaa,#e6aa46);color:#341809}
 #start-screen .cover-gender-chip.selected{box-shadow:inset 0 0 0 1px #ffd979;background:#57232e}
-#start-screen .cover-bottom-dock:before{content:"◆   อโยธยา   ·   v196.2   ◆";position:absolute;top:-23px;left:50%;transform:translateX(-50%);background:#241221;color:#ffdb93;border:1px solid #be9453;border-radius:16px;padding:3px 14px;white-space:nowrap;font-size:11px}
+#start-screen .cover-bottom-dock:before{content:"◆   อโยธยา   ·   v196.3   ◆";position:absolute;top:-23px;left:50%;transform:translateX(-50%);background:#241221;color:#ffdb93;border:1px solid #be9453;border-radius:16px;padding:3px 14px;white-space:nowrap;font-size:11px}
 #start-screen .caption195{display:none}
 @media(max-aspect-ratio: 11/20) and (min-height:700px){
  #start-screen .caption195{display:block;position:relative;text-align:center;color:#ffdf95;font-size:18px;line-height:1.15;margin:0 auto 38px;text-shadow:0 2px 3px #190a12}
