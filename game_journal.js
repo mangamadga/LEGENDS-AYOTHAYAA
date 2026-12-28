@@ -45,7 +45,7 @@ const Journal=(()=>{
   state().wins++;
   for(const p of new Set(B.allies.filter(u=>u.isPet&&u.ref&&u.hp>0).map(u=>u.ref))){
    Tales191.react(p,4);const b=pet(p);b.walks++;b.ticks=(b.ticks||0)+1;
-   if(b.ticks>=(b.heart<60?2:4)){b.ticks=0;b.heart=Math.min(100,b.heart+1)}
+   if(b.ticks>=(b.heart<60?2:4)){const previous=b.heart;b.ticks=0;b.heart=Math.min(100,b.heart+1);Saga.memory(p,previous)}
   }
  }
  function care(i,key){
@@ -58,14 +58,14 @@ const Journal=(()=>{
    if(key==='food'){if(G.silver<80)return;G.silver-=80}
    b[key]=b.walks+8;b.heart=Math.min(100,b.heart+(key==='food'?2:1));
   }
-  Tales191.react(friend,key==="food"?2:key==="play"?3:1);if(!saveGame(true)){friend.reaction191=prev;G.party[i].bond189=old;G.silver=silver;return showToast("บันทึกไม่สำเร็จ")}show(1,i);refresh();
+  Tales191.react(friend,key==="food"?2:key==="play"?3:1);if(!saveGame(true)){friend.reaction191=prev;G.party[i].bond189=old;G.silver=silver;return showToast("บันทึกไม่สำเร็จ")}Saga.memory(friend,old.heart);show(1,i);refresh();
   showToast(key==='food'?'แบ่งข้าวห่อแล้ว • ความสนิท +'+(b.heart-old.heart):key==='play'?'เล่นซ่อนหาแล้ว • ความสนิท +'+(b.heart-old.heart):'ผูกด้ายสัญญา • ความสนิท +'+(b.heart-old.heart))
  }
  function friends(i){
   const p=G.party?.[i];if(!p)return '<p>รับสัตว์คู่ใจจากจวนเจ้าเมืองอโยธยาก่อน</p>';
   const b=pet(p),tip=b.heart>=100?'รู้ใจกัน':b.heart>=60?'ไว้ใจ':b.heart>=30?'คุ้นเคย':'กำลังเรียนรู้';
   const action=(k,s)=>btn(b[k]>b.walks?s+' • อีก '+(b[k]-b.walks)+' ชัยชนะ':s,'care('+i+',\''+k+'\')',b.heart>=100||b[k]>b.walks||(k==='food'&&G.silver<80));
-  return '<div class="jrow">'+G.party.map((x,k)=>!x?"":btn(name(x),'show(1,'+k+')',k===i)).join('')+'</div><section><div class="jpet"><img src="'+(SPECIES[p.species]?.img||"")+'" alt=""><div><b>'+name(p)+' • Lv.'+p.lv+'</b><br>'+tip+' · ♥ '+b.heart+'/100<br>'+ (p.hp<=0?'บาดเจ็บ ต้องการพักผ่อน':b.heart>=60?'เข้ามาซบไหล่เจ้า':b.heart>=30?'วิ่งมาหาเมื่อได้ยินเสียงเจ้า':'เฝ้ามองเจ้าอยู่ห่าง ๆ')+'</div></div><progress max="100" value="'+b.heart+'"></progress>'+Tales191.line(p)+'<p>ชนะด้วยกัน '+b.walks+' ครั้ง • รอดครบทุก 2 ศึก +1 ใจ หลัง 60 ใจใช้ 4 ศึก • ข้าวห่อ +2 เล่น +1 ทุก 8 ศึก</p><div class="jrow">'+action('food','ข้าวห่อ 80 🪙')+action('play','เล่นด้วย')+'</div>'+btn('ตั้งชื่อเล่น','rename('+i+')')+'</section><section><b>สองใจประสาน • '+(b.heart>=60?'ปลดล็อกแล้ว':'ต้องการ 60 ใจ')+'</b><p>เทิร์นตัวเอก → สกิล ใช้ 20 MP โจมตีเจาะเกราะตามธาตุคู่ใจ และฟื้น HP ให้ทั้งคู่ 12% ครั้งเดียวต่อศึก</p>'+(b.heart>=60?(b.mem?'ด้ายสีแดงยังผูกเจ้าไว้ด้วยกัน':name(p)+' คาบด้ายสีแดงที่เจ้าทำหล่นกลางป่ากลับมา แม้รอบตัวจะมืดสนิท มันยังหาทางกลับมาหาเจ้าจนได้'+btn('ผูกด้ายไว้ด้วยกัน','care('+i+',\'mem\')')):'')+'</section>'
+  return '<div class="jrow">'+G.party.map((x,k)=>!x?"":btn(name(x),'show(1,'+k+')',k===i)).join('')+'</div><section><div class="jpet"><img src="'+(SPECIES[p.species]?.img||"")+'" alt=""><div><b>'+name(p)+' • Lv.'+p.lv+'</b><br>'+tip+' · ♥ '+b.heart+'/100<br>'+ (p.hp<=0?'บาดเจ็บ ต้องการพักผ่อน':b.heart>=60?'เข้ามาซบไหล่เจ้า':b.heart>=30?'วิ่งมาหาเมื่อได้ยินเสียงเจ้า':'เฝ้ามองเจ้าอยู่ห่าง ๆ')+'</div></div><progress max="100" value="'+b.heart+'"></progress>'+Tales191.line(p)+'<p>ชนะด้วยกัน '+b.walks+' ครั้ง • รอดครบทุก 2 ศึก +1 ใจ หลัง 60 ใจใช้ 4 ศึก • ข้าวห่อ +2 เล่น +1 ทุก 8 ศึก</p><div class="jrow">'+action('food','ข้าวห่อ 80 🪙')+action('play','เล่นด้วย')+'</div>'+btn('ตั้งชื่อเล่น','rename('+i+')')+Saga.pet(p)+'</section><section><b>สองใจประสาน • '+(b.heart>=60?'ปลดล็อกแล้ว':'ต้องการ 60 ใจ')+'</b><p>เทิร์นตัวเอก → สกิล ใช้ 20 MP โจมตีเจาะเกราะตามธาตุคู่ใจ และฟื้น HP ให้ทั้งคู่ 12% ครั้งเดียวต่อศึก</p>'+(b.heart>=60?(b.mem?'ด้ายสีแดงยังผูกเจ้าไว้ด้วยกัน':name(p)+' คาบด้ายสีแดงที่เจ้าทำหล่นกลางป่ากลับมา แม้รอบตัวจะมืดสนิท มันยังหาทางกลับมาหาเจ้าจนได้'+btn('ผูกด้ายไว้ด้วยกัน','care('+i+',\'mem\')')):'')+'</section>'
  }
  function partner(){return B?.allies.slice(1).filter(x=>x.hp>0&&x.ref?.bond189?.heart>=60).sort((a,b)=>b.ref.bond189.heart-a.ref.bond189.heart)[0]}
  function skill(a){
@@ -83,9 +83,9 @@ const Journal=(()=>{
   setBattleLog('♥ สองใจประสาน • ฟื้นพลังทั้งคู่');syncAllyRefs();renderBattle();scheduleBattleTimer(processNextTurn,delayMs(730))
  }
  const chapters=[
- ['จดหมายกลางน้ำ','แม่บัว คนแจวเรือชรา ยื่นจดหมายเปียกฝนให้เจ้า “ลูกข้าหายไปพร้อมเรือข้าว คืนนี้มีเรือเหลือแค่ลำเดียว เจ้าจะให้ใครไปก่อน”',['พาครอบครัวออกจากน้ำหลาก','ขนยาให้หมอที่ท่าน้ำ'],['เด็กในเรือมอบโคมใบเล็กไว้ให้เจ้า','หมอแบ่งยาสองขวดไว้ให้เจ้า']],
- ['แสงจากสองฝั่ง','ที่ตลาดร้าง เจ้าพบรอยเท้าคู่หนึ่งข้างพายหัก แม่บัวจำรอยบากบนไม้ได้ “เขายังอยู่ คงรอให้เราไปตาม”',['จุดไฟเรียกเรือที่หลงทาง','จ้างชาวประมงตามรอยน้ำ'],['เรือสามลำกลับเข้าฝั่ง เด็กคนหนึ่งยืนยันว่าเห็นเรือข้าว','ชาวประมงพบผ้าผูกข้อมือของลูกแม่บัวในแห']],
- ['เสียงในหมอก','นายด่านหนุ่มวางกริชลง “ข้าเคยปิดประตูเมืองทั้งที่ยังมีคนข้างนอก ข้าไม่กล้ากลับไปบอกแม่” เขากำเศษพายที่เข้าคู่กับของเจ้า',['ส่งข่าวให้แม่บัวทันที','ชวนเขากลับไปช่วยคนที่ติดอยู่'],['แม่บัวฝากคำมาเพียงว่า กลับบ้านเถิดลูก','คนที่เคยถูกทิ้งไว้เดินออกมาจับมือเขา']],
+ ['จดหมายกลางน้ำ','แม่บัว คนแจวเรือชรา ยื่นจดหมายเปียกฝนให้เจ้า รอยตราตรงกับหีบไม้บนเรือพ่อ “ลูกข้าหายไปพร้อมเรือข้าว คืนนี้มีเรือเหลือแค่ลำเดียว เจ้าจะให้ใครไปก่อน”',['พาครอบครัวออกจากน้ำหลาก','ขนยาให้หมอที่ท่าน้ำ'],['เด็กในเรือมอบโคมใบเล็กไว้ให้เจ้า','หมอแบ่งยาสองขวดไว้ให้เจ้า']],
+ ['แสงจากสองฝั่ง','ที่ตลาดร้าง เจ้าพบรอยเท้าคู่หนึ่งข้างพายหัก แม่บัวจำรอยบากบนไม้ได้ “ลูกข้าเคยเป็นนายด่าน ก่อนจะไปเป็นลูกเรือของพ่อเจ้า” “เขายังอยู่ คงรอให้เราไปตาม”',['จุดไฟเรียกเรือที่หลงทาง','จ้างชาวประมงตามรอยน้ำ'],['เรือสามลำกลับเข้าฝั่ง เด็กคนหนึ่งยืนยันว่าเห็นเรือข้าว','ชาวประมงพบผ้าผูกข้อมือของลูกแม่บัวในแห']],
+ ['เสียงในหมอก','นายด่านหนุ่มวางกริชลง “ข้าเคยปิดประตูเมืองทั้งที่ยังมีคนข้างนอก ข้าไม่กล้ากลับไปบอกแม่” เขากำเศษพายที่เข้าคู่กับของเจ้า “ข้าเป็นคนสุดท้ายที่เห็นพ่อเจ้า พระยาอาคมทมิฬพาเขาเข้าไปในรอยแยก”',['ส่งข่าวให้แม่บัวทันที','ชวนเขากลับไปช่วยคนที่ติดอยู่'],['แม่บัวฝากคำมาเพียงว่า กลับบ้านเถิดลูก','คนที่เคยถูกทิ้งไว้เดินออกมาจับมือเขา']],
  ['คำสัญญาหน้าแท่นศิลา','เสียงหอกกระทบหินดังมาจากเกาะ แม่บัวผูกผ้าไว้ที่ข้อมือเจ้า “เจ้าออกไปคนเดียว แต่ทุกบ้านรอเจ้ากลับมา”',['สัญญาว่าจะกลับมาเปิดท่าเรือ','สัญญาว่าจะสร้างเรือนพักคนหลงทาง'],['ชาวเรือยกตะเกียงรออยู่ที่ท่า','ช่างไม้ลงมือตอกเสาต้นแรกกลางฝน']]
  ];
  function story(){
@@ -101,7 +101,7 @@ const Journal=(()=>{
   }else if(G.kumbhakarnaDefeated){
    html+=Tales191.finish()
   }else html+='<section>กลับมาอ่านบทส่งท้ายหลังปราบกุมภกรรณ</section>';
-  return html+(d.trail?.length?'<section><b>ข่าวระหว่างทาง</b><p>'+d.trail.map(esc).join('<br>')+'</p></section>':'')+(past?'<section><b>สิ่งที่เจ้าเลือก</b>'+past+'</section>':'')+btn('เปิดเนื้อเรื่องหลัก','main()')
+  return (G.scene==='island_himmapan'&&getNearbyContext()?.poi?.id==='isl_kumbha'&&stages()[3]&&!G.kumbhakarnaDefeated?btn('ไปแท่นศิลาต่อ','altar()'):'')+html+Deep192.book()+Saga.book()+(d.trail?.length?'<section><b>ข่าวระหว่างทาง</b><p>'+d.trail.map(esc).join('<br>')+'</p></section>':'')+(past?'<section><b>สิ่งที่เจ้าเลือก</b>'+past+'</section>':'')+btn('เปิดเนื้อเรื่องหลัก','main()')
  }
  function choose(k,v){
   if(B||k!==state().choices.length||k>=4||!stages()[k]||![0,1].includes(v))return;
@@ -127,8 +127,8 @@ const Journal=(()=>{
   if(i>=0&&!d.mute&&!d.seen.includes(i)&&d.last!==i){d.last=i;showToast('📖 เปิดสมุด • '+lessons[i][1])}
  }
  function intro(){
-  if(G&&!G.kumbhakarnaDefeated&&state().choices.length<4&&stages()[3]){
-   show(2);document.querySelector('#j189').insertAdjacentHTML('afterbegin',btn('ไปแท่นศิลาต่อ','altar()'));return true
+  if(G&&G.scene==='island_himmapan'&&!G.kumbhakarnaDefeated&&state().choices.length<4&&stages()[3]){
+   show(2);return true
   }return false
  }
  return {show,choose,win,care,refresh,notify,skill,link,partner,intro,voices,rename:i=>{if(G?.party?.[i]&&typeof openRenamePetModal==='function')openRenamePetModal(G.party[i].uid,'pets')},main:()=>openMainStoryModal(),route:()=>openQuestCompassModal(),read:i=>{if(!state().seen.includes(i))state().seen.push(i);saveGame(true);show(0,i);refresh()},mute:()=>{state().mute=!state().mute;saveGame(true);refresh();show(0)},altar:()=>openKumbhakarnaAltarModal(true)}
@@ -237,7 +237,7 @@ window.Tales191=(()=>{
   }
   if(d.petMood191==null&&G.party[0])d.petMood191=moods.indexOf(mood(G.party[0]));
   const [title,body]=endings[d.end191];
-  return '<section class="end191"><small>บทส่งท้าย • '+(d.end191===4?'ยังมีเรื่องค้างอยู่':'จบบริบูรณ์')+'</small><h3>'+title+'</h3>'+body+(c.length===4?'<p>'+(c[1]?'ชาวประมงนำผ้าผูกข้อมือมาคืนแม่บัว':'เด็ก ๆ จุดไฟส่งเรือลำสุดท้าย')+'</p>':'')+(moods[d.petMood191]?'<p>คู่ใจของเจ้า'+moods[d.petMood191][5]+'</p>':'')+'</section>'
+  return '<section class="end191"><small>บทส่งท้าย • '+(d.end191===4?'ยังมีเรื่องค้างอยู่':'จบบริบูรณ์')+'</small><h3>'+title+'</h3>'+Saga.art(d.end191)+'<p>สามเดือนหลังศึก แผ่นดินสงบลง แต่ใต้สายน้ำยังมีบางสิ่งขยับอยู่</p>'+body+(c.length===4?'<p>'+(c[1]?'ชาวประมงนำผ้าผูกข้อมือมาคืนแม่บัว':'เด็ก ๆ จุดไฟส่งเรือลำสุดท้าย')+'</p>':'')+(moods[d.petMood191]?'<p>คู่ใจของเจ้า'+moods[d.petMood191][5]+'</p>':'')+'<button class="watch192" onclick="Saga.play(\'end\')">ย้อนดูศึกสุดท้าย</button><button class="watch192" onclick="Saga.play(\'after\')">หลังเครดิต</button></section>'
  }
  function repair(g){
   const num=(v,max=1e8)=>Math.max(0,Math.min(max,Math.floor(+v||0)));

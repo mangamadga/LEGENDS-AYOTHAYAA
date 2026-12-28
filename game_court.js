@@ -18,6 +18,12 @@ const courtMoves={
 function courtPhase(e){
  if(!e?.kumbha18 || e.second18 || e.hp<=0 || e.hp*2>e.maxHp)return;
  e.second18=true;
+ document.getElementById('battle-screen')?.classList.add('rift192');
+ const warning=document.createElement('div');
+ warning.className='warning192';warning.setAttribute('role','status');
+ warning.textContent='ศิลาแตกร้าว คู่ใจร้องเตือน • “เมื่อหอกนี้หัก ประตูทั้งสองจะเปิด!”';
+ document.getElementById('battle-screen')?.append(warning);
+ setTimeout(()=>warning.remove(),3800);
  e._bossPhase2=true;
  e.bossShield={hits:2,weakElem:'วารี'};
  e.name+=' • ระยะ ๒';

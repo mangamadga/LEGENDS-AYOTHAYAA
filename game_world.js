@@ -598,7 +598,8 @@ window.p28BootV5 = function() {
           if (fImg && fImg.complete && fImg.naturalWidth > 0) {
             ctx.drawImage(fImg, cam.ox, cam.oy, mapW, mapH);
           }
-          // วาดกอหญ้าพริ้วไหวแบบกลมกลืนกับฉากหลัง (ตัดกรอบสี่เหลี่ยมแข็งๆ ออก เพื่อให้เข้ากับพงหญ้าในภาพ)
+          window.World193?.paint(cam,cw,ch);
+    // วาดกอหญ้าพริ้วไหวแบบกลมกลืนกับฉากหลัง (ตัดกรอบสี่เหลี่ยมแข็งๆ ออก เพื่อให้เข้ากับพงหญ้าในภาพ)
           const shimmer = 0.06 + 0.03 * Math.sin(animT * 2.1);
           for (let gy = 0; gy < 12; gy++) {
             for (let gx = 0; gx < 12; gx++) {
@@ -723,7 +724,7 @@ window.p28BootV5 = function() {
           drawables.sort((a, b) => a.y - b.y).forEach(d => d.fn());
 
           // Zero-byte procedural atmosphere & weather filters for forest_8 (Sunset), forest_9 (Rain), forest_10 (Violet Mist)
-          if (G.scene === 'forest_8' || G.scene === 'forest_9' || G.scene === 'forest_10') {
+          if ((!window.World193 || (World193.quality > 0 && G.scene !== 'forest_8')) && (G.scene === 'forest_8' || G.scene === 'forest_9' || G.scene === 'forest_10')) {
             ctx.save();
             if (G.scene === 'forest_8') {
               // 🌅 แสงสนธยา (Golden-Amber Sunset)
@@ -846,7 +847,8 @@ window.p28BootV5 = function() {
               }
             }
           }
-          const markers = isAndaman ? [
+          window.World193?.paint(cam,cw,ch);
+    const markers = isAndaman ? [
             { x: 2.5,  y: 3.5,  kind: 'port', label: '🏛️ มะริด' },
             { x: 20.5, y: 5.5,  kind: 'port', label: '🏛️ ตะนาวศรี' },
             { x: 3.5,  y: 20.5, kind: 'port', label: '🏛️ ถลาง' },
@@ -890,6 +892,7 @@ window.p28BootV5 = function() {
             } else {
               ctx.drawImage(shipIm, -32, -46, 64, 64);
             }
+            window.Final196?.flag();
             ctx.restore();
           }
         }
@@ -1289,7 +1292,7 @@ window.p28BootV5 = function() {
         <div class="card" style="border-color:rgba(255,107,107,0.55);background:linear-gradient(135deg,rgba(48,14,22,0.92),rgba(20,10,24,0.95));margin-bottom:8px;">
           <div style="font-size:11px;font-weight:800;color:#ff9e9e;letter-spacing:0.3px;">💬 เสียงคำรามของจอมอสูรกุมภกรรณ</div>
           <div style="font-size:12px;color:#ffe4e6;margin-top:4px;line-height:1.6;font-style:italic;">
-            “เจ้ามนุษย์ผู้โอหัง... เจ้าคิดว่าข้าคือศัตรูของโลกนี้อย่างนั้นหรือ? <b>หากเจ้าปราบข้าลงได้ พลังผนึกแห่งหิมพานต์จะขาดสะบั้น และสมดุลแห่งสามภพจะพังทลาย!</b> จงเตรียมรับผลกรรมที่จะตามมาเถิด!”
+            ${Saga.altar()}            “เจ้ามนุษย์ผู้โอหัง... เจ้าคิดว่าข้าคือศัตรูของโลกนี้อย่างนั้นหรือ? <b>หากเจ้าปราบข้าลงได้ พลังผนึกแห่งหิมพานต์จะขาดสะบั้น และสมดุลแห่งสามภพจะพังทลาย!</b> จงเตรียมรับผลกรรมที่จะตามมาเถิด!”
           </div>
         </div>
         <div class="card" style="border-color:${unlocked?'#6ef09a':'#a85454'};">
@@ -1300,6 +1303,7 @@ window.p28BootV5 = function() {
             • 🏯 ตราจตุสดมภ์ (พิชิตอย่างน้อย 10/14 เจ้าเมือง): <b style="color:${sealGovs?'#6ef09a':'#ffb399'};">${sealGovs?'✅ ได้รับแล้ว (' + govCount + '/14 เมือง)':'🔒 ' + govCount + '/10 เมือง (จาก 14 เมือง)'}</b>
           </div>
           <div style="font-size:11px;color:#9cf2c8;margin:8px 0;">รางวัลพิชิตครั้งแรก: 17,000 🪙 + 15 💎 + MAX HP +80, ATK +10, DEF +10 ถาวร + ของวิเศษตำนาน</div>
+          ${window.Final196?.ready(bossMaxLv)||""}
           <button type="button" class="btn-primary" style="${btnStyle}" ${unlocked ? `onclick="challengeKumbhakarna(${seals})"` : 'disabled aria-disabled="true"'}>
             ${unlocked ? (G.kumbhakarnaDefeated ? `⚔️ ท้าประลองกุมภกรรณ Lv.${bossMaxLv} อีกครั้ง!` : `🔥 ปลุกแท่นศิลา ท้าชิงจอมอสูรกุมภกรรณ Lv.${bossMaxLv}!`) : `🔒 ล็อกอยู่ — ต้องเคลียร์ตราประทับครบ 3/3 ดวง (${seals}/3)`}
           </button>
@@ -1351,10 +1355,16 @@ window.p28BootV5 = function() {
             }
             if (typeof showCelebration === 'function') {
               showCelebration('👑 จอมวาณิชพิชิตหิมพานต์!', kImg,
-                `ท่านเอาชนะ <b>จอมอสูรกุมภกรรณ</b> สำเร็จ!<br><div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(48,12,24,0.75);border:1px solid rgba(255,123,123,0.45);color:#ffd6dc;font-size:12px;line-height:1.55;font-style:italic;">“ฮึ... เจ้าทำสำเร็จจนได้... แต่จงจำคำเตือนสุดท้ายของข้าไว้ เมื่อข้าสิ้นฤทธิ์ <b>สมดุลแห่งสามภพจะพังทลาย</b> รอยแยกมิติเบื้องบนและเบื้องล่างจะเปิดออกเพื่อดึงเจ้าไปชดใช้ในอีกไม่ช้า!”</div>รับ <b>${(12000 + bonusAll3).toLocaleString()} พดด้วง</b>, <b>15 ชิ้นส่วนหิมพานต์</b>, <b>ผลึกอโนดาต ×1</b> และพลังถาวร <b>MAX HP +80, ATK +10, DEF +10</b>!<br><small style="color:#f3d6ff;">ปลดล็อกโหมด <b>New Game+ / จุติ</b> และปุ่ม <b>ส่งต่อโค้ด AYO1: สู่ภาค ๒ (ตำนานไตรภูมิ)</b> แล้ว!</small>`);
+                Saga.last[0]+'<br>'+Saga.last[1]);
             }
             if (typeof window.openAdventureSummaryModal === 'function') {
-              setTimeout(() => window.openAdventureSummaryModal('kumbhakarna'), 650);
+              const owner192=G;
+              const finale192=()=>{
+                if(G!==owner192||B&&B.cfg?.kind!=='secret_boss')return;
+                if(B||Saga.active()){setTimeout(finale192,150);return}
+                closeCelebration();Saga.play('end',()=>window.openAdventureSummaryModal('kumbhakarna'))
+              };
+              setTimeout(finale192,1200);
             }
           } else {
             showToast(`👹 พิชิตกุมภกรรณซ้ำสำเร็จ! รับ ${(12000 + bonusAll3).toLocaleString()} 🪙 และ +5 💎`);
